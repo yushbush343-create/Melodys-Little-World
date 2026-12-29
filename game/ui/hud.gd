@@ -1,0 +1,405 @@
+extends Control
+## The room is the canvas. Only working camera and character commands belong here.
+
+signal camera_reset_requested
+signal camera_view_requested(view: String)
+signal play_toggle_requested
+signal zoom_requested(delta: float)
+signal settings_changed(options: Dictionary)
+signal edit_mode_requested
+signal edit_action_requested(action: String)
+signal save_requested
+signal load_requested
+signal catalog_item_requested(id:String)
+signal favorite_toggled(id:String)
+signal style_requested(style:String)
+signal world_requested(action:String,id:String,name:String)
+
+const PAPER := Color("#fff6e8")
+const PINK := Color("#f5c6cf")
+const BLOOM := Color("#ffe4df")
+const INK := Color("#47283c")
+const MUTED := Color("#705161")
+const THREAD := Color("#845368")
+const BERRY := Color("#943951")
+const JAM := Color("#742b45")
+const FOCUS := Color("#225e52")
+const TITLE_FONT: Font = preload("res://ui/type/Fraunces_700Bold.ttf")
+const TOOL_FONT: Font = preload("res://ui/type/Nunito_700Bold.ttf")
+const TAG_TEXTURE: Texture2D = preload("res://ui/linen-label.svg")
+
+var _sheet := Control.new()
+var _tag := TextureRect.new()
+var _name := Label.new()
+var _hint := Label.new()
+var _play: Button
+var _change_view: Button
+var _reset: Button
+var _minus: Button
+var _plus: Button
+var _room_name := "Berry bedroom"
+var _current_view := "dollhouse"
+var _playing := false
+var _editing := false
+var _room_menu: Button
+var _edit_tools: Array[Button] = []
+var _edit_status := Label.new()
+var _diagnostics := Label.new()
+var _notice := Label.new()
+var _notice_clock: Timer
+var _menu: Control
+var _phase1: Control
+var _catalog_button: Button
+var _tools_button: Button
+var _context: Dictionary = {}
+var _catalog_defs: Array = []
+var _catalog_favorites: Array = []
+var _worlds: Array = []
+var _active_world := ""
+
+const DEFAULT_SETTINGS := {"preset": "high", "fps": 60, "scale": 1.0,
+	"shadows": true, "lighting": true, "effects": true, "reduced_motion": false,
+	"audio": true, "volume": 0.7, "haptics": false, "diagnostics": false}
+var _settings: Dictionary = DEFAULT_SETTINGS.duplicate()
+var _safe_bounds := Rect2()
+var _logical_scale := 1.0
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_sheet)
+	_tag.texture = TAG_TEXTURE
+	_tag.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_tag.stretch_mode = TextureRect.STRETCH_SCALE
+	_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tag.size = Vector2(216, 60)
+	_sheet.add_child(_tag)
+	_make_label(_name, TITLE_FONT, 18, INK, Rect2(45, 5, 155, 29))
+	_make_label(_hint, TOOL_FONT, 12, MUTED, Rect2(46, 30, 155, 22))
+	_name.text = _room_name
+	_play = _button("Walk with Melody", true, "Switch to directing Melody")
+	_change_view = _button("Top view", false, "Switch to a top-down view")
+	_minus = _button("−", false, "Zoom out")
+	_reset = _button("Reframe", false, "Reset the camera framing")
+	_plus = _button("+", false, "Zoom in")
+	for b: Button in [_minus, _plus]:
+		b.add_theme_font_size_override("font_size", 24)
+	_play.pressed.connect(func(): play_toggle_requested.emit())
+	_change_view.pressed.connect(func():
+		camera_view_requested.emit("overhead" if _current_view == "dollhouse" else "dollhouse"))
+	_reset.pressed.connect(func(): camera_reset_requested.emit())
+	_minus.pressed.connect(func(): zoom_requested.emit(-1.0))
+	_plus.pressed.connect(func(): zoom_requested.emit(1.0))
+	set_view(_current_view)
+	set_playing(_playing)
+	# Room navigation is optional; startup keeps the world directly playable.
+	_room_menu = _button("Room", false, "Open room notebook")
+	_room_menu.pressed.connect(open_menu)
+	for action: String in ["rotate", "snap", "undo", "done"]:
+		var b := _button(action.capitalize(), action == "done", action.capitalize() + " selected room item" if action != "done" else "Finish arranging the room")
+		b.pressed.connect(func(): edit_action_requested.emit(action))
+		_edit_tools.append(b)
+	_info_label(_edit_status, "Tap an item, then tap the floor.", 14)
+	_info_label(_diagnostics, "", 11)
+	_diagnostics.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_info_label(_notice, "", 14)
+	_notice_clock = Timer.new()
+	_notice_clock.one_shot = true
+	_notice_clock.wait_time = 3.0
+	_notice_clock.timeout.connect(func(): _notice.hide())
+	add_child(_notice_clock)
+	_menu = preload("res://ui/phase0_menu.gd").new()
+	add_child(_menu)
+	_menu.configure(self)
+	_menu.settings_changed.connect(func(options): settings_changed.emit(options.duplicate(true)))
+	_menu.edit_requested.connect(func(): edit_mode_requested.emit())
+	_menu.save_requested.connect(func(): save_requested.emit())
+	_menu.load_requested.connect(func(): load_requested.emit())
+	_menu.closed.connect(func(): _sheet.show())
+	_menu.worlds_requested.connect(func(): open_phase1("worlds"))
+	_menu.styles_requested.connect(func(): open_phase1("style"))
+	_phase1 = preload("res://ui/phase1_panel.gd").new()
+	add_child(_phase1)
+	_phase1.closed.connect(func(): _sheet.show())
+	_phase1.catalog_item_requested.connect(func(id): catalog_item_requested.emit(id))
+	_phase1.favorite_toggled.connect(func(id): favorite_toggled.emit(id))
+	_phase1.style_requested.connect(func(style): style_requested.emit(style))
+	_phase1.world_requested.connect(func(action,id,name): world_requested.emit(action,id,name))
+	_phase1.edit_action_requested.connect(func(action): edit_action_requested.emit(action))
+	_catalog_button = _button("Catalog",true,"Open furniture and decor catalog")
+	_catalog_button.pressed.connect(func(): open_phase1("catalog"))
+	_tools_button = _button("Tools",false,"More arrangement controls")
+	_tools_button.pressed.connect(func():
+		if bool(_context.get("moving",false)) or not str(_context.get("pending_label","")).is_empty():
+			edit_action_requested.emit("place_cancel")
+		else:
+			open_phase1("tools"))
+	_phase1.set_catalog(_catalog_defs,_catalog_favorites)
+	_phase1.set_worlds(_worlds,_active_world)
+	_phase1.set_edit_context(_context)
+	set_editing(_editing)
+	set_settings(_settings)
+	_notice.hide()
+	resized.connect(_layout)
+	_layout()
+
+func _info_label(label: Label, content: String, font_size: int) -> void:
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.text = content
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	label.add_theme_font_override("font", TOOL_FONT)
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", INK)
+	label.add_theme_stylebox_override("normal", _box(PAPER, THREAD, 1))
+	_sheet.add_child(label)
+
+func set_settings(options: Dictionary) -> void:
+	_settings = DEFAULT_SETTINGS.duplicate(true)
+	for key in _settings.keys():
+		if options.has(key):
+			_settings[key] = options[key]
+	_diagnostics.visible = bool(_settings["diagnostics"])
+	if is_instance_valid(_menu):
+		_menu.set_settings(_settings)
+
+func set_catalog(defs:Array,favorites:Array) -> void:
+	_catalog_defs=defs.duplicate(true)
+	_catalog_favorites=favorites.duplicate()
+	if is_instance_valid(_phase1):
+		_phase1.set_catalog(defs,favorites)
+
+func set_worlds(worlds:Array,active:String) -> void:
+	_worlds=worlds.duplicate(true)
+	_active_world=active
+	if is_instance_valid(_phase1):
+		_phase1.set_worlds(worlds,active)
+
+func set_edit_context(info:Dictionary) -> void:
+	_context=info.duplicate(true)
+	if is_instance_valid(_phase1):
+		_phase1.set_edit_context(info)
+	if info.has("status") and not str(info["status"]).is_empty():
+		set_edit_status(str(info["status"]))
+	if is_instance_valid(_tools_button):
+		var pending := bool(info.get("moving",false)) or not str(info.get("pending_label","")).is_empty()
+		_tools_button.text = "Cancel" if pending else "Tools"
+		_tools_button.accessibility_name = "Cancel pending placement or move" if pending else "More arrangement controls"
+	if _edit_tools.size() == 4:
+		if info.has("selection_count"):
+			_edit_tools[0].disabled = int(info["selection_count"]) < 1
+		if info.has("snap_mode"):
+			_edit_tools[1].text = str(info["snap_mode"]).capitalize()
+			_edit_tools[1].accessibility_name = "Snap mode: "+str(info["snap_mode"])+", tap to cycle"
+		if info.has("can_undo"):
+			_edit_tools[2].disabled = not bool(info["can_undo"])
+
+func open_phase1(mode:String) -> void:
+	if not is_instance_valid(_phase1):
+		return
+	_sheet.hide()
+	_phase1.open_panel(mode,_safe_bounds,_logical_scale)
+
+func set_editing(value: bool) -> void:
+	_editing = value
+	if is_instance_valid(_play):
+		_play.visible = not value
+		_play.disabled = value
+	if is_instance_valid(_catalog_button):
+		_catalog_button.visible = value
+		_tools_button.visible = value
+	_edit_status.visible = value
+	for b in _edit_tools:
+		b.visible = value
+	if is_instance_valid(_room_menu):
+		_room_menu.text = "Room"
+		_layout()
+	_refresh_hint()
+
+func set_edit_status(text: String) -> void:
+	_edit_status.text = text
+
+func set_diagnostics(text: String) -> void:
+	_diagnostics.text = text
+
+func notify_status(text: String) -> void:
+	_notice.text = text
+	_notice.visible = not text.is_empty()
+	if is_instance_valid(_notice_clock):
+		_notice_clock.start()
+	if is_instance_valid(_menu):
+		_menu.set_status(text)
+	if is_instance_valid(_phase1):
+		_phase1.set_status(text)
+
+func open_menu() -> void:
+	if not is_instance_valid(_menu):
+		return
+	_sheet.hide()
+	_menu.open(_safe_bounds, _logical_scale, _settings, _editing)
+
+func close_menu() -> bool:
+	if is_instance_valid(_phase1) and _phase1.visible:
+		_phase1.dismiss()
+		return true
+	if not is_instance_valid(_menu) or not _menu.visible:
+		return false
+	_menu.dismiss()
+	return true
+
+func is_menu_open() -> bool:
+	return (is_instance_valid(_menu) and _menu.visible) or (is_instance_valid(_phase1) and _phase1.visible)
+
+func _make_label(label: Label, font: Font, font_size: int, color: Color, area: Rect2) -> void:
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	label.add_theme_font_override("font", font)
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	_tag.add_child(label)
+	label.position = area.position
+	label.size = area.size
+
+func _box(fill: Color, edge: Color, width: int) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = fill
+	box.border_color = edge
+	box.set_border_width_all(width)
+	box.set_corner_radius_all(12)
+	box.corner_detail = 5
+	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+		box.set_content_margin(side, 5)
+	return box
+
+func _button(caption: String, primary: bool, description: String) -> Button:
+	var b := Button.new()
+	b.text = caption
+	b.tooltip_text = description
+	b.accessibility_name = description
+	b.focus_mode = Control.FOCUS_ALL
+	b.mouse_filter = Control.MOUSE_FILTER_STOP
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b.add_theme_font_override("font", TOOL_FONT)
+	b.add_theme_font_size_override("font_size", 16)
+	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
+		b.add_theme_color_override(state, PAPER if primary else INK)
+	b.add_theme_stylebox_override("normal", _box(BERRY if primary else PAPER, JAM if primary else THREAD, 1))
+	b.add_theme_stylebox_override("hover", _box(JAM if primary else BLOOM, JAM if primary else THREAD, 2))
+	b.add_theme_stylebox_override("pressed", _box(JAM if primary else PINK, INK, 2))
+	var focus := _box(Color.TRANSPARENT, FOCUS, 3)
+	focus.draw_center = false
+	focus.set_expand_margin_all(3)
+	b.add_theme_stylebox_override("focus", focus)
+	_sheet.add_child(b)
+	return b
+
+func set_room_name(value: String) -> void:
+	_room_name = value
+	if is_instance_valid(_name):
+		_name.text = value
+
+func set_view(value: String) -> void:
+	_current_view = "overhead" if value == "overhead" else "dollhouse"
+	if not is_instance_valid(_change_view):
+		return
+	_change_view.text = "Dollhouse" if _current_view == "overhead" else "Top view"
+	_change_view.tooltip_text = "Return to the dollhouse view" if _current_view == "overhead" else "Switch to a top-down view"
+	_change_view.accessibility_name = _change_view.tooltip_text
+	_refresh_hint()
+
+func set_playing(value: bool) -> void:
+	_playing = value
+	if not is_instance_valid(_play):
+		return
+	_play.text = "Let Melody wander" if value else "Walk with Melody"
+	_play.tooltip_text = "Return control to Melody" if value else "Switch to directing Melody"
+	_play.accessibility_name = _play.tooltip_text
+	_refresh_hint()
+
+func _refresh_hint() -> void:
+	if _editing:
+		_hint.text = "Arrange your room"
+	elif _playing:
+		_hint.text = "Tap the floor to walk"
+	elif _current_view == "overhead":
+		_hint.text = "Top-down view"
+	else:
+		_hint.text = "Drag to turn the room"
+
+func _layout() -> void:
+	if not is_instance_valid(_plus) or size.x < 1 or size.y < 1:
+		return
+	# Desktop previews fit 416 logical points vertically; Android sizes by physical
+	# density instead. Convert full-screen safe pixels to Godot viewport units.
+	var bounds := Rect2(Vector2.ZERO, size)
+	var unit := clampf(size.y / 416.0, 0.78, 1.8)
+	if OS.get_name() == "Android":
+		var screen_px := Vector2(DisplayServer.screen_get_size())
+		if screen_px.x > 0 and screen_px.y > 0:
+			var vpp := size / screen_px
+			var safe := DisplayServer.get_display_safe_area()
+			if safe.has_area():
+				bounds = bounds.intersection(Rect2(Vector2(safe.position) * vpp, Vector2(safe.size) * vpp))
+			unit = maxf(0.75, float(DisplayServer.screen_get_dpi()) / 160.0 * vpp.y)
+	if not bounds.has_area():
+		bounds = Rect2(Vector2.ZERO, size)
+	unit = maxf(0.45, minf(unit, bounds.size.x / 340.0))
+	_sheet.position = bounds.position
+	_sheet.scale = Vector2.ONE * unit
+	_sheet.size = bounds.size / unit
+	var w := _sheet.size.x
+	var h := _sheet.size.y
+	var margin := 12.0
+	_tag.position = Vector2(margin, margin)
+	var play_width := 160.0
+	_tag.visible = w >= 526
+	_room_menu.position = Vector2(236 if _tag.visible else margin, margin)
+	_room_menu.size = Vector2(80, 48)
+	_play.position = Vector2(w - margin - play_width, margin)
+	_play.size = Vector2(play_width, 48)
+	if is_instance_valid(_catalog_button):
+		_catalog_button.position=Vector2(w-margin-168,margin)
+		_catalog_button.size=Vector2(90,48)
+		_tools_button.position=Vector2(w-margin-72,margin)
+		_tools_button.size=Vector2(72,48)
+	# Visible actions stay grouped at the thumb edge; blank HUD area passes
+	# touches through to the room. No decorative buttons or disabled shop tabs.
+	var toolbar_y := h - margin - 48
+	_change_view.position = Vector2(margin, toolbar_y)
+	_change_view.size = Vector2(92, 48)
+	var x := w - margin - 198
+	_minus.position = Vector2(x, toolbar_y)
+	_minus.size = Vector2(48, 48)
+	_reset.position = Vector2(x + 56, toolbar_y)
+	_reset.size = Vector2(86, 48)
+	_plus.position = Vector2(x + 150, toolbar_y)
+	_plus.size = Vector2(48, 48)
+
+	if is_instance_valid(_menu):
+		_safe_bounds = bounds
+		_logical_scale = unit
+		_menu.arrange(bounds, unit)
+	if is_instance_valid(_phase1):
+		_phase1.arrange(bounds,unit)
+	# On normal landscape, join the bottom edge instead of covering a movable
+	# prop on the floor. Short/narrow previews keep the second row.
+	var single_row := w >= 660.0
+	var edit_left := margin + 100.0 if single_row else margin
+	var edit_right := w - margin - 206.0 if single_row else w - margin
+	var edit_width := minf(340.0, edit_right - edit_left)
+	var edit_x := (edit_left + edit_right - edit_width) / 2.0
+	var edit_y := toolbar_y if single_row else toolbar_y - 56
+	var tool_width := (edit_width - 24.0) / 4
+	for i in _edit_tools.size():
+		_edit_tools[i].position = Vector2(edit_x + i * (tool_width + 8), edit_y)
+		_edit_tools[i].size = Vector2(tool_width, 48)
+	_edit_status.position = Vector2(edit_x, edit_y - 30)
+	_edit_status.size = Vector2(edit_width, 26)
+	var info_width := minf(340.0, w - margin * 2)
+	_notice.position = Vector2((w - info_width) / 2, edit_y - 66 if _editing else toolbar_y - 38)
+	_notice.size = Vector2(info_width, 32)
+	_diagnostics.position = Vector2(margin, 64)
+	_diagnostics.size = Vector2(minf(326.0, w - margin * 2), 94)

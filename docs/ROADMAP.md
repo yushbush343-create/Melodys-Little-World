@@ -1,6 +1,6 @@
 # Development roadmap
 
-Status updated 2026-12-30. The public repository contains documentation only; implementation evidence below refers to the separately prepared private personal game. Read the [latest development memo](MEMO.md) before relying on the older design documents. Checked items denote completed software work, not physical-device validation.
+Status updated 2026-12-30. The public repository now contains owner-approved code and documentation; private personal asset files and the personal APK are excluded. Hardware and exported-game verification below refers to the local personal build with authorized assets. Read the [latest development memo](MEMO.md) before relying on the older design documents. Checked items denote completed software work, not physical-device validation.
 
 ## Phase 0 — Toolchain, prototype foundations and polish
 
@@ -23,15 +23,22 @@ Status updated 2026-12-30. The public repository contains documentation only; im
 Gate: Phase 0 software verified; real Android acceptance pending. Begin Phase 1 software work from the verified private baseline; never claim a phone benchmark or installation without evidence.
 
 ## Phase 1 — Polished bedroom vertical slice
-- [ ] Handmade bedroom template, cutaway camera and cohesive plush art.
-- [ ] Catalog: 35+ distinct items, unlimited access, searchable categories/favorites.
-- [ ] Raycast placement, free/grid/surface snap, adjustable increments, rotate/resize, duplicate/remove, stacking, group, undo/redo.
-- [ ] Color/material customization, plush and clay presets, reusable item variants.
-- [ ] Isometric orbit and top-down build; touch gestures and responsive landscape UI.
-- [ ] Extend My Melody's existing autonomous/guided navigation and interaction in furnished layouts; no other characters.
-- [ ] Working lamp/drawer, stable layout, local saves with backup and crash recovery.
-- [ ] Test 100 placed items, offline restart, actual screenshots and 15-minute device run.
-Gate: downloadable signed APK; owner can decorate, organize, play and reopen saved bedroom. No promise of other features yet.
+
+### Software verified (private QA1)
+- [x] Two bedroom starts: handmade furnished cutaway with fixed base decoration, plus blank shell for genuine free-build layout.
+- [x] 40 distinct original 3D catalog items with real rendered thumbnail atlas, category/search/favorites, unlimited unlocked access, 4 palette variants and a technical 256 editable item room limit.
+- [x] Geometry-based picking; free/grid/surface snap and adjustable increments; rotation, uniform resize, duplicate/remove, stacking on table/shelves, wall anchors, multi-select/group/ungroup and undo/redo. Validated support graph and collision-aware character navigation.
+- [x] Real color/material variants and selectable plush/clay room and catalog styles; preserve exact My Melody mesh and materials across all quality/style choices.
+- [x] Isometric dollhouse/top-down camera and responsive mobile touch editing interface, including actual search focus, scroll, palette and local-world controls.
+- [x] Extend autonomous/guided My Melody movement, pet response and placement-aware navigation; no other playable characters.
+- [x] Working interactive original lamp and drawer; multiple independent versioned local worlds, named creation/rename/select, template/style/favorites/settings/layout persistence, recovery and older accessible save migration.
+- [x] 100 actual editable item host layout stress test; real exported runtime visual checks and screenshots; source and exact packed game payload regression checks. Signed offline personal Android package prepared and privately delivered.
+- [x] Public owner-approved game code and documentation stored under game/ with required private local asset setup documented; character, private asset pack and personal APK excluded.
+
+### Physical device gate (still open)
+- [ ] Install/run QA1 on actual Android phone in airplane mode; test touch, placement/organization, both templates/styles, lamp/drawer, save/restart and sustained 15-minute FPS/memory/thermal check.
+
+Gate: Phase 1 software verified. Physical Android acceptance remains pending. Next: Phase 2 wardrobe, more camera modes, optional cozy interactions and remaining styles.
 
 ## Phase 2 — Complete controls and personalized plush life
 - [ ] First-person and third-person camera; smooth transitions.

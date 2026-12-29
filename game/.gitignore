@@ -1,0 +1,20 @@
+# Local authorized resources and generated outputs stay outside public Git.
+.godot/
+assets/
+ui/*.png
+ui/*.png.import
+ui/type/*.ttf
+ui/type/*.ttf.import
+*.apk
+*.aab
+*.idsig
+*.zip
+*.jks
+*.keystore
+*.pfx
+*.pem
+export_credentials.cfg
+build/
+builds/
+*.log
+__pycache__/

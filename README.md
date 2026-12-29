@@ -1,13 +1,15 @@
 # Melody's Little World 🎀
 
-A mobile-first, offline 3D cozy sandbox and room-decorating game. Create a bedroom, a dollhouse, or a whole cottage; arrange miniature furniture and plush toys; and watch little animal friends enjoy the space.
+An offline native Android cozy 3D sandbox and room-decorating game. Freely furnish a bedroom using original pastel miniature furniture, organize shelves, personalize colors and materials, and spend time with My Melody in the personal edition.
 
-**Status:** Design phase only. No playable APK yet.
+**Status:** Phase 1 software milestone (private QA1); public code and documentation now maintained in this repository. Actual Android device acceptance remains pending.
 
-- [Game design](docs/GDD.md)
+- [Game source](game/README.md)
+- [Authorized local asset setup](game/docs/LOCAL-ASSETS.md)
 - [Development roadmap](docs/ROADMAP.md)
-- [Technical architecture and testing](docs/TECHNICAL.md)
-- [Art and asset catalog](docs/ART.md)
 - [Development memo](docs/MEMO.md)
+- [Game design](docs/GDD.md)
+- [Technical architecture](docs/TECHNICAL.md)
+- [Original asset catalog](game/docs/CATALOG-ASSETS.md)
 
-This is an unofficial, noncommercial fan-game concept. My Melody is a Sanrio character; this project is not affiliated with or endorsed by Sanrio. Do not include third-party character art, logos, music, or models in the public repository without appropriate rights. Use original placeholders for public builds; the private personal prototype may use locally supplied assets.
+This is an unofficial personal fan-game concept, not affiliated with or endorsed by Sanrio. The owner has chosen public source code and documentation only. Personal character model, private asset bundle, personal APK, saved worlds and signing credentials are excluded from Git. To run the personal game locally, provide the authorized local assets described in the setup guide. Do not redistribute the personal character asset or APK without appropriate rights and approval.
