@@ -36,9 +36,16 @@ Gate: Phase 0 software verified; real Android acceptance pending. Begin Phase 1 
 - [x] Public owner-approved game code and documentation stored under game/ with required private local asset setup documented; character, private asset pack and personal APK excluded.
 
 ### Physical device gate (still open)
-- [ ] Install/run QA1 on actual Android phone in airplane mode; test touch, placement/organization, both templates/styles, lamp/drawer, save/restart and sustained 15-minute FPS/memory/thermal check.
+- [x] Owner reports QA1 runs and works on his phone (reported 2026-12-30).
+- [ ] Install/run QA1.1 on actual Android phone in airplane mode; test touch, placement/organization, both templates/styles, lamp/drawer, save/restart and sustained 15-minute FPS/memory/thermal check.
 
-Gate: Phase 1 software verified. Physical Android acceptance remains pending. Next: Phase 2 wardrobe, more camera modes, optional cozy interactions and remaining styles.
+### QA1.1 requested refinement
+- [x] Reauthor all 40 original furnishings with cuter silhouettes, layered trim, embroidery, woven storage, ceramic details and botanical motifs; regenerate actual atlas.
+- [x] Independent geometry audit, zero degenerate/reversed/invalid triangles; preserve stable IDs, exact support/placement definitions and compatible QA1 saved interactions.
+- [x] Larger scrapbook thumbnails, clearer selection and grouped tools, tested across five landscape sizes.
+- [x] Frozen source 8,337 assertions; extracted signed Android payload 8,336 assertions; 7,970 simulated movement steps each, zero failures.
+
+Gate: Phase 1 software verified; owner reports QA1 works. QA1.1 physical acceptance and sustained benchmark remain pending. Next: Phase 2 wardrobe, more camera modes, optional cozy interactions and remaining styles.
 
 ## Phase 2 — Complete controls and personalized plush life
 - [ ] First-person and third-person camera; smooth transitions.

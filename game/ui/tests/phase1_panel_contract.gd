@@ -115,9 +115,22 @@ func run()->void:
 		p._refresh_catalog()
 		await process_frame
 		check(p._entry_rows.size()==40,"all catalog definitions visible")
+		check(p._list is GridContainer and p._list.columns==(2 if p._panel.size.x>=572 else 1),"responsive scrapbook columns")
 		for id in p._entry_rows:
 			check(p._entry_rows[id][0].icon is AtlasTexture,"actual atlas mesh preview "+str(id))
 			check(p._entry_rows[id][0].icon.get_size()==Vector2(160,160),"thumbnail cell bounds")
+			var item:Button=p._entry_rows[id][0]
+			var fav:Button=p._entry_rows[id][1]
+			check(item.size.y>=76 and fav.size.y>=48 and fav.size.x>=48,"catalog touch height")
+			check(not item.get_global_rect().intersects(fav.get_global_rect()),"favorite/item separate")
+			check(item.get_global_rect().end.x<=p._scroller.get_global_rect().end.x and fav.get_global_rect().end.x<=p._scroller.get_global_rect().end.x,"catalog no horizontal clipping")
+			var label:Label=item.get_node("ItemName")
+			var placement:Label=item.get_node("ItemPlacement")
+			var footprint:Label=item.get_node("ItemFootprint")
+			check(not label.text.is_empty() and placement.text.begins_with("On ") and footprint.text.ends_with(" m"),"actual named mounting dimensions")
+			for info:Label in [label,placement,footprint]:
+				check(info.mouse_filter==Control.MOUSE_FILTER_IGNORE and item.get_global_rect().encloses(info.get_global_rect()),"details preserve hit target")
+			check(item.accessibility_name.contains(label.text) and item.accessibility_name.contains(placement.text) and item.accessibility_name.contains(footprint.text),"accessible full item detail")
 		press(button("category"))
 		await process_frame
 		check(p._category=="Furniture" and p._entry_rows.size()==9,"actual category filter")
@@ -163,6 +176,11 @@ func run()->void:
 		hud.open_phase1("tools")
 		await process_frame
 		var tools:Dictionary=p._buttons
+		var sections:=0
+		for child in p._list.get_children():
+			if child.has_meta("section"):
+				sections+=1
+		check(sections==3,"three meaningful Tools sections")
 		check(tools.has("duplicate") and tools.has("group") and tools.has("resize_up") and tools.has("interact") and not tools["interact"].disabled,"context controls")
 		press(tools["redo"])
 		check(calls[-1]==["tool","redo"] and not hud.is_menu_open(),"redo request")

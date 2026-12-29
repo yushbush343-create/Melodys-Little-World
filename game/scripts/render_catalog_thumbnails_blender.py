@@ -79,11 +79,11 @@ def area(loc,power,size):
 area(direction*12-right*7+up*8,2600,16)
 area(direction*9+right*8-up*3,1600,16)
 scene.world.color=(.35,.35,.35)
-scene.render.engine='CYCLES';scene.cycles.samples=32
+scene.render.engine='CYCLES';scene.cycles.samples=96
 scene.cycles.use_denoising=False
 scene.render.resolution_x=1280;scene.render.resolution_y=800;scene.render.resolution_percentage=100
 scene.render.film_transparent=True
 scene.render.image_settings.file_format='PNG';scene.render.filepath=str(output)
-scene.view_settings.view_transform='Standard';scene.view_settings.exposure=-.5
+scene.view_settings.view_transform='Standard';scene.view_settings.exposure=-.35
 bpy.ops.render.render(write_still=True)
 

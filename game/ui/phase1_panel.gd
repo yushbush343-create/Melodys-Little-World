@@ -18,7 +18,8 @@ var _favorite_only := false
 var _search := ""
 var _field: LineEdit
 var _scroller: ScrollContainer
-var _list: VBoxContainer
+var _list: Container
+const SWATCH_PAPER: Texture2D = preload("res://ui/swatch-paper.svg")
 var _entry_rows: Dictionary = {}
 var _body_controls: Array[Control] = []
 var _icons: Dictionary = {}
@@ -136,9 +137,16 @@ func _make_scroll() -> void:
 	_scroller.follow_focus = true
 	_scroller.mouse_filter = Control.MOUSE_FILTER_STOP
 	_panel.add_child(_scroller)
-	_list = VBoxContainer.new()
+	if _mode=="catalog":
+		var grid:=GridContainer.new()
+		grid.columns=2 if _panel.size.x>=572 else 1
+		grid.add_theme_constant_override("h_separation",7)
+		grid.add_theme_constant_override("v_separation",6)
+		_list=grid
+	else:
+		_list=VBoxContainer.new()
+		_list.add_theme_constant_override("separation",6)
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list.add_theme_constant_override("separation",5)
 	_scroller.add_child(_list)
 
 func _rebuild() -> void:
@@ -216,10 +224,22 @@ func _layout() -> void:
 	match _mode:
 		"catalog":
 			var third := (inner-12)/3
-			_place(_field,10,64,inner)
-			_place(_buttons["category"],10,118,third*1.5+3)
-			_place(_buttons["favorites"],10+third*1.5+9,118,third*1.5+3)
+			var wide:=w>=572.0
 			var body_y := 172.0
+			if wide:
+				var category_width:=144.0
+				var favorites_width:=136.0
+				var search_width:=inner-category_width-favorites_width-12
+				_place(_field,10,64,search_width)
+				_place(_buttons["category"],16+search_width,64,category_width)
+				_place(_buttons["favorites"],22+search_width+category_width,64,favorites_width)
+				body_y=118.0
+			else:
+				_place(_field,10,64,inner)
+				_place(_buttons["category"],10,118,third*1.5+3)
+				_place(_buttons["favorites"],10+third*1.5+9,118,third*1.5+3)
+			if _list is GridContainer:
+				_list.columns=2 if wide else 1
 			_scroller.position = Vector2(10,body_y)
 			_scroller.size = Vector2(inner-55,h-body_y-36)
 			_place(_buttons["prev"],w-58,body_y,48)
@@ -336,12 +356,74 @@ func _list_button(text:String,hint:String,fn:Callable,active:bool=false) -> Butt
 	_style(v,active)
 	return v
 
+
+func _catalog_label(parent:Control,text:String,font_size:int,color:Color,top:float,height:float) -> Label:
+	var label:=Label.new()
+	label.text=text
+	label.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	label.add_theme_font_override("font",TOOL_FONT)
+	label.add_theme_font_size_override("font_size",font_size)
+	label.add_theme_color_override("font_color",color)
+	label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	label.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+	parent.add_child(label)
+	label.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	label.offset_left=70
+	label.offset_right=-5
+	label.offset_top=top
+	label.offset_bottom=top+height
+	return label
+
+func _catalog_card(item:Button,d:Dictionary,title:String,mount:String) -> void:
+	# An actual model thumbnail sits on a little sewn paper swatch. The whole
+	# item still has one accessible hit target; all child visuals ignore touch.
+	item.icon=_motif(d)
+	item.expand_icon=true
+	item.add_theme_constant_override("icon_max_width",48)
+	for state in ["icon_normal_color","icon_hover_color","icon_pressed_color","icon_focus_color","icon_hover_pressed_color"]:
+		item.add_theme_color_override(state,Color.TRANSPARENT)
+	item.custom_minimum_size=Vector2(110,76)
+	item.text=""
+	item.add_theme_stylebox_override("normal",_box(Color("#FFF2F3"),Color("#B78196"),1))
+	item.add_theme_stylebox_override("hover",_box(Color("#FCE4E9"),JAM,2))
+	item.add_theme_stylebox_override("pressed",_box(Color("#F3C6D1"),JAM,2))
+	var patch:=TextureRect.new()
+	patch.texture=SWATCH_PAPER
+	patch.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	patch.stretch_mode=TextureRect.STRETCH_SCALE
+	patch.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	item.add_child(patch)
+	patch.position=Vector2(5,5)
+	patch.size=Vector2(60,66)
+	var art:=TextureRect.new()
+	art.texture=item.icon
+	art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	art.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	patch.add_child(art)
+	art.position=Vector2(3,3)
+	art.size=Vector2(54,60)
+	var size:Vector2=d.get("size",Vector2.ZERO)
+	var interactive:=str(d.get("interactive","none"))
+	var feature:=""
+	if interactive=="lamp": feature=" · Lights up"
+	elif interactive=="drawer": feature=" · Opens"
+	var placement:="On "+mount.to_lower()+feature
+	var dimensions:="%.2f x %.2f m"%[size.x,size.y] if size.x>0 and size.y>0 else "Original furnishing"
+	_catalog_label(item,title,15,INK,6,23).name="ItemName"
+	_catalog_label(item,placement,12,MUTED,30,19).name="ItemPlacement"
+	_catalog_label(item,dimensions,11,MUTED,49,19).name="ItemFootprint"
+	item.accessibility_name="Add "+title+". "+placement+". "+dimensions
+	item.tooltip_text=item.accessibility_name
+
 func _refresh_catalog() -> void:
 	if not is_instance_valid(_list):
 		return
 	_clear_list()
 	_buttons["category"].text = "All categories" if _category=="All" else _category
-	_buttons["favorites"].text = "Favorites: on" if _favorite_only else "Favorites: off"
+	_buttons["category"].accessibility_name="Category: "+_category+". Tap to cycle."
+	_buttons["favorites"].text = "Kept only" if _favorite_only else "All items"
+	_buttons["favorites"].accessibility_name="Show only kept items" if not _favorite_only else "Show all items"
 	_style(_buttons["favorites"],_favorite_only)
 	var count:=0
 	for d:Dictionary in _defs:
@@ -351,6 +433,7 @@ func _refresh_catalog() -> void:
 		count+=1
 		var row:=HBoxContainer.new()
 		row.add_theme_constant_override("separation",5)
+		row.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		_list.add_child(row)
 		var title:=str(d.get("name",id))
 		var mount:=str(d.get("mount","floor")).capitalize()
@@ -358,10 +441,7 @@ func _refresh_catalog() -> void:
 			get_viewport().set_input_as_handled()
 			dismiss()
 			catalog_item_requested.emit(id))
-		item.icon=_motif(d)
-		item.expand_icon=true
-		item.add_theme_constant_override("icon_max_width",48)
-		item.custom_minimum_size.y=60
+		_catalog_card(item,d,title,mount)
 		item.alignment=HORIZONTAL_ALIGNMENT_LEFT
 		item.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
 		item.size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -369,11 +449,11 @@ func _refresh_catalog() -> void:
 		var fav:=_list_button("Kept" if id in _favorites else "Fav",("Remove favorite: " if id in _favorites else "Favorite: ")+title,func():
 			get_viewport().set_input_as_handled()
 			favorite_toggled.emit(id),id in _favorites)
-		fav.custom_minimum_size=Vector2(48,60)
+		fav.custom_minimum_size=Vector2(48,76)
 		fav.add_theme_font_size_override("font_size",14)
 		row.add_child(fav)
 		_entry_rows[id]=[item,fav]
-	_status.text = "%d of %d items · tap to place" % [count,_defs.size()] if count else "No matching items. Try another search."
+	_status.text = "%d of %d items · tap the swatch to place" % [count,_defs.size()] if count else "No matching items. Try another search."
 	if count == 0:
 		var label:=_label("No items",false)
 		_panel.remove_child(label)
@@ -434,8 +514,38 @@ func _tool_row(ids:Array, captions:Array,enabled:Array) -> void:
 			edit_action_requested.emit(id))
 		b.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		b.disabled=not bool(enabled[i])
+		b.add_theme_stylebox_override("disabled",_box(Color("#F8E8E9"),Color("#D7B7BF"),1))
+		b.add_theme_color_override("font_disabled_color",Color("#806778"))
+		if id=="multi" and bool(_context.get("multi",false)):
+			_style(b,true)
+		if id=="move" and bool(enabled[i]):
+			_style(b,true)
 		row.add_child(b)
 		_buttons[id]=b
+
+func _tool_section(text:String) -> void:
+	# Functional notebook dividers, not additional interactive chrome.
+	var section:=HBoxContainer.new()
+	section.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	section.add_theme_constant_override("separation",9)
+	_list.add_child(section)
+	var label:=Label.new()
+	label.text=text
+	label.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	label.add_theme_font_override("font",TITLE_FONT)
+	label.add_theme_font_size_override("font_size",14)
+	label.add_theme_color_override("font_color",MUTED)
+	label.custom_minimum_size.y=22
+	label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	section.add_child(label)
+	var line:=ColorRect.new()
+	line.color=Color("#D9A8B7")
+	line.custom_minimum_size.y=1
+	line.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	line.size_flags_vertical=Control.SIZE_SHRINK_CENTER
+	line.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	section.add_child(line)
+	section.set_meta("section",text)
 
 func _refresh_tools() -> void:
 	_clear_list()
@@ -444,11 +554,14 @@ func _refresh_tools() -> void:
 	var has_pending:=not str(_context.get("pending_label","")).is_empty() or bool(_context.get("moving",false))
 	var multi:=bool(_context.get("multi",false))
 	_tool_row(["move","redo"],["Move item","Redo"],[has_selection,bool(_context.get("can_redo",false))])
+	_tool_section("How it moves")
 	_tool_row(["rotate_step","snap"],["Rotate: %d°" % roundi(float(_context.get("rotate_step",45))),"Snap: "+str(_context.get("snap_mode","grid")).capitalize()],[true,true])
 	_tool_row(["resize_down","resize_up"],["Smaller","Larger"],[has_selection,has_selection])
+	_tool_section("Make an arrangement")
 	_tool_row(["duplicate","delete"],["Duplicate","Remove"],[has_selection,has_selection])
 	_tool_row(["snap_step","multi"],["Grid: %.2f" % float(_context.get("snap_step",.1)),"Multi: "+("on" if multi else "off")],[true,true])
 	_tool_row(["group","ungroup"],["Group","Ungroup"],[selected>1,has_selection])
+	_tool_section("Finishing touches")
 	if bool(_context.get("interactive",false)):
 		_tool_row(["color_next","interact"],["Next color","Use item"],[has_selection,true])
 	else:

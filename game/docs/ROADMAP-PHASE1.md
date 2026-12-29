@@ -17,3 +17,7 @@
 
 ## Follow-on
 Physical Android installation, airplane mode, sustained FPS/memory/thermal, touch and haptics/audio acceptance remain open. Phase 2: full My Melody wardrobe, first/third person, expanded optional life interactions and remaining visual styles. Phase 3: room templates beyond the two bedroom starts, connecting rooms, walls/floors and full house layout.
+
+## QA1.1 polish checkpoint
+
+Owner confirmed QA1 runs on his phone; verify all QA1.1 physical controls and sustained performance separately. The requested 40-item model and UI polish is a refinement before Phase 2, not a wardrobe milestone. See DESIGN-QA1.1.md and QA-CATALOG-QA11.md.

@@ -100,7 +100,7 @@ func _ready() -> void:
 		var b := _button(action.capitalize(), action == "done", action.capitalize() + " selected room item" if action != "done" else "Finish arranging the room")
 		b.pressed.connect(func(): edit_action_requested.emit(action))
 		_edit_tools.append(b)
-	_info_label(_edit_status, "Tap an item, then tap the floor.", 14)
+	_info_label(_edit_status, "Select a piece, or open Catalog.", 14)
 	_info_label(_diagnostics, "", 11)
 	_diagnostics.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_info_label(_notice, "", 14)
@@ -183,6 +183,14 @@ func set_edit_context(info:Dictionary) -> void:
 		_phase1.set_edit_context(info)
 	if info.has("status") and not str(info["status"]).is_empty():
 		set_edit_status(str(info["status"]))
+	elif bool(info.get("moving",false)):
+		set_edit_status("Tap the destination surface")
+	elif not str(info.get("pending_label","")).is_empty():
+		set_edit_status("Place "+str(info["pending_label"]))
+	elif int(info.get("selection_count",0))>0:
+		set_edit_status("Selected: "+str(info.get("selection_label","item")))
+	else:
+		set_edit_status("Select a piece, or open Catalog.")
 	if is_instance_valid(_tools_button):
 		var pending := bool(info.get("moving",false)) or not str(info.get("pending_label","")).is_empty()
 		_tools_button.text = "Cancel" if pending else "Tools"

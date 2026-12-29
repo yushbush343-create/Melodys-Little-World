@@ -22,7 +22,7 @@ if grep -Eq 'SCRIPT ERROR|^ERROR:' "$tmp/start.log"; then exit 1; fi
 if (($#==0)); then
   # Phase0 singleton runtime/integration contracts are historical; the world
   # runtime and Phase1 integration contracts replace those two only.
-  for test in tests/test_phase1_integration.gd tests/test_world_runtime.gd tests/test_world_save.gd tests/test_room_templates.gd tests/test_room_style_phase1.gd tests/test_sandbox_placement.gd tests/test_catalog.gd tests/test_character_phase0.gd tests/test_placement.gd tests/test_save_phase0.gd tests/test_graphics_phase0.gd tests/test_personal.gd scene/qa_room.gd ui/tests/hud_contract.gd ui/tests/phase0_menu_contract.gd ui/tests/phase1_panel_contract.gd; do
+  for test in tests/test_phase1_integration.gd tests/test_world_runtime.gd tests/test_world_save.gd tests/test_room_templates.gd tests/test_room_style_phase1.gd tests/test_sandbox_placement.gd tests/test_catalog.gd tests/test_catalog_qa11.gd tests/test_catalog_saved_qa11.gd tests/test_character_phase0.gd tests/test_placement.gd tests/test_save_phase0.gd tests/test_graphics_phase0.gd tests/test_personal.gd scene/qa_room.gd ui/tests/hud_contract.gd ui/tests/phase0_menu_contract.gd ui/tests/phase1_panel_contract.gd; do
     [[ -f "$project/$test" ]] || { echo "Required QA file missing: $test" >&2; exit 1; }
     set -- "$@" "$test"
   done
@@ -38,6 +38,8 @@ for test in "$@"; do
   case "$test" in
     tests/test_room_templates.gd) grep -Eq '^ROOM_TEMPLATE_QA checks=[1-9][0-9]* failed=0$' "$tmp/test.log";;
     tests/test_room_style_phase1.gd) grep -Eq '^ROOM_STYLE_PHASE1_RESULT checks=[1-9][0-9]* failed=0$' "$tmp/test.log";;
+    tests/test_catalog_saved_qa11.gd) grep -Eq '^QA11_SAVED_RESULT checks=[1-9][0-9]* failed=0$' "$tmp/test.log";;
+    tests/test_catalog_qa11.gd) grep -Eq '^QA11_CATALOG_RESULT checks=[1-9][0-9]* failed=0$' "$tmp/test.log";;
     tests/test_catalog.gd) grep -Eq '^Catalog QA: .*; [1-9][0-9]* checks; 0 failures$' "$tmp/test.log";;
     tests/test_sandbox_placement.gd) grep -Eq '^SANDBOX_PHASE1 checks=[1-9][0-9]* failed=0 stress_items=' "$tmp/test.log";;
     tests/test_phase1_integration.gd) grep -Eq '^PHASE1_INTEGRATION checks=[1-9][0-9]* failed=0$' "$tmp/test.log";;

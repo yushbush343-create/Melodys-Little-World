@@ -45,10 +45,10 @@ const ROWS := [
 	["peg_rail","Heart peg rail","Wall decor",.62,.15,.20,"wall",0.0,0.0,0.0,"none","#D6AEB7",true],
 ]
 const PALETTES := [
-	["#E4A9B6","#AFC8B3","#FFF0DA","#C59B81","#A46C80","#F1CB8E"],
-	["#AFCCBE","#D7BBC8","#FFF0DB","#BBA58D","#729E98","#E8C791"],
-	["#C6B9DD","#A9C8BD","#FAE9E1","#C1A1AC","#927BAD","#F2C59B"],
-	["#F0CD9E","#D9B1BF","#FFF2D8","#C2A389","#C58A73","#ABC6AA"],
+	["#F1A7BA","#BBD3B8","#FFF1DC","#C6967E","#B16B85","#F2CA84"],
+	["#ABD2C1","#E6B7CF","#FFF0DB","#BA9B80","#639B8C","#F2C689"],
+	["#CEB7E3","#B1D4C6","#FFF1E5","#C6A0A8","#9673AB","#F4C898"],
+	["#F5CB91","#E9AFC0","#FFF2D8","#C59C7E","#C67E70","#B4CDA7"],
 ]
 static var _definitions: Array[Dictionary] = []
 static var _primitives := {}
@@ -92,7 +92,18 @@ class Builder:
 		arrays[Mesh.ARRAY_VERTEX] = vertices
 		arrays[Mesh.ARRAY_NORMAL] = normals
 		arrays[Mesh.ARRAY_COLOR] = colors
-		arrays[Mesh.ARRAY_INDEX] = indices
+		# Sphere poles and thin sculpted details can produce coincident indexed
+		# corners. Remove only zero-area faces, not any visible surface.
+		var clean_indices:=PackedInt32Array()
+		for i in range(0,indices.size(),3):
+			var v0:=vertices[indices[i]]
+			var v1:=vertices[indices[i+1]]
+			var v2:=vertices[indices[i+2]]
+			if (v1-v0).cross(v2-v0).length_squared()>=1e-18:
+				clean_indices.append(indices[i])
+				clean_indices.append(indices[i+1])
+				clean_indices.append(indices[i+2])
+		arrays[Mesh.ARRAY_INDEX] = clean_indices
 		var mesh := ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 		return mesh
@@ -218,6 +229,376 @@ static func _heart(b:Builder,p:Vector3,w:float,h:float,depth:float,c:Color)->voi
 	_s(b,p+Vector3(w*.20,h*.13,0),Vector3(w*.61,h*.62,depth),c,Vector3(0,0,.28))
 	_q(b,p+Vector3(0,-h*.12,0),Vector3(w*.60,h*.55,depth*.91),c,Vector3(0,0,PI/4.0))
 
+# Hand-made miniature botanical details: cached low-cost bead and leaf meshes.
+static func _garden_bead(b:Builder,p:Vector3,s:Vector3,c:Color,r:=Vector3.ZERO)->void:
+	if not _primitives.has("garden_bead"):
+		var m:=SphereMesh.new()
+		m.radius=.5
+		m.height=1.0
+		m.radial_segments=8
+		m.rings=4
+		_primitives["garden_bead"]=m
+	b.add(_primitives["garden_bead"],p,s,c,r)
+static func _garden_leaf(b:Builder,base:Vector3,tip:Vector3,w:float,c:Color)->void:
+	var axis:=tip-base
+	if axis.length()<.001:return
+	var rot:=Basis.looking_at(axis.normalized(),Vector3.UP if absf(axis.normalized().dot(Vector3.UP))<.98 else Vector3.RIGHT).get_euler()
+	_garden_bead(b,(base+tip)*.5,Vector3(w,w*.30,axis.length()),c,rot)
+static func _garden_face_flower(b:Builder,p:Vector3,r:float,c:Color,center:Color)->void:
+	for k in range(6):
+		var ang:=TAU*k/6.0
+		_garden_bead(b,p+Vector3(cos(ang)*r*.59,sin(ang)*r*.59,0),Vector3(r*.88,r*.43,r*.23),c,Vector3(0,0,ang))
+	_garden_bead(b,p+Vector3(0,0,r*.05),Vector3(r*.48,r*.48,r*.28),center)
+static func _garden_rim(b:Builder,p:Vector3,d:float,dy:float,c:Color)->void:
+	_t(b,p,Vector3(d,dy,d),c)
+
+# QA1.1 miniature furniture craft helpers. All are original, batched into
+# the existing Builder; no new draw node, texture or external asset.
+static func _f_bead(b:Builder,p:Vector3,s:Vector3,c:Color,r:=Vector3.ZERO)->void:
+	if not _primitives.has("qa11_f_bead"):
+		var sphere:=SphereMesh.new()
+		sphere.radius=.5
+		sphere.height=1.0
+		sphere.radial_segments=10
+		sphere.rings=4
+		_primitives["qa11_f_bead"]=sphere
+	b.add(_primitives["qa11_f_bead"],p,s,c,r)
+
+static func _f_small_box(b:Builder,p:Vector3,s:Vector3,c:Color)->void:
+	# Tiny flat spine bands and applique strokes do not need subdivided cuboids.
+	if not _primitives.has("qa11_f_detailbox"):
+		var shape:=BoxMesh.new()
+		shape.size=Vector3.ONE
+		_primitives["qa11_f_detailbox"]=shape
+	b.add(_primitives["qa11_f_detailbox"],p,s,c)
+
+static func _f_stitch(b:Builder,p:Vector3,length:float,c:Color,angle:=0.0)->void:
+	_f_bead(b,p,Vector3(length,.010,.012),c,Vector3(0,angle,0))
+
+static func _f_rosette(b:Builder,p:Vector3,r:float,petals:Color,center:Color,wall:=true)->void:
+	for i in range(5):
+		var angle:=TAU*i/5.0
+		if wall:
+			_f_bead(b,p+Vector3(cos(angle)*r*.54,sin(angle)*r*.54,0),Vector3(r*.91,r*.46,r*.24),petals,Vector3(0,0,angle))
+		else:
+			_f_bead(b,p+Vector3(cos(angle)*r*.54,0,sin(angle)*r*.54),Vector3(r*.91,r*.23,r*.46),petals,Vector3(0,-angle,0))
+	_f_bead(b,p,Vector3(r*.49,r*.49,r*.28) if wall else Vector3(r*.49,r*.28,r*.49),center)
+
+static func _f_sprig(b:Builder,p:Vector3,s:float,leaf:Color,bloom:Color,center:Color)->void:
+	_line(b,p+Vector3(0,-s*.40,0),p+Vector3(0,s*.29,0),s*.043,leaf)
+	for dir in [-1,1]:
+		_f_bead(b,p+Vector3(dir*s*.19,-s*.10,0),Vector3(s*.39,s*.15,s*.12),leaf,Vector3(0,0,dir*.54))
+	_f_rosette(b,p+Vector3(0,s*.25,0),s*.26,bloom,center)
+
+static func _f_turn(b:Builder,p:Vector3,h:float,w:float,wood:Color,cream:Color)->void:
+	# Bun foot, narrow waist, turned upper shoulder and square apron join.
+	_f_bead(b,p+Vector3(0,h*.085,0),Vector3(w*1.15,h*.17,w*1.15),wood)
+	_c(b,p+Vector3(0,h*.225,0),Vector3(w*.69,h*.21,w*.69),cream)
+	_f_bead(b,p+Vector3(0,h*.44,0),Vector3(w*.86,h*.36,w*.86),wood)
+	_c(b,p+Vector3(0,h*.68,0),Vector3(w*.70,h*.30,w*.70),cream)
+	_f_bead(b,p+Vector3(0,h*.85,0),Vector3(w*.97,h*.19,w*.97),wood)
+	_c(b,p+Vector3(0,h*.95,0),Vector3(w*.90,h*.10,w*.90),cream)
+
+static func _f_fourturn(b:Builder,w:float,d:float,h:float,r:float,wood:Color,cream:Color)->void:
+	for x in [-w*.5,w*.5]:
+		for z in [-d*.5,d*.5]:
+			_f_turn(b,Vector3(x,0,z),h,r,wood,cream)
+
+static func _f_tri(v:Array[Vector3],n:Array[Vector3],a:Vector3,z:Vector3,c:Vector3,normal:Vector3)->void:
+	v.append(a)
+	if (z-a).cross(c-a).dot(normal)>0.0:
+		v.append(c)
+		v.append(z)
+	else:
+		v.append(z)
+		v.append(c)
+	n.append(normal)
+	n.append(normal)
+	n.append(normal)
+
+static func _f_profile(b:Builder,poly:PackedVector2Array,z:float,d:float,color:Color)->void:
+	# Genuine cut wood profile, closed front/back and side faces with normals.
+	var indices:=Geometry2D.triangulate_polygon(poly)
+	if indices.is_empty():
+		return
+	var vertices:Array[Vector3]=[]
+	var normals:Array[Vector3]=[]
+	for i in range(0,indices.size(),3):
+		var pa:=poly[indices[i]]
+		var pb:=poly[indices[i+1]]
+		var pc:=poly[indices[i+2]]
+		for sign_ in [-1.0,1.0]:
+			var face_z:float=z+d*.5*float(sign_)
+			_f_tri(vertices,normals,Vector3(pa.x,pa.y,face_z),Vector3(pb.x,pb.y,face_z),Vector3(pc.x,pc.y,face_z),Vector3(0,0,sign_))
+	var winding:float=1.0 if not Geometry2D.is_polygon_clockwise(poly) else -1.0
+	for i in range(poly.size()):
+		var pa:=poly[i]
+		var pb:=poly[(i+1)%poly.size()]
+		var edge:=pb-pa
+		if edge.length_squared()<0.0000001:continue
+		var side:=Vector3(edge.y,-edge.x,0).normalized()*winding
+		var a0:=Vector3(pa.x,pa.y,z-d*.5)
+		var a1:=Vector3(pa.x,pa.y,z+d*.5)
+		var b0:=Vector3(pb.x,pb.y,z-d*.5)
+		var b1:=Vector3(pb.x,pb.y,z+d*.5)
+		_f_tri(vertices,normals,a0,b0,b1,side)
+		_f_tri(vertices,normals,a0,b1,a1,side)
+	var arrays:=[]
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX]=PackedVector3Array(vertices)
+	arrays[Mesh.ARRAY_NORMAL]=PackedVector3Array(normals)
+	var mesh:=ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	b.add(mesh,Vector3.ZERO,Vector3.ONE,color)
+
+static func _f_arch(b:Builder,width:float,y0:float,y1:float,z:float,d:float,scallops:int,color:Color)->void:
+	var poly:=PackedVector2Array([Vector2(-width*.5,y0),Vector2(width*.5,y0)])
+	var steps:=scallops*8
+	for i in range(steps+1):
+		var t:=float(i)/steps
+		var arch:=sin(t*PI)
+		var scallop:=absf(sin(t*PI*scallops))
+		var y:=y0+(y1-y0)*(.66+.21*arch+.13*scallop)
+		poly.append(Vector2(width*(.5-t),y))
+	_f_profile(b,poly,z,d,color)
+
+static func _f_apron(b:Builder,width:float,y0:float,y1:float,z:float,d:float,scallops:int,color:Color)->void:
+	var poly:=PackedVector2Array()
+	var steps:=scallops*8
+	for i in range(steps+1):
+		var t:=float(i)/steps
+		poly.append(Vector2(width*(t-.5),y0+(y1-y0)*.34*(1.0-absf(sin(t*PI*scallops)))))
+	poly.append(Vector2(width*.5,y1))
+	poly.append(Vector2(-width*.5,y1))
+	_f_profile(b,poly,z,d,color)
+
+static func _f_cushion_seam(b:Builder,y:float,x_radius:float,z_radius:float,c:Color,count:=18)->void:
+	for i in range(count):
+		var t:=TAU*i/count
+		_f_stitch(b,Vector3(cos(t)*x_radius,y,sin(t)*z_radius),.030,c,-t-PI*.5)
+
+# QA1.1 textile tooling — low-sided tubular embroidery and sculpted fabric
+# panels. All triangles are written into the original single-surface batch.
+static func _tx_tube(b:Builder,pts:PackedVector3Array,radius:float,col:Color,closed:=false,sides:=6)->void:
+	var n:=pts.size()
+	if n<2:return
+	var start:=b.vertices.size()
+	for i in range(n):
+		var prev:=pts[(i-1+n)%n] if closed or i>0 else pts[i]
+		var nxt:=pts[(i+1)%n] if closed or i<n-1 else pts[i]
+		var tang:Vector3=(nxt-prev).normalized()
+		var seed:=Vector3.UP if absf(tang.dot(Vector3.UP))<.92 else Vector3.RIGHT
+		var u:=tang.cross(seed).normalized()
+		var v:=tang.cross(u).normalized()
+		for k in range(sides):
+			var ang:=TAU*k/float(sides)
+			var normal:=u*cos(ang)+v*sin(ang)
+			b.vertices.append(pts[i]+normal*radius)
+			b.normals.append(normal)
+			b.colors.append(col)
+	for i in range(n if closed else n-1):
+		var j:=(i+1)%n
+		for k in range(sides):
+			var l:=(k+1)%sides
+			var a:=start+i*sides+k
+			var c:=start+j*sides+k
+			var q:=start+i*sides+l
+			var d:=start+j*sides+l
+			b.indices.append_array(PackedInt32Array([a,c,q,q,c,d]))
+
+static func _tx_outline(kind:String,angle:float)->Vector2:
+	if kind=="berry":
+		return Vector2(.294*cos(angle)*(1.0-.23*sin(angle)),.222*sin(angle))
+	var radial:=.76+.24*cos(5.0*(angle-PI*.5))
+	return Vector2(cos(angle),sin(angle))*.254*radial
+
+static func _tx_loft(b:Builder,kind:String,levels:Array,col:Color,sides:=64)->void:
+	var start:=b.vertices.size()
+	var n:=levels.size()
+	for ring in range(n):
+		var prof:Vector2=levels[ring]
+		var prev:Vector2=levels[maxi(0,ring-1)]
+		var nxt:Vector2=levels[mini(n-1,ring+1)]
+		for i in range(sides):
+			var angle:=TAU*i/float(sides)
+			var edge:=_tx_outline(kind,angle)
+			var az:=_tx_outline(kind,angle+.002)-_tx_outline(kind,angle-.002)
+			var meridian:=Vector3(edge.x*(nxt.y-prev.y),nxt.x-prev.x,edge.y*(nxt.y-prev.y))
+			var normal:=meridian.cross(Vector3(az.x,0,az.y)).normalized()
+			b.vertices.append(Vector3(edge.x*prof.y,prof.x,edge.y*prof.y))
+			b.normals.append(normal)
+			b.colors.append(col.lightened(.045*maxf(0.0,normal.y)))
+	for j in range(n-1):
+		for i in range(sides):
+			var k:=(i+1)%sides
+			var a:=start+j*sides+i
+			var q:=start+j*sides+k
+			var c:=start+(j+1)*sides+i
+			var d:=start+(j+1)*sides+k
+			b.indices.append_array(PackedInt32Array([a,q,c,q,d,c]))
+
+static func _tx_pillow_seam(b:Builder,kind:String,y:float,ratio:float,pipe:Color,thread:Color)->void:
+	var path:=PackedVector3Array()
+	for i in range(64):
+		var e:=_tx_outline(kind,TAU*i/64.0)*ratio
+		path.append(Vector3(e.x,y,e.y))
+	_tx_tube(b,path,.0042,pipe,true,6)
+	for i in range(0,64,3):
+		var p0:=path[i]
+		var p1:=path[(i+1)%64]
+		_tx_tube(b,PackedVector3Array([p0.lerp(p1,.15)+Vector3.UP*.0034,p0.lerp(p1,.82)+Vector3.UP*.0034]),.0017,thread,false,5)
+
+static func _tx_rect_seam(b:Builder,x:float,z:float,y:float,corner:float,center:Vector2,r:float,col:Color)->void:
+	var path:=PackedVector3Array()
+	for n in range(4):
+		var a0:=PI*.5*n
+		var c:=Vector2(signf(cos(a0+PI*.25))*(x*.5-corner),signf(sin(a0+PI*.25))*(z*.5-corner))+center
+		for k in range(5):
+			var a:=a0+PI*.5*k/4.0
+			var q:=c+Vector2(cos(a),sin(a))*corner
+			path.append(Vector3(q.x,y,q.y))
+	_tx_tube(b,path,r,col,true,6)
+
+static func _tx_seed(b:Builder,ratio:float,angle:float,cream:Color,dark:Color)->void:
+	# Match the actual upper fabric loft profile. Seed patches therefore sit
+	# on the cloth, not beneath it, and share its tilted local tangent plane.
+	var edge:=_tx_outline("berry",angle)
+	var p:=edge*ratio
+	var y:=0.25
+	var slope:float=-.025/.33
+	if ratio<=.37:
+		y=lerpf(.258,.25,ratio/.37)
+		slope=-.008/.37
+	elif ratio<=.70:
+		y=lerpf(.25,.225,(ratio-.37)/.33)
+	elif ratio<=.91:
+		y=lerpf(.225,.186,(ratio-.70)/.21)
+		slope=-.039/.21
+	else:
+		y=lerpf(.186,.141,(ratio-.91)/.075)
+		slope=-.045/.075
+	var grad:=Vector3(p.x,0,p.y).normalized()
+	var n:Vector3=(Vector3.UP-grad*(slope/maxf(edge.length(),.01))).normalized()
+	var tangent:=Vector3(cos(angle),0,sin(angle))
+	var xaxis:=n.cross(tangent).normalized()
+	var zaxis:=xaxis.cross(n).normalized()
+	var rot:=Basis(xaxis,n,zaxis).get_euler()
+	if not _primitives.has("tx_seed"):
+		var seed:=SphereMesh.new()
+		seed.radius=.5
+		seed.height=1.0
+		seed.radial_segments=8
+		seed.rings=4
+		_primitives["tx_seed"]=seed
+	var base:=Vector3(p.x,y,p.y)
+	var seed_mesh:Mesh=_primitives["tx_seed"]
+	b.add(seed_mesh,base+n*.001,Vector3(.023,.006,.032),dark,rot)
+	b.add(seed_mesh,base+n*.003,Vector3(.015,.008,.023),cream,rot)
+
+static func _tx_wicker(b:Builder,y0:float,y1:float,rx0:float,rz0:float,rx1:float,rz1:float,col:Color,highlight:Color,shadow:Color)->void:
+	for row in range(7):
+		var t:=float(row)/6.0
+		var rx:=lerpf(rx0,rx1,t)
+		var rz:=lerpf(rz0,rz1,t)
+		var path:=PackedVector3Array()
+		for i in range(48):
+			var a:=TAU*i/48.0
+			var ripple:=.004*cos(a*12.0+PI*row)
+			path.append(Vector3((rx+ripple)*cos(a),lerpf(y0,y1,t),(rz+ripple)*sin(a)))
+		_tx_tube(b,path,.0065,col.lerp(highlight,.36 if row%2 else .10),true,4)
+	for i in range(24):
+		var a:=TAU*i/24.0
+		var path:=PackedVector3Array()
+		for row in range(7):
+			var t:=float(row)/6.0
+			var ripple:=.005*cos(PI*(row+i))
+			path.append(Vector3((lerpf(rx0,rx1,t)+ripple)*cos(a),lerpf(y0,y1,t),(lerpf(rz0,rz1,t)+ripple)*sin(a)))
+		_tx_tube(b,path,.004,highlight.lerp(shadow,.18),false,4)
+
+static func _tx_front_stitches(b:Builder,x0:float,x1:float,y:float,z:float,count:int,col:Color)->void:
+	for i in range(count):
+		var x:=lerpf(x0,x1,float(i)/maxf(1.0,float(count-1)))
+		_tx_tube(b,PackedVector3Array([Vector3(x-.005,y,z),Vector3(x+.005,y,z)]),.0018,col,false,5)
+
+# QA1.1 Tiny Things: hand-turned ceramic forms and deliberately low-cost details.
+# Profile points are radius, local height, scallop amplitude; traversal from outer
+# foot up toward rim (and down inner wall for an actual hollow vessel).
+static func _tiny_lathe(b:Builder,p:Vector3,profile:Array,color:Color,segments:int=24,lobes:int=0)->void:
+	var start:=b.vertices.size()
+	var rows:=profile.size()
+	for i in range(rows):
+		var row:Vector3=profile[i]
+		var before:Vector3=profile[maxi(i-1,0)]
+		var after:Vector3=profile[mini(i+1,rows-1)]
+		for j in range(segments):
+			var angle:=TAU*j/segments
+			var wave:=cos(angle*lobes) if lobes>0 else 0.0
+			var r:=maxf(.0001,row.x+row.z*wave)
+			var d_radius:=after.x-before.x+(after.z-before.z)*wave
+			var d_angle:=-row.z*lobes*sin(angle*lobes) if lobes>0 else 0.0
+			var across:=Vector3(d_angle*cos(angle)-r*sin(angle),0,d_angle*sin(angle)+r*cos(angle))
+			var up:=Vector3(d_radius*cos(angle),after.y-before.y,d_radius*sin(angle))
+			var normal:=up.cross(across).normalized()
+			b.vertices.append(p+Vector3(r*cos(angle),row.y,r*sin(angle)))
+			b.normals.append(normal if not normal.is_zero_approx() else Vector3.UP)
+			b.colors.append(color)
+	for i in range(rows-1):
+		for j in range(segments):
+			var n:=(j+1)%segments
+			var lo:=start+i*segments+j
+			var ln:=start+i*segments+n
+			var hi:=lo+segments
+			var hn:=ln+segments
+			b.indices.append_array(PackedInt32Array([lo,ln,hi,ln,hn,hi]))
+
+# A physically open ceramic spout or visible thread tail, smooth swept circular
+# profile in the local XY plane. Positions/radii are exact metres.
+static func _tiny_sweep(b:Builder,path:Array,radii:Array,col:Color,segments:int=12)->void:
+	var start:=b.vertices.size()
+	for i in range(path.size()):
+		var pos:Vector3=path[i]
+		var direction:Vector3=(path[mini(i+1,path.size()-1)]-path[maxi(i-1,0)]).normalized()
+		var side:=Vector3.BACK
+		if absf(direction.dot(side))>.95:side=Vector3.RIGHT
+		var other:=direction.cross(side).normalized()
+		side=other.cross(direction).normalized()
+		for j in range(segments):
+			var angle:=TAU*j/segments
+			var normal:=side*cos(angle)+other*sin(angle)
+			b.vertices.append(pos+normal*float(radii[i]))
+			b.normals.append(normal)
+			b.colors.append(col)
+	for i in range(path.size()-1):
+		for j in range(segments):
+			var next:=(j+1)%segments
+			var lo:=start+i*segments+j
+			var ln:=start+i*segments+next
+			var hi:=lo+segments
+			var hn:=ln+segments
+			b.indices.append_array(PackedInt32Array([lo,hi,ln,ln,hi,hn]))
+
+# Low-poly bead, flattened petal or inlay with only 80 triangles. This keeps
+# decorative detail visible while avoiding a full 16×8 sphere for every dot.
+static func _tiny_bead(b:Builder,p:Vector3,s:Vector3,col:Color,r:=Vector3.ZERO)->void:
+	var key:="tiny_bead_10x4"
+	if not _primitives.has(key):
+		var sphere:=SphereMesh.new()
+		sphere.radius=.5
+		sphere.height=1.
+		sphere.radial_segments=10
+		sphere.rings=3
+		_primitives[key]=sphere
+	b.add(_primitives[key],p,s,col,r)
+
+static func _tiny_bloom(b:Builder,p:Vector3,r:float,petals:Color,center:Color,front:=true)->void:
+	for j in range(5):
+		var ang:=TAU*j/5.0
+		if front:
+			_tiny_bead(b,p+Vector3(cos(ang)*r*.47,sin(ang)*r*.47,0),Vector3(r*.82,r*.54,r*.18),petals,Vector3(0,0,ang))
+		else:
+			_tiny_bead(b,p+Vector3(cos(ang)*r*.47,0,sin(ang)*r*.47),Vector3(r*.82,r*.18,r*.54),petals,Vector3(0,-ang,0))
+	_tiny_bead(b,p,Vector3(r*.52,r*.52,r*.22) if front else Vector3(r*.52,r*.22,r*.52),center)
+
 static func _template(id:String,variant:int,_style:String)->Dictionary:
 	var key:="%s/%s"%[id,variant]
 	if _templates.has(key):
@@ -231,281 +612,694 @@ static func _template(id:String,variant:int,_style:String)->Dictionary:
 	var light_pos:=Vector3.ZERO
 	match id:
 		"ribbon_stool":
-			_legs(b,.32,.24,.38,wood,.047)
-			_s(b,Vector3(0,.40,0),Vector3(.50,.11,.40),dark)
-			_s(b,Vector3(0,.46,0),Vector3(.51,.14,.41),a)
-			_bow(b,Vector3(0,.475,.173),.23,cream,yellow)
+			# Heirloom spool stool: turned maple, a two-tone upholstered seat,
+			# scalloped valance and little stitches around the piping.
+			_f_fourturn(b,.32,.24,.355,.079,wood,cream)
+			for z in [-.12,.12]:
+				_c(b,Vector3(0,.15,z),Vector3(.036,.32,.036),wood,Vector3(0,0,PI*.5))
+			_c(b,Vector3(0,.353,0),Vector3(.47,.060,.37),cream)
+			for i in range(12):
+				var t:=TAU*i/12.0
+				_f_bead(b,Vector3(cos(t)*.216,.368,sin(t)*.166),Vector3(.088,.062,.070),dark,Vector3(0,-t,0))
+			_s(b,Vector3(0,.409,0),Vector3(.51,.108,.41),dark)
+			_s(b,Vector3(0,.466,0),Vector3(.50,.125,.40),a)
+			_f_cushion_seam(b,.481,.21,.166,cream,20)
+			_bow(b,Vector3(0,.452,.176),.20,cream,yellow)
 		"scallop_dresser":
-			_legs(b,.63,.32,.10,wood,.048)
-			_q(b,Vector3(0,.39,-.105),Vector3(.76,.58,.54),a)
-			_q(b,Vector3(0,.735,-.105),Vector3(.84,.09,.58),cream)
-			for y in [.24,.40]:
-				_q(b,Vector3(0,y,.179),Vector3(.70,.134,.07),g)
-				for x in [-.20,.20]:
-					_s(b,Vector3(x,y,.228),Vector3(.075,.056,.04),yellow)
-			_q(b,Vector3(0,.565,.13),Vector3(.70,.15,.12),dark)
-			_q(move,Vector3(0,.549,.205),Vector3(.67,.116,.10),a)
-			_q(move,Vector3(0,.50,.045),Vector3(.62,.035,.40),wood)
-			for x in [-.29,.29]:
-				_q(move,Vector3(x,.542,.045),Vector3(.04,.10,.40),cream)
-			_bow(move,Vector3(0,.551,.267),.22,cream,yellow)
+			# Real carcass + hollow drawer tray, not a solid cube with a fake face.
+			_f_fourturn(b,.62,.31,.12,.081,wood,cream)
+			_q(b,Vector3(0,.135,-.105),Vector3(.77,.07,.54),dark)
+			_q(b,Vector3(0,.405,-.352),Vector3(.75,.55,.045),wood)
+			for x in [-.354,.354]:
+				_q(b,Vector3(x,.398,-.105),Vector3(.075,.56,.54),a)
+			for y in [.183,.343,.505,.639]:
+				_q(b,Vector3(0,y,-.105),Vector3(.67,.035,.51),cream)
+			_f_apron(b,.68,.14,.19,.179,.043,5,cream)
+			_q(b,Vector3(0,.700,-.105),Vector3(.80,.057,.56),dark)
+			_q(b,Vector3(0,.744,-.105),Vector3(.84,.072,.58),cream)
+			for y in [.253,.412]:
+				_q(b,Vector3(0,y,.159),Vector3(.67,.136,.060),g)
+				_f_apron(b,.615,y-.058,y+.046,.190,.021,5,a)
+				_q(b,Vector3(0,y+.043,.205),Vector3(.55,.013,.012),cream)
+				for x in [-.19,.19]:
+					_f_bead(b,Vector3(x,y-.004,.216),Vector3(.057,.057,.027),wood)
+					_f_bead(b,Vector3(x,y-.004,.234),Vector3(.035,.035,.038),yellow)
+				_f_rosette(b,Vector3(0,y-.004,.207),.027,cream,dark)
+			# The top drawer has bottom, sides, rear wall and rose-panel face.
+			_q(move,Vector3(0,.532,-.074),Vector3(.62,.032,.46),wood)
+			for x in [-.294,.294]:
+				_q(move,Vector3(x,.568,-.074),Vector3(.034,.084,.46),cream)
+			_q(move,Vector3(0,.568,-.288),Vector3(.61,.084,.035),cream)
+			_q(move,Vector3(0,.574,.164),Vector3(.67,.124,.073),a)
+			_f_apron(move,.60,.520,.622,.207,.025,5,dark)
+			_bow(move,Vector3(0,.572,.248),.19,cream,yellow)
 		"petal_bed":
-			_legs(b,.84,1.25,.13,wood,.075)
-			_q(b,Vector3(0,.20,0),Vector3(1.09,.19,1.52),wood)
-			_q(b,Vector3(0,.335,0),Vector3(1.11,.22,1.49),cream)
-			_q(b,Vector3(0,.46,.18),Vector3(1.08,.09,1.1),a)
-			for x in [-.32,0,.32]:
-				for z in [-.14,.18,.50]:
-					_q(b,Vector3(x,.514,z),Vector3(.29,.035,.29),g if int(round((x+z)*3))%2 else a)
-			for x in [-.29,.29]:
-				_q(b,Vector3(x,.47,-.48),Vector3(.46,.18,.39),cream)
-			_q(b,Vector3(0,.48,-.73),Vector3(1.15,.52,.12),dark)
+			# Handcrafted petal headboard and foot rail; layered mattress,
+			# folded corner blanket, quilt seams and two piped pillows.
+			_f_fourturn(b,.88,1.24,.16,.098,wood,cream)
+			_q(b,Vector3(0,.203,0),Vector3(1.13,.108,1.53),wood)
+			_q(b,Vector3(0,.261,0),Vector3(1.16,.055,1.55),cream)
+			_q(b,Vector3(0,.347,0),Vector3(1.10,.153,1.45),cream)
+			_f_arch(b,1.17,.269,.874,-.739,.111,5,dark)
+			_f_arch(b,1.075,.324,.820,-.676,.034,5,a)
+			_f_arch(b,.930,.370,.744,-.654,.020,3,cream)
+			_f_sprig(b,Vector3(0,.615,-.641),.20,g,a,yellow)
+			for x in [-.47,.47]:
+				_f_bead(b,Vector3(x,.600,-.631),Vector3(.062,.062,.022),yellow)
+			_f_arch(b,1.17,.207,.414,.739,.111,5,dark)
+			_f_arch(b,1.06,.242,.374,.803,.020,5,a)
+			_f_rosette(b,Vector3(0,.311,.819),.052,cream,yellow)
+			_q(b,Vector3(0,.429,.206),Vector3(1.10,.073,1.00),dark)
+			_q(b,Vector3(0,.477,.206),Vector3(1.065,.057,.985),a)
+			# Separated quilt squares with seam channels, no coplanar faces.
+			for ix in range(4):
+				for iz in range(3):
+					var x:=(ix-1.5)*.254
+					var z:=(iz-1)*.287+.205
+					_q(b,Vector3(x,.512,z),Vector3(.245,.028,.278),[a,cream,g,yellow][(ix+iz*3)%4])
+					if (ix+iz)%3==0:
+						_f_rosette(b,Vector3(x,.529,z),.038,a if (ix+iz)%2 else cream,yellow,false)
+			for x in [-.45,.45]:
+				for iz in range(4):
+					_f_stitch(b,Vector3(x,.526,-.10+.19*iz),.030,dark,PI*.5)
+			for x in [-.278,.278]:
+				_q(b,Vector3(x,.471,-.445),Vector3(.469,.116,.375),a)
+				_q(b,Vector3(x,.481,-.445),Vector3(.448,.126,.355),cream)
+				_f_bead(b,Vector3(x,.545,-.445),Vector3(.038,.016,.038),g)
+				_f_stitch(b,Vector3(x-.15,.542,-.343),.050,dark)
+				_f_stitch(b,Vector3(x+.15,.542,-.343),.050,dark)
+			_q(b,Vector3(-.401,.538,.525),Vector3(.257,.039,.277),g)
 			for i in range(5):
-				_s(b,Vector3((i-2)*.21,.70,-.73),Vector3(.26,.32,.14),a)
+				_f_stitch(b,Vector3(-.50+i*.048,.561,.620),.030,cream)
 		"sewing_desk":
-			_legs(b,.78,.37,.69,wood,.05)
-			_q(b,Vector3(0,.735,0),Vector3(.98,.09,.58),cream)
-			_q(b,Vector3(.22,.62,0),Vector3(.45,.15,.46),a)
-			_s(b,Vector3(.22,.62,.251),Vector3(.088,.06,.042),yellow)
-			_q(b,Vector3(0,.34,-.19),Vector3(.73,.08,.07),g)
+			# Scalloped writing apron, tucked pencil drawer, turned legs and
+			# a clear usable cream tabletop with a thin inset rim below it.
+			_f_fourturn(b,.77,.38,.660,.083,wood,cream)
+			_q(b,Vector3(0,.685,0),Vector3(.94,.045,.55),dark)
+			_q(b,Vector3(0,.745,0),Vector3(.98,.070,.58),cream)
+			_f_apron(b,.82,.563,.681,.244,.055,5,a)
+			_q(b,Vector3(-.001,.637,.265),Vector3(.54,.070,.025),cream)
+			_f_bead(b,Vector3(0,.636,.282),Vector3(.054,.052,.018),yellow)
+			for x in [-.346,.346]:
+				_f_sprig(b,Vector3(x,.620,.275),.107,g,cream,yellow)
+			_q(b,Vector3(0,.304,-.188),Vector3(.72,.053,.061),g)
+			for x in [-.382,.382]:
+				_q(b,Vector3(x,.305,0),Vector3(.049,.053,.31),wood)
 		"tea_table":
+			# Three graceful bent supports, petal-shaped apron and a clear
+			# oval tabletop. The edge is moulded, not just a torus stack.
 			for i in range(3):
-				var ang:=TAU*i/3.0
-				_line(b,Vector3(cos(ang)*.25,.02,sin(ang)*.21),Vector3(cos(ang)*.12,.49,sin(ang)*.10),.047,wood)
-			_s(b,Vector3(0,.505,0),Vector3(.77,.11,.66),dark)
-			_c(b,Vector3(0,.545,0),Vector3(.74,.05,.63),a)
+				var angle:=TAU*i/3.0
+				var dir:=Vector3(cos(angle),0,sin(angle))
+				var foot:=Vector3(dir.x*.276,.027,dir.z*.226)
+				var bend:=Vector3(dir.x*.18,.18,dir.z*.14)
+				var high:=Vector3(dir.x*.21,.445,dir.z*.16)
+				_f_bead(b,foot,Vector3(.096,.054,.096),wood)
+				_line(b,foot,bend,.033,wood)
+				_f_bead(b,bend,Vector3(.075,.096,.075),cream)
+				_line(b,bend,high,.043,wood)
+			_s(b,Vector3(0,.475,0),Vector3(.73,.085,.61),dark)
+			for i in range(16):
+				var ang:=TAU*i/16.0
+				_f_bead(b,Vector3(cos(ang)*.328,.486,sin(ang)*.275),Vector3(.076,.061,.060),a,Vector3(0,-ang,0))
+			_c(b,Vector3(0,.523,0),Vector3(.77,.034,.66),cream)
+			_c(b,Vector3(0,.554,0),Vector3(.735,.032,.625),a)
+			# Pearl details only under the rim, never across the support top.
+			for i in range(12):
+				var ang:=TAU*i/12.0
+				_f_bead(b,Vector3(cos(ang)*.344,.537,sin(ang)*.289),Vector3(.022,.021,.022),yellow)
 		"window_bench":
-			_legs(b,.78,.30,.23,wood,.05)
-			_q(b,Vector3(0,.26,0),Vector3(.94,.13,.46),wood)
-			_q(b,Vector3(0,.378,0),Vector3(.93,.124,.43),a)
-			for x in [-.33,-.11,.11,.33]:
-				_q(b,Vector3(x,.447,.03),Vector3(.18,.014,.35),cream)
-			_q(b,Vector3(0,.49,-.18),Vector3(.92,.30,.10),g)
+			# A shaped wooden back, cream inlay, upholstered seat and
+			# little arms outside the declared usable seating rectangle.
+			_f_fourturn(b,.78,.30,.220,.085,wood,cream)
+			_q(b,Vector3(0,.251,0),Vector3(.94,.077,.46),dark)
+			_f_apron(b,.83,.192,.270,.207,.054,5,a)
+			_f_arch(b,.94,.292,.638,-.185,.094,5,dark)
+			_f_arch(b,.860,.324,.603,-.132,.022,5,g)
+			_f_sprig(b,Vector3(0,.502,-.115),.15,a,cream,yellow)
+			for x in [-.35,.35]:
+				_f_rosette(b,Vector3(x,.494,-.117),.041,cream,yellow)
+			_q(b,Vector3(0,.393,0),Vector3(.91,.118,.420),a)
+			for x in [-.31,-.103,.103,.31]:
+				_q(b,Vector3(x,.4485,.038),Vector3(.198,.011,.343),cream)
+			# Front valance seam sits below the uninterrupted seat surface.
+			for i in range(10):
+				_f_bead(b,Vector3(-.37+i*.082,.404,.207),Vector3(.023,.018,.012),dark)
+			for x in [-.451,.451]:
+				_c(b,Vector3(x,.399,.143),Vector3(.063,.264,.063),wood)
+				_q(b,Vector3(x,.523,-.007),Vector3(.073,.051,.313),cream)
+				_f_bead(b,Vector3(x,.540,.137),Vector3(.073,.057,.071),a)
 		"bentwood_chair":
-			_legs(b,.38,.38,.35,wood,.042)
-			_s(b,Vector3(0,.395,0),Vector3(.52,.14,.49),a)
-			for x in [-.22,.22]:
-				_line(b,Vector3(x,.38,-.22),Vector3(x,.75,-.25),.045,wood)
-			_t(b,Vector3(0,.64,-.25),Vector3(.51,.51,.35),wood,Vector3(PI/2,0,0))
-			_q(b,Vector3(0,.66,-.26),Vector3(.26,.18,.06),g)
+			# Open bentwood frame, carved crest, spindles and embroidered seat.
+			_f_fourturn(b,.37,.39,.343,.068,wood,cream)
+			for z in [-.195,.195]:
+				_c(b,Vector3(0,.142,z),Vector3(.028,.36,.028),wood,Vector3(0,0,PI*.5))
+			_c(b,Vector3(0,.343,0),Vector3(.53,.059,.51),cream)
+			_s(b,Vector3(0,.402,0),Vector3(.52,.118,.49),a)
+			_f_cushion_seam(b,.422,.207,.197,dark,18)
+			for dir in [-1,1]:
+				var x:float=float(dir)*.218
+				_line(b,Vector3(x,.38,-.208),Vector3(x*1.10,.64,-.258),.035,wood)
+				_f_bead(b,Vector3(x*1.10,.64,-.258),Vector3(.073,.080,.073),wood)
+				_line(b,Vector3(x*1.10,.64,-.258),Vector3(x*.88,.771,-.251),.034,wood)
+			_f_arch(b,.48,.651,.827,-.251,.068,3,dark)
+			_f_arch(b,.402,.668,.798,-.213,.020,3,cream)
+			_f_rosette(b,Vector3(0,.737,-.200),.046,a,yellow)
+			for x in [-.122,0.0,.122]:
+				_line(b,Vector3(x,.443,-.224),Vector3(x*.92,.655,-.244),.019,g)
+				_f_bead(b,Vector3(x,.548,-.235),Vector3(.055,.075,.047),cream)
 		"blush_bookcase":
-			_legs(b,.57,.28,.08,wood,.04)
-			_q(b,Vector3(0,.56,-.175),Vector3(.68,.95,.07),cream)
-			for x in [-.32,.32]:
-				_q(b,Vector3(x,.56,0),Vector3(.08,.95,.37),a)
-			for y in [.105,.39,.69,1.005]:
-				_q(b,Vector3(0,y,0),Vector3(.73,.09,.43),wood)
+			# Molded cabinet with open shelves, a scalloped cornice, book
+			# spine tooling, a woven bin and asymmetric stack of notebooks.
+			_f_fourturn(b,.57,.27,.085,.066,wood,cream)
+			_q(b,Vector3(0,.549,-.177),Vector3(.67,.931,.065),cream)
+			for x in [-.322,.322]:
+				_q(b,Vector3(x,.55,0),Vector3(.081,.943,.394),a)
+				_q(b,Vector3(x,.55,.196),Vector3(.044,.926,.015),cream)
+			for y in [.106,.386,.677]:
+				_q(b,Vector3(0,y,0),Vector3(.73,.080,.43),wood)
+				_q(b,Vector3(0,y+.016,.208),Vector3(.68,.022,.013),cream)
+			_f_apron(b,.642,.844,1.002,.174,.053,7,dark)
+			_q(b,Vector3(0,1.016,0),Vector3(.73,.068,.43),cream)
+			# Lower shelf has horizontal notebooks and a compact woven bin.
+			for i in range(3):
+				_q(b,Vector3(-.156,.176+i*.051,.006),Vector3(.265,.043,.245),[g,a,dark][i])
+				_f_small_box(b,Vector3(-.156,.181+i*.051,.130),Vector3(.239,.023,.008),cream)
+			_q(b,Vector3(.172,.246,.008),Vector3(.237,.197,.272),yellow)
+			for y in [.186,.233,.280]:
+				_f_small_box(b,Vector3(.172,y,.146),Vector3(.216,.018,.010),wood)
+			_bow(b,Vector3(.172,.27,.151),.112,a,cream)
 			for row in range(2):
 				for i in range(5):
-					var ht:=.14+.025*((i+row)%3)
-					_q(b,Vector3(-.21+i*.10,.15+row*.30+ht/2.0,-.03),Vector3(.074,ht,.24),[a,g,cream,dark,yellow][i])
+					var ht:=.148+.022*((i+row)%3)
+					var x:=-.228+i*.108
+					var y:=.423+row*.294+ht*.5
+					_q(b,Vector3(x,y,-.027),Vector3(.083,ht,.253),[a,g,cream,dark,yellow][(i+2*row)%5])
+					for band in [-1,1]:
+						_f_small_box(b,Vector3(x,y+band*ht*.32,.101),Vector3(.065,.013,.008),cream if i!=2 else dark)
+			_f_rosette(b,Vector3(0,.934,.204),.037,cream,yellow)
 		"tulip_stand":
-			_c(b,Vector3(0,.035,0),Vector3(.54,.07,.54),wood)
-			_c(b,Vector3(0,.34,0),Vector3(.12,.61,.12),g)
-			for i in range(5):
-				var t:=TAU*i/5.0
-				_s(b,Vector3(cos(t)*.15,.59,sin(t)*.15),Vector3(.23,.14,.23),a)
-			_c(b,Vector3(0,.68,0),Vector3(.54,.06,.54),cream)
-		"berry_cushion":
-			_s(b,Vector3(0,.115,0),Vector3(.57,.21,.43),a)
-			_s(b,Vector3(0,.125,0),Vector3(.60,.075,.46),dark)
-			_s(b,Vector3(0,.16,0),Vector3(.56,.20,.42),a.lightened(.08))
-			for x in [-.07,.07]:
-				_s(b,Vector3(x,.25,-.04),Vector3(.17,.046,.07),g,Vector3(0,x*8,0))
-				_s(b,Vector3(x,.255,.085),Vector3(.027,.014,.035),cream)
-		"star_pillow":
-			_s(b,Vector3(0,.105,0),Vector3(.32,.21,.32),yellow)
-			for i in range(5):
-				var t:=TAU*i/5.0
-				_s(b,Vector3(cos(t)*.15,.10,sin(t)*.15),Vector3(.22,.16,.125),a,Vector3(0,-t,0))
-			_s(b,Vector3(0,.211,0),Vector3(.075,.028,.075),cream)
-		"patchwork_rug":
-			_q(b,Vector3(0,.012,0),Vector3(1.30,.024,1.04),dark)
-			for x in range(5):
-				for z in range(4):
-					_q(b,Vector3((x-2)*.24,.025,(z-1.5)*.23),Vector3(.23,.016,.22),[a,cream,g,yellow][(x+z*3)%4])
-		"folded_quilt":
-			for i in range(3):
-				_q(b,Vector3(0,.022+i*.040,0),Vector3(.40,.044,.32),[cream,g,a][i])
-			for x in [-.12,0,.12]:
-				_q(b,Vector3(x,.124,0),Vector3(.09,.010,.28),cream)
-		"honey_basket":
-			_pot(b,Vector3(0,.125,0),Vector3(.52,.25,.43),wood)
-			for y in [.06,.13,.20]:
-				_c(b,Vector3(0,y,0),Vector3(.52,.018,.43),cream)
-			_s(b,Vector3(0,.275,0),Vector3(.55,.11,.45),yellow)
-			_s(b,Vector3(0,.284,0),Vector3(.47,.105,.36),cream)
-			_bow(b,Vector3(0,.20,.214),.24,a,dark)
-		"ribbon_trunk":
-			_q(b,Vector3(0,.21,0),Vector3(.72,.42,.44),wood)
-			_q(b,Vector3(0,.44,0),Vector3(.75,.08,.46),a)
-			for x in [-.24,.24]:
-				_q(b,Vector3(x,.244,.224),Vector3(.055,.39,.018),cream)
-			_q(b,Vector3(0,.31,.225),Vector3(.14,.11,.025),yellow)
-			_t(b,Vector3(0,.27,.235),Vector3(.10,.10,.10),dark,Vector3(PI/2,0,0))
-		"hatbox":
-			_c(b,Vector3(0,.135,0),Vector3(.32,.27,.32),a)
-			_c(b,Vector3(0,.28,0),Vector3(.35,.06,.35),cream)
-			_q(b,Vector3(0,.15,.166),Vector3(.06,.26,.018),g)
-			_bow(b,Vector3(0,.20,.16),.17,g,yellow)
-		"sewing_caddy":
-			_q(b,Vector3(0,.105,0),Vector3(.40,.21,.30),wood)
-			_q(b,Vector3(0,.19,0),Vector3(.37,.06,.27),cream)
+			# Flower-shaped pedestal: petal skirt, sculpted stem and leaf
+			# relief, with an uninterrupted usable top.
+			_c(b,Vector3(0,.033,0),Vector3(.53,.066,.53),wood)
+			_c(b,Vector3(0,.070,0),Vector3(.46,.045,.46),cream)
+			_f_bead(b,Vector3(0,.133,0),Vector3(.27,.117,.27),g)
+			_c(b,Vector3(0,.314,0),Vector3(.100,.374,.100),g)
 			for dir in [-1,1]:
-				_line(b,Vector3(dir*.15,.20,0),Vector3(dir*.15,.30,0),.025,dark)
-			_line(b,Vector3(-.15,.30,0),Vector3(.15,.30,0),.028,dark)
-			for x in [-.10,.0,.10]:
-				_c(b,Vector3(x,.23,.065),Vector3(.057,.075,.057),[g,a,yellow][int(round((x+.10)*10))])
-		"letter_rack":
-			_q(b,Vector3(0,.045,0),Vector3(.37,.09,.22),wood)
-			for i in range(3):
-				_q(b,Vector3(0,.15+i*.048,-.068+i*.048),Vector3(.32,.20,.035),[g,cream,a][i],Vector3(-.16,0,0))
-			_q(b,Vector3(0,.10,.084),Vector3(.35,.10,.03),dark)
-		"buttercup_lamp","mushroom_lamp","reading_floor_lamp":
-			var floor_lamp:=id=="reading_floor_lamp"
-			var mushroom:=id=="mushroom_lamp"
-			var h:=1.18 if floor_lamp else (.42 if mushroom else .56)
-			var dia:=.43 if floor_lamp else (.40 if mushroom else .34)
-			_c(b,Vector3(0,.029,0),Vector3(dia*.73,.058,dia*.73),wood)
-			_c(b,Vector3(0,h*.39,0),Vector3(.072 if not mushroom else .12,h*.71,.072 if not mushroom else .12),g)
-			if mushroom:
-				_s(b,Vector3(0,h*.75,0),Vector3(dia,h*.47,dia),a)
-				for i in range(5):
-					var ang:=TAU*i/5.0
-					_s(b,Vector3(cos(ang)*.12,h*.86,sin(ang)*.12),Vector3(.056,.035,.056),cream)
-			else:
-				b.add(_primitive("shade"),Vector3(0,h*.80,0),Vector3(dia,h*.40,dia),a)
-				_t(b,Vector3(0,h*.61,0),Vector3(dia*.77,.20,dia*.77),cream)
-			_s(bulb,Vector3(0,h*.60,0),Vector3(dia*.55,.064,dia*.55),cream)
-			light_pos=Vector3(0,h*.58,0)
-		"tea_cup":
-			_c(b,Vector3(0,.018,0),Vector3(.22,.036,.22),cream)
-			_pot(b,Vector3(-.025,.11,0),Vector3(.16,.15,.16),a)
-			_c(b,Vector3(-.025,.190,0),Vector3(.142,.012,.142),Color("#A97856"))
-			_t(b,Vector3(-.025,.191,0),Vector3(.17,.05,.17),cream)
-			_t(b,Vector3(.082,.115,0),Vector3(.115,.115,.115),a,Vector3(PI/2,0,0))
-		"teapot":
-			_s(b,Vector3(0,.15,0),Vector3(.28,.29,.28),g)
-			_c(b,Vector3(0,.277,0),Vector3(.20,.06,.20),cream)
-			_s(b,Vector3(0,.323,0),Vector3(.068,.062,.068),yellow)
-			_t(b,Vector3(-.143,.17,0),Vector3(.13,.15,.13),a,Vector3(PI/2,0,0))
-			_line(b,Vector3(.116,.13,0),Vector3(.202,.245,0),.039,g)
-		"cake_stand":
-			_c(b,Vector3(0,.025,0),Vector3(.24,.05,.24),cream)
-			_c(b,Vector3(0,.075,0),Vector3(.07,.10,.07),cream)
-			_c(b,Vector3(0,.136,0),Vector3(.35,.025,.35),g)
-			_c(b,Vector3(0,.208,0),Vector3(.25,.12,.25),yellow)
-			_c(b,Vector3(0,.27,0),Vector3(.25,.032,.25),cream)
+				_f_bead(b,Vector3(dir*.074,.319,.014),Vector3(.182,.066,.083),g.lightened(.13),Vector3(0,0,dir*.76))
+			_f_bead(b,Vector3(0,.540,0),Vector3(.193,.158,.193),g)
+			for i in range(6):
+				var angle:=TAU*i/6.0
+				_f_bead(b,Vector3(cos(angle)*.146,.592,sin(angle)*.146),Vector3(.229,.155,.185),a,Vector3(0,-angle,0))
+				_f_bead(b,Vector3(cos(angle)*.205,.628,sin(angle)*.205),Vector3(.029,.028,.029),cream)
+			_c(b,Vector3(0,.663,0),Vector3(.56,.042,.56),dark)
+			_c(b,Vector3(0,.693,0),Vector3(.54,.034,.54),cream)
+		"berry_cushion":
+			_tx_loft(b,"berry",[Vector2(0,.001),Vector2(.005,.55),Vector2(.035,.82),Vector2(.10,.97),Vector2(.141,.985),Vector2(.186,.91),Vector2(.225,.70),Vector2(.25,.37),Vector2(.258,.001)],a)
+			_tx_pillow_seam(b,"berry",.141,.986,dark.lightened(.16),cream)
+			# Felt leaf crown and individually embroidered scattered seeds.
 			for i in range(5):
 				var ang:=TAU*i/5.0
-				_s(b,Vector3(cos(ang)*.08,.307,sin(ang)*.08),Vector3(.055,.065,.055),dark)
-		"strawberry_clock":
-			for x in [-.075,.075]:
-				_s(b,Vector3(x,.025,0),Vector3(.08,.05,.09),wood)
-			_s(b,Vector3(0,.18,0),Vector3(.28,.29,.17),a)
-			_c(b,Vector3(0,.18,.082),Vector3(.225,.025,.225),cream,Vector3(PI/2,0,0))
-			_line(b,Vector3(0,.18,.097),Vector3(0,.25,.097),.010,dark)
-			_line(b,Vector3(0,.18,.097),Vector3(.05,.16,.097),.010,dark)
-			for x in [-.088,.088]:
-				_s(b,Vector3(x,.315,0),Vector3(.09,.07,.09),yellow)
-		"milk_bottle":
-			_s(b,Vector3(0,.12,0),Vector3(.20,.24,.20),cream)
-			_c(b,Vector3(0,.245,0),Vector3(.093,.12,.093),cream)
-			_c(b,Vector3(0,.30,0),Vector3(.105,.04,.105),a)
-			_flower(b,Vector3(0,.13,.094),.044,a,yellow,true)
-		"notebook":
-			_q(b,Vector3(0,.034,0),Vector3(.28,.055,.21),cream)
-			_q(b,Vector3(0,.006,0),Vector3(.30,.012,.23),a)
-			_q(b,Vector3(0,.063,0),Vector3(.30,.014,.23),a)
-			_q(b,Vector3(.08,.064,0),Vector3(.034,.012,.22),dark)
-			_s(b,Vector3(0,.071,0),Vector3(.045,.01,.045),yellow)
-		"jewelry_box":
-			_q(b,Vector3(0,.092,0),Vector3(.30,.18,.23),a)
-			_q(b,Vector3(0,.197,0),Vector3(.32,.046,.25),cream)
-			_s(b,Vector3(0,.13,.124),Vector3(.064,.06,.022),yellow)
-			_bow(b,Vector3(0,.218,0),.12,g,cream)
-		"perfume_bottle":
-			_q(b,Vector3(0,.105,0),Vector3(.19,.21,.16),a)
-			_c(b,Vector3(0,.222,0),Vector3(.08,.033,.08),yellow)
-			_s(b,Vector3(0,.267,0),Vector3(.09,.062,.09),cream)
-			_q(b,Vector3(0,.11,.081),Vector3(.12,.09,.008),cream)
-			_flower(b,Vector3(0,.11,.087),.029,dark,yellow,true)
-		"spool_tray":
-			_q(b,Vector3(0,.022,0),Vector3(.40,.044,.21),wood)
+				var pos:=Vector3(.077*cos(ang),.25,-.052+.058*sin(ang))
+				_s(b,pos,Vector3(.145,.034,.057),g,Vector3(0,-ang,0))
+				_tx_tube(b,PackedVector3Array([pos-Vector3(cos(ang),0,sin(ang))*.053+Vector3.UP*.015,pos+Vector3(cos(ang),0,sin(ang))*.049+Vector3.UP*.012]),.0022,g.darkened(.22),false,5)
+			_s(b,Vector3(0,.276,-.061),Vector3(.032,.024,.031),g.darkened(.18))
+			for pair in [Vector2(.42,.5),Vector2(.42,2.64),Vector2(.58,1.18),Vector2(.58,1.96),Vector2(.70,.32),Vector2(.70,2.82),Vector2(.80,.78),Vector2(.80,2.36),Vector2(.84,1.34),Vector2(.84,1.80),Vector2(.76,3.50),Vector2(.76,5.93)]:
+				_tx_seed(b,pair.x,pair.y,cream,dark)
+		"star_pillow":
+			_tx_loft(b,"star",[Vector2(0,.001),Vector2(.014,.53),Vector2(.04,.83),Vector2(.096,1.0),Vector2(.125,.99),Vector2(.171,.84),Vector2(.21,.56),Vector2(.224,.001)],yellow.lerp(a,.35))
+			_tx_pillow_seam(b,"star",.105,.997,dark.lightened(.48),cream)
+			var stitched:=PackedVector3Array()
+			for i in range(10):
+				var ang:=PI*.5+TAU*i/10.0
+				var r:=.060 if i%2==0 else .028
+				stitched.append(Vector3(cos(ang)*r,.222,sin(ang)*r))
+			_tx_tube(b,stitched,.0031,cream,true,6)
+			_s(b,Vector3(0,.227,0),Vector3(.025,.014,.025),a)
+		"patchwork_rug":
+			_q(b,Vector3(0,.009,0),Vector3(1.30,.018,1.04),dark)
+			_q(b,Vector3(0,.018,0),Vector3(1.26,.014,1.00),cream)
+			for x in range(5):
+				for z in range(4):
+					var center:=Vector2((x-2)*.236,(z-1.5)*.226)
+					var col:Color=[a.lightened(.05),cream,g.lightened(.08),yellow.lightened(.1)][(x+z*3)%4]
+					_q(b,Vector3(center.x,.023,center.y),Vector3(.226,.018,.216),col)
+					# Quilt each square with thin running diamonds and tiny lock stitches.
+					for side in range(4):
+						var ang:=TAU*side/4.0
+						var u:=Vector2(cos(ang),sin(ang))
+						var v:=Vector2(cos(ang+PI*.5),sin(ang+PI*.5))
+						var lo:=center+u*.070
+						var hi:=center+v*.066
+						for k in range(3):
+							var q0:=lo.lerp(hi,float(k)/3.0+.035)
+							var q1:=lo.lerp(hi,float(k)/3.0+.245)
+							_tx_tube(b,PackedVector3Array([Vector3(q0.x,.032,q0.y),Vector3(q1.x,.032,q1.y)]),.0015,dark.lightened(.60),false,4)
+			_tx_rect_seam(b,1.258,1.0,.027,.046,Vector2.ZERO,.004,cream)
+			_tx_rect_seam(b,1.222,.962,.030,.041,Vector2.ZERO,.0024,a.lightened(.34))
+		"folded_quilt":
 			for i in range(3):
-				var x:=-.12+i*.12
-				_c(b,Vector3(x,.10,0),Vector3(.079,.115,.079),[a,g,dark][i])
-				for y in [.05,.155]:
-					_c(b,Vector3(x,y,0),Vector3(.097,.022,.097),cream)
+				var col:Color=[cream,g,a][i]
+				var y:=.019+i*.040
+				_q(b,Vector3(0,y,0),Vector3(.393,.038,.31),col)
+				_tx_rect_seam(b,.382,.302,y+.004,.026,Vector2.ZERO,.0036,col.darkened(.15))
+			for ix in range(3):
+				for iz in range(2):
+					var x:float=(ix-1)*.119
+					var z:float=(iz-.5)*.144
+					_q(b,Vector3(x,.119,z),Vector3(.108,.012,.134),[a,cream,g,yellow][(ix+iz*2)%4])
+					var pts:=PackedVector3Array([Vector3(x-.033,.126,z),Vector3(x,.126,z-.044),Vector3(x+.033,.126,z),Vector3(x,.126,z+.044)])
+					_tx_tube(b,pts,.0015,cream,true,5)
+			_tx_rect_seam(b,.385,.302,.121,.027,Vector2.ZERO,.003,cream)
+		"honey_basket":
+			_pot(b,Vector3(0,.129,0),Vector3(.483,.258,.421),wood.darkened(.16))
+			_tx_wicker(b,.024,.247,.180,.156,.250,.218,wood,cream.lerp(wood,.45),wood.darkened(.25))
+			for y in [.012,.254]:
+				var ring:=PackedVector3Array()
+				var radius:=.183 if y<.1 else .254
+				for i in range(48):
+					var t:=TAU*i/48.0
+					ring.append(Vector3(radius*cos(t),y,radius*.87*sin(t)))
+				_tx_tube(b,ring,.008,wood.lightened(.15),true,7)
+			_s(b,Vector3(0,.287,0),Vector3(.548,.075,.475),a)
+			_s(b,Vector3(0,.300,0),Vector3(.492,.074,.418),cream)
+			_t(b,Vector3(0,.265,0),Vector3(.53,.043,.468),cream)
+			var edging:=PackedVector3Array()
+			for i in range(96):
+				var ang:=TAU*i/96.0
+				edging.append(Vector3(.253*cos(ang),.253+.009*cos(ang*16.0),.219*sin(ang)))
+			_tx_tube(b,edging,.0085,a.lightened(.12),true,5)
+			_bow(b,Vector3(0,.203,.223),.205,a,dark)
+			var handle:=PackedVector3Array()
+			for i in range(13):
+				var t:=PI*i/12.0
+				handle.append(Vector3(.063*cos(t),.326+.025*sin(t),0))
+			_tx_tube(b,handle,.006,wood.darkened(.12),false,7)
+		"ribbon_trunk":
+			_q(b,Vector3(0,.202,0),Vector3(.710,.404,.431),wood)
+			_q(b,Vector3(0,.207,.217),Vector3(.62,.316,.022),a)
+			_q(b,Vector3(0,.443,0),Vector3(.75,.074,.46),a.lightened(.05))
+			_tx_rect_seam(b,.733,.442,.412,.040,Vector2.ZERO,.0042,dark)
+			_tx_rect_seam(b,.702,.438,.030,.037,Vector2.ZERO,.005,cream)
+			for x in [-.247,.247]:
+				_q(b,Vector3(x,.237,.224),Vector3(.048,.345,.021),cream)
+				_q(b,Vector3(x,.475,0),Vector3(.052,.010,.433),cream)
+				_q(b,Vector3(x,.314,.240),Vector3(.076,.060,.008),yellow)
+				_s(b,Vector3(x,.314,.244),Vector3(.025,.028,.002),dark)
+			_q(b,Vector3(0,.281,.234),Vector3(.126,.106,.016),yellow)
+			_heart(b,Vector3(0,.284,.244),.075,.064,.002,a.darkened(.19))
+			for x in [-.31,.31]:
+				for y in [.071,.372]:
+					_s(b,Vector3(x,y,.235),Vector3(.053,.052,.015),yellow)
+			_tx_front_stitches(b,-.185,.185,.149,.230,12,cream)
+		"hatbox":
+			_c(b,Vector3(0,.130,0),Vector3(.326,.26,.326),a)
+			_c(b,Vector3(0,.278,0),Vector3(.35,.048,.35),cream)
+			_t(b,Vector3(0,.253,0),Vector3(.346,.021,.346),g)
+			_t(b,Vector3(0,.035,0),Vector3(.331,.025,.331),g.darkened(.14))
+			for i in range(20):
+				var t:=TAU*i/20.0
+				_s(b,Vector3(cos(t)*.153,.232,sin(t)*.153),Vector3(.033,.055,.030),cream.lightened(.03))
+			_q(b,Vector3(0,.143,.163),Vector3(.053,.252,.015),g)
+			_q(b,Vector3(0,.306,0),Vector3(.054,.008,.321),g)
+			_bow(b,Vector3(0,.190,.170),.127,g,yellow)
+			_s(b,Vector3(0,.099,.172),Vector3(.046,.047,.011),cream)
+			_heart(b,Vector3(0,.098,.179),.028,.027,.009,dark)
+		"sewing_caddy":
+			_q(b,Vector3(0,.049,0),Vector3(.401,.098,.300),wood)
+			_q(b,Vector3(0,.104,-.133),Vector3(.401,.160,.035),a)
+			_q(b,Vector3(0,.071,.1375),Vector3(.401,.093,.029),a)
+			for dir in [-1,1]:
+				_q(b,Vector3(dir*.182,.106,0),Vector3(.034,.163,.275),a)
+				_line(b,Vector3(dir*.154,.176,-.034),Vector3(dir*.154,.300,-.034),.014,wood)
+			var handle:=PackedVector3Array([Vector3(-.154,.28,-.034),Vector3(-.149,.306,-.034),Vector3(-.12,.325,-.034),Vector3(.12,.325,-.034),Vector3(.149,.306,-.034),Vector3(.154,.28,-.034)])
+			_tx_tube(b,handle,.013,dark,false,8)
+			for i in range(3):
+				var x:float=(i-1)*.102
+				var col:Color=[a,g,yellow][i]
+				_c(b,Vector3(x,.139,.047),Vector3(.065,.103,.065),col)
+				for y in [.093,.188]:
+					_c(b,Vector3(x,y,.047),Vector3(.084,.013,.084),cream)
+				for y in [.119,.139,.159]:
+					_t(b,Vector3(x,y,.047),Vector3(.063,.014,.063),col.darkened(.22))
+			_s(b,Vector3(.078,.194,-.062),Vector3(.112,.10,.110),yellow)
+			_tx_rect_seam(b,.354,.259,.051,.026,Vector2.ZERO,.003,cream)
+			_heart(b,Vector3(0,.073,.153),.077,.067,.004,cream)
+		"letter_rack":
+			_q(b,Vector3(0,.035,0),Vector3(.370,.070,.220),wood)
+			for x in [-.165,.165]:
+				_q(b,Vector3(x,.127,0),Vector3(.037,.222,.193),a)
+				_s(b,Vector3(x,.240,-.045),Vector3(.040,.12,.11),a)
+			for i in range(3):
+				var y:float=.157+i*.047
+				var z:float=.046-i*.056
+				var col:Color=[g,cream,a][i]
+				_q(b,Vector3(0,y,z),Vector3(.307,.19,.018),col,Vector3(-.10,0,0))
+				var front:float=z+.011
+				_tx_tube(b,PackedVector3Array([Vector3(-.141,y+.075,front-.008),Vector3(0,y-.004,front),Vector3(.141,y+.075,front-.008)]),.0019,col.darkened(.23),false,5)
+				_s(b,Vector3(0,y-.009,front+.002),Vector3(.025,.025,.007),yellow)
+			_q(b,Vector3(0,.072,.089),Vector3(.330,.080,.032),dark)
+			_heart(b,Vector3(0,.083,.108),.068,.067,.003,cream)
+			_tx_front_stitches(b,-.125,.125,.057,.107,10,a.lightened(.3))
+		"buttercup_lamp":
+			# Turned porcelain foot, soft leaf-green baluster, scalloped buttercup bell
+			# with a real rolled rim and eight embossed brass-yellow flower studs.
+			_tiny_lathe(b,Vector3.ZERO,[Vector3(.001,0,0),Vector3(.118,0,0),Vector3(.132,.009,0),Vector3(.135,.023,0),Vector3(.126,.045,0),Vector3(.102,.061,0),Vector3(.001,.061,0)],cream)
+			_tiny_lathe(b,Vector3.ZERO,[Vector3(.046,.058,0),Vector3(.057,.08,0),Vector3(.075,.12,0),Vector3(.069,.158,0),Vector3(.035,.219,0),Vector3(.023,.289,0),Vector3(.038,.326,0)],g)
+			_tiny_lathe(b,Vector3.ZERO,[Vector3(.059,.083,0),Vector3(.062,.089,0),Vector3(.061,.094,0)],yellow)
+			_tiny_lathe(b,Vector3.ZERO,[Vector3(.162,.321,.010),Vector3(.168,.332,.009),Vector3(.158,.352,.008),Vector3(.133,.394,.008),Vector3(.104,.444,.006),Vector3(.072,.494,.004),Vector3(.051,.530,.002),Vector3(.052,.541,.001),Vector3(.043,.540,0),Vector3(.042,.526,0),Vector3(.083,.456,.003),Vector3(.119,.401,.006),Vector3(.145,.349,.008),Vector3(.152,.331,.007),Vector3(.162,.321,.010)],a,40,8)
+			_tiny_lathe(b,Vector3.ZERO,[Vector3(.156,.320,.010),Vector3(.166,.322,.010),Vector3(.171,.330,.009),Vector3(.168,.337,.009),Vector3(.161,.340,.009)],cream,40,8)
+			_tiny_lathe(b,Vector3.ZERO,[Vector3(.052,.530,0),Vector3(.055,.536,0),Vector3(.049,.541,0)],cream)
+			_c(b,Vector3(0,.537,0),Vector3(.093,.008,.093),cream)
+			_tiny_bead(b,Vector3(0,.549,0),Vector3(.036,.020,.036),yellow)
+			for j in range(8):
+				var ang:=TAU*j/8.0+PI/8.0
+				_tiny_bead(b,Vector3(cos(ang)*.146,.366,sin(ang)*.146),Vector3(.015,.019,.015),yellow)
+			_tiny_bead(bulb,Vector3(0,.326,0),Vector3(.14,.064,.14),cream)
+			light_pos=Vector3(0,.306,0)
+		"mushroom_lamp":
+			# Mushroom nightlight: raised fluted base, curved ceramic stem, organic
+			# cap with real recessed underside lip and cream polka-dot inlays.
+			_tiny_lathe(b,Vector3.ZERO,[Vector3(.001,0,0),Vector3(.137,0,0),Vector3(.147,.010,0),Vector3(.143,.028,0),Vector3(.121,.039,0),Vector3(.001,.040,0)],g,28)
+			_tiny_lathe(b,Vector3.ZERO,[Vector3(.075,.036,0),Vector3(.085,.059,0),Vector3(.074,.118,0),Vector3(.050,.185,0),Vector3(.060,.221,0),Vector3(.091,.263,0)],cream)
+			_tiny_lathe(b,Vector3.ZERO,[Vector3(.093,.218,0),Vector3(.143,.230,.002),Vector3(.187,.244,.003),Vector3(.190,.252,.003),Vector3(.178,.269,.003),Vector3(.096,.270,0),Vector3(.001,.279,0)],wood,32,8)
+			_tiny_lathe(b,Vector3.ZERO,[Vector3(.113,.252,0),Vector3(.182,.248,.003),Vector3(.201,.261,.002),Vector3(.195,.282,.002),Vector3(.164,.334,.002),Vector3(.118,.378,.001),Vector3(.064,.405,0),Vector3(.020,.415,0),Vector3(.001,.416,0)],a,32,8)
+			for j in range(7):
+				var ang:=TAU*j/7.0
+				var rad:=.135 if j%2==0 else .105
+				var py:=.354 if j%2==0 else .386
+				_tiny_bead(b,Vector3(cos(ang)*rad,py,sin(ang)*rad),Vector3(.048,.012,.037),cream,Vector3(sin(ang)*.67,0,-cos(ang)*.67))
+			_tiny_bead(b,Vector3(.013,.414,-.015),Vector3(.032,.010,.025),cream)
+			_tiny_bead(bulb,Vector3(0,.248,0),Vector3(.19,.060,.19),cream)
+			light_pos=Vector3(0,.221,0)
+		"reading_floor_lamp":
+			# Spindle floor lamp with a stepped, heavy ceramic foot, petal-knit
+			# drum shade, rolled cream trim and miniature tie detail.
+			_tiny_lathe(b,Vector3.ZERO,[Vector3(.001,0,0),Vector3(.186,0,0),Vector3(.200,.010,0),Vector3(.204,.029,0),Vector3(.197,.054,0),Vector3(.148,.079,0),Vector3(.001,.08,0)],wood,32)
+			_tiny_lathe(b,Vector3.ZERO,[Vector3(.102,.077,0),Vector3(.094,.104,0),Vector3(.061,.133,0),Vector3(.043,.18,0),Vector3(.048,.218,0),Vector3(.027,.249,0),Vector3(.022,.624,0),Vector3(.035,.668,0),Vector3(.050,.695,0),Vector3(.037,.731,0),Vector3(.027,.784,0),Vector3(.043,.837,0)],g,24)
+			for y in [.135,.242,.731]:
+				_tiny_lathe(b,Vector3.ZERO,[Vector3(.040,y-.008,0),Vector3(.054,y,0),Vector3(.039,y+.008,0)],yellow,20)
+			_bow(b,Vector3(0,.69,.045),.15,cream,yellow)
+			_tiny_lathe(b,Vector3.ZERO,[Vector3(.207,.797,.010),Vector3(.214,.811,.010),Vector3(.205,.837,.010),Vector3(.193,.894,.010),Vector3(.174,.982,.009),Vector3(.147,1.063,.006),Vector3(.115,1.127,.003),Vector3(.115,1.139,.003),Vector3(.104,1.139,.002),Vector3(.105,1.128,.002),Vector3(.138,1.062,.005),Vector3(.165,.982,.008),Vector3(.194,.838,.009),Vector3(.202,.814,.009),Vector3(.207,.797,.010)],a,48,12)
+			_tiny_lathe(b,Vector3.ZERO,[Vector3(.207,.794,.010),Vector3(.218,.798,.010),Vector3(.223,.809,.009),Vector3(.218,.821,.009),Vector3(.207,.826,.009)],cream,48,12)
+			_tiny_lathe(b,Vector3.ZERO,[Vector3(.111,1.126,.003),Vector3(.121,1.135,.003),Vector3(.117,1.146,.003),Vector3(.108,1.149,.002)],cream,48,12)
+			_c(b,Vector3(0,1.141,0),Vector3(.216,.008,.216),cream)
+			_tiny_bead(b,Vector3(0,1.155,0),Vector3(.05,.048,.05),yellow)
+			for j in range(12):
+				var ang:=TAU*j/12.0+PI/12.0
+				_tiny_bead(b,Vector3(cos(ang)*.194,.849,sin(ang)*.194),Vector3(.013,.016,.013),yellow)
+			_tiny_bead(bulb,Vector3(0,.815,0),Vector3(.21,.078,.21),cream)
+			light_pos=Vector3(0,.787,0)
+		"tea_cup":
+			# Double-lipped saucer and genuinely recessed cup full of warm tea.
+			var cup:=Vector3(-.022,0,0)
+			_tiny_lathe(b,Vector3.ZERO,[Vector3(.001,0,0),Vector3(.063,0,0),Vector3(.071,.005,0),Vector3(.102,.019,0),Vector3(.109,.031,0),Vector3(.105,.039,0),Vector3(.087,.030,0),Vector3(.068,.024,0),Vector3(.001,.027,0)],cream,32)
+			_tiny_lathe(b,cup,[Vector3(.043,.028,0),Vector3(.048,.036,0),Vector3(.061,.062,0),Vector3(.070,.109,0),Vector3(.079,.165,0),Vector3(.080,.179,0),Vector3(.078,.186,0),Vector3(.069,.188,0),Vector3(.064,.179,0),Vector3(.065,.167,0),Vector3(.059,.113,0),Vector3(.048,.064,0),Vector3(.001,.051,0)],a,32)
+			_tiny_lathe(b,cup,[Vector3(.073,.179,0),Vector3(.080,.180,0),Vector3(.081,.184,0),Vector3(.077,.189,0),Vector3(.069,.188,0)],cream,32)
+			_c(b,cup+Vector3(0,.152,0),Vector3(.132,.006,.132),Color("#A97856"))
+			_t(b,Vector3(.080,.115,0),Vector3(.112,.060,.128),a,Vector3(PI/2,0,0))
+			_tiny_bloom(b,Vector3(-.022,.119,.071),.030,cream,yellow)
+			_tiny_bead(b,Vector3(-.050,.103,.064),Vector3(.023,.009,.003),g,Vector3(0,0,.45))
+			_tiny_bead(b,Vector3(.007,.103,.064),Vector3(.023,.009,.003),g,Vector3(0,0,-.45))
+		"teapot":
+			# Rounded porcelain body, foot ring, domed lid, swept hollow rising
+			# spout and large tea-loop handle. Floral line embossed on front.
+			_tiny_lathe(b,Vector3.ZERO,[Vector3(.001,0,0),Vector3(.059,0,0),Vector3(.070,.005,0),Vector3(.084,.023,0),Vector3(.115,.048,0),Vector3(.137,.096,0),Vector3(.143,.150,0),Vector3(.133,.206,0),Vector3(.110,.252,0),Vector3(.085,.271,0),Vector3(.001,.271,0)],g,32)
+			_tiny_lathe(b,Vector3.ZERO,[Vector3(.091,.260,0),Vector3(.099,.264,0),Vector3(.102,.274,0),Vector3(.095,.284,0),Vector3(.072,.302,0),Vector3(.040,.310,0),Vector3(.001,.310,0)],cream,32)
+			_tiny_lathe(b,Vector3.ZERO,[Vector3(.021,.306,0),Vector3(.029,.316,0),Vector3(.031,.327,0),Vector3(.024,.340,0),Vector3(.001,.350,0)],yellow,20)
+			_t(b,Vector3(-.153,.168,0),Vector3(.149,.076,.167),a,Vector3(PI/2,0,0))
+			_tiny_sweep(b,[Vector3(.100,.130,0),Vector3(.135,.144,0),Vector3(.168,.173,0),Vector3(.191,.211,0),Vector3(.203,.240,0),Vector3(.208,.253,0),Vector3(.211,.261,0)],[.049,.041,.032,.024,.019,.019,.015],g,16)
+			_tiny_sweep(b,[Vector3(.207,.250,0),Vector3(.211,.260,0)],[.020,.020],cream,16)
+			_tiny_bloom(b,Vector3(0,.149,.143),.048,a,yellow)
+			_tiny_bead(b,Vector3(-.047,.126,.134),Vector3(.033,.013,.004),cream,Vector3(0,0,.42))
+			_tiny_bead(b,Vector3(.047,.126,.134),Vector3(.033,.013,.004),cream,Vector3(0,0,-.42))
+		"cake_stand":
+			# Scalloped porcelain cake plate, turned pedestal, two sponge tiers,
+			# jam seam, fluted frosting and miniature textured berries.
+			_tiny_lathe(b,Vector3.ZERO,[Vector3(.001,0,0),Vector3(.105,0,0),Vector3(.120,.005,0),Vector3(.122,.014,0),Vector3(.107,.030,0),Vector3(.085,.041,0),Vector3(.046,.056,0),Vector3(.033,.085,0),Vector3(.044,.110,0),Vector3(.065,.121,0)],cream,28)
+			_tiny_lathe(b,Vector3.ZERO,[Vector3(.066,.11,0),Vector3(.142,.118,.006),Vector3(.168,.130,.006),Vector3(.168,.140,.006),Vector3(.160,.151,.006),Vector3(.001,.151,0)],g,40,10)
+			_tiny_lathe(b,Vector3.ZERO,[Vector3(.116,.147,0),Vector3(.121,.153,0),Vector3(.124,.199,0),Vector3(.120,.205,0)],yellow,32)
+			_tiny_lathe(b,Vector3.ZERO,[Vector3(.121,.200,0),Vector3(.125,.207,0),Vector3(.124,.214,0),Vector3(.120,.218,0)],a,32)
+			_tiny_lathe(b,Vector3.ZERO,[Vector3(.120,.211,0),Vector3(.124,.219,0),Vector3(.125,.251,0),Vector3(.123,.259,0)],yellow,32)
+			_tiny_lathe(b,Vector3.ZERO,[Vector3(.124,.248,.002),Vector3(.128,.261,.003),Vector3(.122,.279,.003),Vector3(.111,.285,0),Vector3(.001,.287,0)],cream,40,10)
+			for j in range(10):
+				var ang:=TAU*j/10.0
+				_tiny_bead(b,Vector3(cos(ang)*.120,.258,sin(ang)*.120),Vector3(.026,.034,.026),cream)
+			for j in range(3):
+				var ang:=TAU*j/3.0
+				var bp:=Vector3(cos(ang)*.063,.282,sin(ang)*.063)
+				_tiny_lathe(b,bp,[Vector3(.006,0,0),Vector3(.017,.011,0),Vector3(.024,.027,0),Vector3(.021,.044,0),Vector3(.011,.051,0),Vector3(.001,.052,0)],dark,16)
+				for k in range(3):
+					var a2:=TAU*k/3.0
+					_tiny_bead(b,bp+Vector3(cos(a2)*.010,.051,sin(a2)*.010),Vector3(.022,.006,.010),g,Vector3(0,-a2,0))
+				for k in range(4):
+					var a2:=TAU*k/4.0
+					_tiny_bead(b,bp+Vector3(cos(a2)*.023,.027,sin(a2)*.023),Vector3(.004,.009,.004),yellow)
+		"strawberry_clock":
+			# Berry-shaped travel alarm: self-standing brass feet, raised
+			# bezel, twelve marks, hand pin, paired bells and bridge handle.
+			for x in [-.072,.072]:
+				_tiny_bead(b,Vector3(x,.028,.010),Vector3(.070,.056,.085),wood)
+			_s(b,Vector3(0,.174,0),Vector3(.278,.276,.166),a)
+			_t(b,Vector3(0,.178,.075),Vector3(.239,.072,.239),dark,Vector3(PI/2,0,0))
+			_c(b,Vector3(0,.178,.083),Vector3(.215,.023,.215),cream,Vector3(PI/2,0,0))
+			for j in range(12):
+				var ang:=TAU*j/12.0
+				var rr:=.087
+				_tiny_bead(b,Vector3(cos(ang)*rr,.178+sin(ang)*rr,.098),Vector3(.019 if j%3==0 else .010,.006,.005),dark,Vector3(0,0,ang))
+			_tiny_sweep(b,[Vector3(0,.178,.100),Vector3(-.024,.237,.100)],[.006,.004],dark,10)
+			_tiny_sweep(b,[Vector3(0,.178,.101),Vector3(.050,.165,.101)],[.007,.003],dark,10)
+			_tiny_bead(b,Vector3(0,.178,.103),Vector3(.019,.019,.009),yellow)
+			for x in [-.092,.092]:
+				_tiny_lathe(b,Vector3(x,.292,0),[Vector3(.021,0,0),Vector3(.039,.012,0),Vector3(.044,.025,0),Vector3(.036,.044,0),Vector3(.020,.056,0),Vector3(.001,.056,0)],yellow,20)
+				_tiny_bead(b,Vector3(x,.349,0),Vector3(.024,.020,.024),cream)
+			_t(b,Vector3(0,.330,0),Vector3(.087,.035,.052),dark,Vector3(PI/2,0,0))
+		"milk_bottle":
+			# Porcelain milk jug with smooth shoulder, collar and fluted screw
+			# cap, wrapped paper-like label seam and flower insignia.
+			_tiny_lathe(b,Vector3.ZERO,[Vector3(.001,0,0),Vector3(.073,0,0),Vector3(.087,.006,0),Vector3(.096,.019,0),Vector3(.098,.080,0),Vector3(.097,.164,0),Vector3(.087,.199,0),Vector3(.066,.224,0),Vector3(.045,.240,0),Vector3(.045,.281,0),Vector3(.001,.281,0)],cream,32)
+			_tiny_lathe(b,Vector3.ZERO,[Vector3(.098,.071,0),Vector3(.100,.077,0),Vector3(.099,.157,0),Vector3(.098,.166,0)],a,32)
+			for y in [.072,.163]:
+				_tiny_lathe(b,Vector3.ZERO,[Vector3(.097,y,0),Vector3(.100,y+.004,0),Vector3(.099,y+.006,0)],yellow,32)
+			_tiny_lathe(b,Vector3.ZERO,[Vector3(.047,.253,0),Vector3(.051,.257,0),Vector3(.051,.266,0)],g,24)
+			_tiny_lathe(b,Vector3.ZERO,[Vector3(.056,.270,.002),Vector3(.058,.278,.002),Vector3(.057,.309,.002),Vector3(.050,.317,0),Vector3(.001,.318,0)],g,36,12)
+			_tiny_bloom(b,Vector3(0,.118,.100),.034,cream,yellow,true)
+		"notebook":
+			# Hardcover diary, rounded corner binding, real paper block and
+			# tiny sewn cover label; bookmark tucked below paper-edge lines.
+			_q(b,Vector3(0,.007,0),Vector3(.296,.014,.226),a)
+			_q(b,Vector3(0,.037,0),Vector3(.280,.052,.210),cream)
+			_q(b,Vector3(0,.067,0),Vector3(.297,.018,.228),a)
+			_q(b,Vector3(-.132,.037,0),Vector3(.023,.071,.222),dark)
+			for y in [.020,.028,.035,.043,.050]:
+				_q(b,Vector3(.010,y,.105),Vector3(.252,.0018,.003),wood.lightened(.36))
+			_q(b,Vector3(.092,.073,0),Vector3(.030,.007,.220),g)
+			_q(b,Vector3(.060,.074,-.020),Vector3(.113,.006,.096),cream)
+			_tiny_bloom(b,Vector3(.060,.078,-.020),.030,a,yellow,false)
+			for x in [-.110,.125]:
+				for z in [-.087,.087]:
+					_tiny_bead(b,Vector3(x,.075,z),Vector3(.015,.006,.015),yellow)
+		"jewelry_box":
+			# Velvet keepsake box with stepped lid, pearl-raised edge, little
+			# brass escutcheon and a real ribbon clasp motif.
+			_q(b,Vector3(0,.012,0),Vector3(.287,.024,.240),dark)
+			_q(b,Vector3(0,.093,0),Vector3(.304,.161,.257),a)
+			_q(b,Vector3(0,.169,0),Vector3(.309,.011,.263),wood)
+			_q(b,Vector3(0,.192,0),Vector3(.316,.046,.273),cream)
+			_q(b,Vector3(0,.218,0),Vector3(.274,.013,.233),a)
+			_tiny_bead(b,Vector3(0,.128,.131),Vector3(.072,.062,.014),yellow)
+			_tiny_bloom(b,Vector3(0,.128,.137),.017,dark,cream)
+			for x in [-.088,.088]:
+				_q(b,Vector3(x,.167,-.130),Vector3(.048,.036,.018),yellow)
+			for j in range(7):
+				var xx:=-.114+j*.038
+				_tiny_bead(b,Vector3(xx,.205,.132),Vector3(.016,.016,.012),cream)
+			_bow(b,Vector3(0,.230,0),.104,g,yellow)
+		"perfume_bottle":
+			# Hand-faceted flacon with a gently ribbed ceramic shoulder, layered
+			# flower-shaped stopper and embossed oval gold-rimmed paper label.
+			_tiny_lathe(b,Vector3.ZERO,[Vector3(.001,0,0),Vector3(.066,0,0),Vector3(.081,.006,0),Vector3(.087,.018,0),Vector3(.092,.047,0),Vector3(.092,.154,0),Vector3(.084,.182,0),Vector3(.062,.204,0),Vector3(.031,.217,0),Vector3(.001,.217,0)],a,12)
+			_tiny_lathe(b,Vector3.ZERO,[Vector3(.032,.204,0),Vector3(.040,.211,0),Vector3(.042,.222,0),Vector3(.040,.236,0),Vector3(.027,.242,0)],yellow,24)
+			_tiny_lathe(b,Vector3.ZERO,[Vector3(.022,.238,0),Vector3(.036,.247,.003),Vector3(.040,.270,.004),Vector3(.028,.287,.002),Vector3(.001,.295,0)],cream,30,6)
+			_tiny_bead(b,Vector3(0,.291,0),Vector3(.026,.014,.026),yellow)
+			_tiny_bead(b,Vector3(0,.115,.087),Vector3(.116,.111,.010),yellow)
+			_tiny_bead(b,Vector3(0,.115,.092),Vector3(.098,.093,.004),cream)
+			_tiny_bloom(b,Vector3(0,.117,.093),.027,dark,yellow)
+		"spool_tray":
+			# Shallow sewing tray, raised rim, three thread reels with real
+			# concentric winding relief/core holes, and a tucked thread tail.
+			_q(b,Vector3(0,.016,0),Vector3(.398,.032,.208),wood)
+			_q(b,Vector3(0,.031,0),Vector3(.370,.015,.179),cream)
+			for x in [-.185,.185]:
+				_q(b,Vector3(x,.037,0),Vector3(.026,.036,.203),wood)
+			for z in [-.092,.092]:
+				_q(b,Vector3(0,.037,z),Vector3(.392,.036,.024),wood)
+			for i in range(3):
+				var xp:=-.119+i*.119
+				var p:=Vector3(xp,0,0)
+				var col:Color=[a,g,dark][i]
+				_tiny_lathe(b,p,[Vector3(.001,.038,0),Vector3(.047,.038,0),Vector3(.049,.044,0),Vector3(.048,.057,0),Vector3(.040,.065,0),Vector3(.001,.065,0)],cream,24)
+				var winding:Array=[Vector3(.032,.062,0)]
+				for j in range(12):
+					winding.append(Vector3(.038,.063+j*.006,0))
+					winding.append(Vector3(.035,.066+j*.006,0))
+				winding.append(Vector3(.032,.139,0))
+				_tiny_lathe(b,p,winding,col,24)
+				_tiny_lathe(b,p,[Vector3(.032,.137,0),Vector3(.046,.139,0),Vector3(.049,.146,0),Vector3(.049,.158,0),Vector3(.045,.164,0),Vector3(.017,.164,0),Vector3(.014,.158,0),Vector3(.014,.145,0)],cream,24)
+				_c(b,p+Vector3(0,.148,0),Vector3(.026,.004,.026),dark)
+			_tiny_sweep(b,[Vector3(-.12,.092,.038),Vector3(-.11,.055,.051),Vector3(-.073,.042,.067),Vector3(-.027,.041,.079),Vector3(.006,.041,.067)],[.003,.003,.003,.003,.0025],dark,8)
 		"daisy_pot":
-			_pot(b,Vector3(0,.105,0),Vector3(.29,.21,.29),a)
-			_c(b,Vector3(0,.208,0),Vector3(.265,.018,.265),wood)
+			_pot(b,Vector3(0,.096,0),Vector3(.286,.192,.286),a)
+			_c(b,Vector3(0,.019,0),Vector3(.252,.038,.252),cream)
+			_c(b,Vector3(0,.187,0),Vector3(.292,.032,.292),a.lightened(.12))
+			_garden_rim(b,Vector3(0,.198,0),.303,.025,cream)
+			_c(b,Vector3(0,.192,0),Vector3(.238,.011,.238),wood.darkened(.17))
+			for i in range(12):
+				var ang:=TAU*i/12.0
+				_garden_bead(b,Vector3(cos(ang)*.111,.108,sin(ang)*.111),Vector3(.027,.091,.027),a.lightened(.14))
+			_garden_face_flower(b,Vector3(0,.106,.13),.035,cream,yellow)
 			for i in range(3):
 				var ang:=TAU*i/3.0
-				var p:=Vector3(cos(ang)*.065,.39+i*.017,sin(ang)*.065)
-				_line(b,Vector3(0,.21,0),p,.015,g)
-				_flower(b,p,.064,cream,yellow)
+				var p:=Vector3(cos(ang)*.067,.355+i*.030,sin(ang)*.067)
+				_line(b,Vector3(0,.2,0),p,.009,g.darkened(.19))
+				_garden_leaf(b,Vector3(0,.235,0),Vector3(cos(ang+.9)*.117,.293,sin(ang+.9)*.117),.048,g)
+				for k in range(8):
+					var t:=TAU*k/8.0
+					_garden_bead(b,p+Vector3(cos(t)*.037,.012,sin(t)*.037),Vector3(.070,.024,.027),cream,Vector3(0,-t,.10))
+				_s(b,p+Vector3(0,.022,0),Vector3(.048,.030,.048),yellow)
 		"tulip_planter":
-			_q(b,Vector3(0,.11,0),Vector3(.55,.22,.30),wood)
-			_q(b,Vector3(0,.219,0),Vector3(.54,.022,.29),cream)
+			_q(b,Vector3(0,.025,0),Vector3(.50,.05,.26),cream)
+			_q(b,Vector3(0,.12,0),Vector3(.52,.19,.28),a)
+			_q(b,Vector3(0,.212,0),Vector3(.55,.045,.315),cream)
+			_q(b,Vector3(0,.232,0),Vector3(.48,.016,.244),wood.darkened(.18))
+			for x in [-.2,-.1,0,.1,.2]:
+				_q(b,Vector3(x,.119,.137),Vector3(.018,.125,.018),a.lightened(.17))
+			_garden_face_flower(b,Vector3(0,.124,.147),.043,cream,yellow)
 			for i in range(3):
-				var x:=(i-1)*.16
-				var y:=.45+(.06 if i==1 else 0.0)
-				_line(b,Vector3(x,.22,0),Vector3(x,y,0),.018,g)
-				_s(b,Vector3(x-.025,.34,0),Vector3(.06,.19,.035),g,Vector3(0,0,.40))
-				_s(b,Vector3(x,y,0),Vector3(.11,.13,.10),[a,yellow,dark][i])
+				var x:=(i-1)*.163
+				var y:=.425+(.05 if i==1 else 0.0)
+				var hue:Color=[a,yellow,dark.lightened(.25)][i]
+				_line(b,Vector3(x,.24,0),Vector3(x,y,0),.011,g.darkened(.17))
+				_garden_leaf(b,Vector3(x,.27,0),Vector3(x-.047,.39,.05),.053,g)
+				_garden_leaf(b,Vector3(x,.29,0),Vector3(x+.04,.40,-.047),.049,g.lightened(.08))
+				_s(b,Vector3(x,y,0),Vector3(.078,.090,.080),hue.darkened(.09))
+				for k in range(6):
+					var t:=TAU*k/6.0
+					_garden_bead(b,Vector3(x+cos(t)*.033,y+.033,sin(t)*.033),Vector3(.058,.112,.040),hue.lightened(.10*(k%2)),Vector3(sin(t)*.27,0,-cos(t)*.27))
+				_garden_bead(b,Vector3(x,y+.060,0),Vector3(.041,.032,.041),yellow)
 		"succulent_bowl":
-			_s(b,Vector3(0,.06,0),Vector3(.34,.12,.34),a)
-			_c(b,Vector3(0,.115,0),Vector3(.28,.025,.28),wood)
-			for i in range(7):
-				var ang:=TAU*i/7.0
-				_s(b,Vector3(cos(ang)*.068,.17,sin(ang)*.068),Vector3(.14,.10,.042),g,Vector3(0,-ang,-.26))
-			_s(b,Vector3(0,.188,0),Vector3(.075,.08,.075),g.lightened(.18))
+			_c(b,Vector3(0,.012,0),Vector3(.25,.024,.25),cream)
+			_s(b,Vector3(0,.063,0),Vector3(.335,.125,.335),a)
+			_garden_rim(b,Vector3(0,.118,0),.336,.029,cream)
+			_c(b,Vector3(0,.12,0),Vector3(.278,.021,.278),wood.darkened(.17))
+			for i in range(9):
+				var t:=TAU*i/9.0
+				_garden_bead(b,Vector3(cos(t)*.098,.135,sin(t)*.098),Vector3(.035,.025,.035),cream)
+			for ring in range(3):
+				var n:=[10,8,5][ring] as int
+				for i in range(n):
+					var t:=TAU*i/n+ring*.19
+					var radius:float=[.089,.053,.025][ring]
+					var p:=Vector3(cos(t)*radius,.150+ring*.020,sin(t)*radius)
+					_garden_bead(b,p,Vector3(.118-ring*.025,.045,.045-ring*.007),g.lightened(ring*.09).lerp(a,.09),Vector3(0,-t,-.30-ring*.10))
+			_garden_bead(b,Vector3(0,.207,0),Vector3(.037,.037,.037),g.lightened(.25))
 		"fern_pot":
-			_pot(b,Vector3(0,.13,0),Vector3(.34,.26,.34),wood)
-			_c(b,Vector3(0,.255,0),Vector3(.31,.02,.31),cream)
+			_pot(b,Vector3(0,.118,0),Vector3(.35,.236,.35),a)
+			_c(b,Vector3(0,.021,0),Vector3(.30,.042,.30),wood)
+			_garden_rim(b,Vector3(0,.236,0),.365,.030,cream)
+			_c(b,Vector3(0,.243,0),Vector3(.285,.015,.285),wood.darkened(.19))
+			for i in range(10):
+				var t:=TAU*i/10.0
+				_garden_bead(b,Vector3(cos(t)*.132,.13,sin(t)*.132),Vector3(.026,.126,.026),a.lightened(.14))
 			for i in range(7):
-				var ang:=TAU*i/7.0
-				var tip:=Vector3(cos(ang)*.19,.52+(.09 if i%2 else 0.0),sin(ang)*.19)
-				_line(b,Vector3(0,.26,0),tip,.018,g)
-				for j in range(3):
-					var p:=Vector3(0,.26,0).lerp(tip,.50+j*.15)
-					_s(b,p,Vector3(.12,.037,.07),g.lightened(.10*(j%2)),Vector3(0,-ang,.42))
+				var t:=TAU*i/7.0
+				var side:=Vector3(-sin(t),0,cos(t))
+				var last:=Vector3(0,.25,0)
+				for j in range(1,7):
+					var f:=j/6.0
+					var p:=Vector3(cos(t)*.225*f,.25+sin(f*PI*.79)*(.33+.037*(i%2)),sin(t)*.225*f)
+					_line(b,last,p,.006,g.darkened(.18))
+					if j>1:
+						var w:=.075*(1.0-.65*f)
+						for sign_ in [-1,1]:
+							_garden_leaf(b,p,p+side*w*sign_+Vector3(cos(t)*w*.6,.021,sin(t)*w*.6),.026,g.lightened(.04*(j%3)))
+					last=p
 		"embroidery_hoop":
-			_c(b,Vector3(0,.235,0),Vector3(.43,.055,.43),wood,Vector3(PI/2,0,0))
-			_c(b,Vector3(0,.235,.027),Vector3(.37,.023,.37),cream,Vector3(PI/2,0,0))
-			_q(b,Vector3(0,.463,0),Vector3(.09,.034,.06),yellow)
-			_line(b,Vector3(0,.115,.043),Vector3(0,.27,.043),.015,g)
-			_flower(b,Vector3(0,.28,.041),.078,a,yellow,true)
+			_c(b,Vector3(0,.229,0),Vector3(.430,.047,.430),wood,Vector3(PI/2,0,0))
+			_c(b,Vector3(0,.229,.023),Vector3(.375,.025,.375),cream,Vector3(PI/2,0,0))
+			_t(b,Vector3(0,.229,.032),Vector3(.419,.031,.419),wood.lightened(.13),Vector3(PI/2,0,0))
+			_q(b,Vector3(0,.456,0),Vector3(.085,.047,.055),yellow)
+			for i in range(28):
+				var t:=TAU*i/28.0
+				_garden_bead(b,Vector3(cos(t)*.168,.229+sin(t)*.168,.037),Vector3(.021,.007,.008),dark.lightened(.30),Vector3(0,0,t+PI/2))
+			for i in range(3):
+				var x:=(i-1)*.085
+				var y:=.265+(.054 if i==1 else 0.0)
+				_line(b,Vector3(0,.105,.039),Vector3(x,y,.039),.006,g.darkened(.18))
+				_garden_bead(b,Vector3(x*.65,.175,.041),Vector3(.057,.021,.010),g,Vector3(0,0,.6 if i%2==0 else -.6))
+				_garden_face_flower(b,Vector3(x,y,.044),.039,[a,yellow,a.lightened(.17)][i],yellow)
+			_bow(b,Vector3(0,.123,.043),.073,a,yellow)
 		"heart_clock":
-			_heart(b,Vector3(0,.235,0),.44,.43,.075,a)
-			_c(b,Vector3(0,.24,.043),Vector3(.22,.012,.22),cream,Vector3(PI/2,0,0))
-			_line(b,Vector3(0,.24,.05),Vector3(0,.31,.05),.009,dark)
-			_line(b,Vector3(0,.24,.05),Vector3(.06,.25,.05),.009,dark)
+			_heart(b,Vector3(0,.230,0),.42,.435,.072,dark)
+			_heart(b,Vector3(0,.236,.012),.387,.395,.071,a)
+			_c(b,Vector3(0,.250,.046),Vector3(.238,.012,.238),cream,Vector3(PI/2,0,0))
+			for i in range(12):
+				var t:=TAU*i/12.0
+				var p:=Vector3(sin(t)*.097,.250+cos(t)*.097,.053)
+				_garden_bead(b,p,Vector3(.013,.018 if i%3==0 else .009,.005),dark,Vector3(0,0,-t))
+			_line(b,Vector3(0,.250,.054),Vector3(-.043,.292,.054),.007,dark)
+			_line(b,Vector3(0,.250,.054),Vector3(.063,.278,.054),.005,dark)
+			_garden_bead(b,Vector3(0,.25,.054),Vector3(.022,.022,.005),yellow)
+			_garden_face_flower(b,Vector3(0,.095,.043),.037,cream,yellow)
 		"scallop_shelf":
-			_q(b,Vector3(0,.22,0),Vector3(.80,.08,.29),wood)
+			_q(b,Vector3(0,.224,0),Vector3(.80,.072,.29),cream)
+			_q(b,Vector3(0,.182,.009),Vector3(.77,.025,.267),wood)
+			for i in range(7):
+				_garden_bead(b,Vector3((i-3)*.108,.166,.125),Vector3(.125,.081,.035),a)
 			for x in [-.29,.29]:
-				_q(b,Vector3(x,.10,-.055),Vector3(.11,.20,.13),a)
-			for i in range(5):
-				_s(b,Vector3((i-2)*.15,.185,.126),Vector3(.17,.095,.035),cream)
+				_q(b,Vector3(x,.105,-.082),Vector3(.085,.21,.097),wood)
+				_line(b,Vector3(x,.036,-.08),Vector3(x,.175,.061),.025,a)
+				_garden_face_flower(b,Vector3(x,.119,-.020),.032,cream,yellow)
+			for x in [-.32,.32]:
+				_garden_bead(b,Vector3(x,.195,.130),Vector3(.023,.025,.021),yellow)
 		"botanical_frame":
-			_q(b,Vector3(0,.275,0),Vector3(.42,.55,.065),wood)
-			_q(b,Vector3(0,.275,.034),Vector3(.34,.47,.012),cream)
-			_line(b,Vector3(-.09,.11,.041),Vector3(.07,.41,.041),.015,g)
-			for i in range(4):
-				_s(b,Vector3(-.055+i*.034,.17+i*.057,.041),Vector3(.13,.045,.012),g,Vector3(0,0,.55 if i%2 else -.50))
+			_q(b,Vector3(0,.275,0),Vector3(.42,.55,.072),wood)
+			_q(b,Vector3(0,.275,.028),Vector3(.384,.509,.030),a)
+			_q(b,Vector3(0,.275,.040),Vector3(.338,.463,.017),cream)
+			_q(b,Vector3(0,.275,.051),Vector3(.292,.409,.008),Color("#F9E9D9"))
+			for i in range(3):
+				var x:=(i-1)*.081
+				var y:=.36+(.05 if i==1 else 0.0)
+				_line(b,Vector3(0,.115,.055),Vector3(x,y,.055),.005,g.darkened(.20))
+				for j in range(2):
+					_garden_bead(b,Vector3(x*.65+(j-.5)*.04,.19+j*.065,.055),Vector3(.067,.026,.006),g,Vector3(0,0,.6*(1 if j==0 else -1)))
+				_garden_face_flower(b,Vector3(x,y,.055),.035,[a,yellow,a.lightened(.18)][i],yellow)
+			_garden_bead(b,Vector3(0,.125,.055),Vector3(.041,.022,.008),yellow)
 		"postcard_garland":
+			var last:=Vector3(-.405,.29,-.012)
+			for j in range(1,9):
+				var x:=-.405+j*.10125
+				var p:=Vector3(x,.29-.048*(1.0-pow(x/.405,2)),.002)
+				_line(b,last,p,.006,wood)
+				last=p
 			for i in range(4):
 				var x:=-.30+i*.20
-				var y:=.15+absf(x)*.19
-				_q(b,Vector3(x,y,0),Vector3(.18,.20,.045),[a,cream,g,yellow][i],Vector3(0,0,(i-1.5)*.11))
-				_s(b,Vector3(x,y,.025),Vector3(.07,.07,.015),dark)
-			_line(b,Vector3(-.41,.27,.016),Vector3(.41,.27,.016),.009,wood)
+				var y:=.145+absf(x)*.125
+				_q(b,Vector3(x,y,0),Vector3(.176,.194,.029),cream,Vector3(0,0,(i-1.5)*.07))
+				_q(b,Vector3(x,y+.01,.016),Vector3(.145,.141,.009),[a,g,a.lightened(.17),yellow][i],Vector3(0,0,(i-1.5)*.07))
+				_q(b,Vector3(x,y+.10,.008),Vector3(.027,.068,.036),wood)
+				_garden_face_flower(b,Vector3(x,y+.015,.025),.047,cream,yellow)
+				for j in range(2):
+					_q(b,Vector3(x,y-.05-j*.018,.017),Vector3(.060-j*.016,.004,.006),dark)
 		"peg_rail":
-			_q(b,Vector3(0,.10,-.025),Vector3(.62,.19,.095),wood)
-			for x in [-.20,0,.20]:
-				_heart(b,Vector3(x,.102,.035),.12,.13,.06,a)
-				_s(b,Vector3(x,.08,.062),Vector3(.047,.047,.026),yellow)
+			_q(b,Vector3(0,.10,-.028),Vector3(.62,.187,.085),wood)
+			_q(b,Vector3(0,.10,.01),Vector3(.585,.15,.028),cream)
+			for x in [-.19,0,.19]:
+				_heart(b,Vector3(x,.104,.033),.112,.110,.05,a)
+				_c(b,Vector3(x,.074,.052),Vector3(.036,.037,.036),yellow,Vector3(PI/2,0,0))
+				_garden_bead(b,Vector3(x,.074,.067),Vector3(.046,.044,.015),yellow.lightened(.09))
+			for x in [-.276,.276]:
+				_garden_bead(b,Vector3(x,.10,.022),Vector3(.025,.025,.009),dark)
 		_:
 			return {}
 	var lift:=-minf(b.get_bottom(),minf(move.get_bottom(),bulb.get_bottom()))

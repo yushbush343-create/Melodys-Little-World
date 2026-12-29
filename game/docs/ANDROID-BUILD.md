@@ -1,19 +1,19 @@
 # Personal build — native Android QA
 
-The public repository contains the game code and documentation only. For a local personal build, first install the authorized private assets described in LOCAL-ASSETS.md. Do not publicly redistribute the private character asset, personal APK or signing materials.
+This project is **private personal testing only**. It contains a personal character asset and is not intended for publishing to public GitHub or stores. Do not publicly redistribute the character asset or APK. Original public project and signing identity remain separate.
 
-- Application ID: dev.melodyslittleworld.personal.qa1, version 0.2.0-qa1 (4). Android 7+ (min API 24), target API 36, ARM64 only, Godot GL Compatibility.
+- Application ID: dev.melodyslittleworld.personal.qa11, version 0.2.1-qa11 (5). Android 7+ (min API 24), target API 36, ARM64 only, Godot GL Compatibility.
 - Official Godot 4.8.stable.official.6b1d9928d editor and [matching standard export templates](https://github.com/godotengine/godot-builds/releases/tag/4.8-stable). Archive SHA-256 b8469c093e25fab3b78c8e3e12474cd962550116ba363eac7bb83adc9c730c78, debug template SHA-256 1814b37b1cb96da6ea6215fefeba2fe48c352f6c1c1a082493dc2bd2031cb023.
 - Java 21 tested, Android SDK platform 36 rev 2, build-tools 36.1.0, platform-tools 37.0.4, official CLI tools 17093898, Python 3.11+, Bash, unzip.
 - No Gradle build, NDK, release credential, cloud compute service, or Internet permission. The only allowed Android permission is VIBRATE, a normal permission for optional touch feedback. Haptics start disabled and can be enabled in the game.
 
 Install editor, matching Android template at `${XDG_DATA_HOME:-$HOME/.local/share}/godot/export_templates/4.8.stable/android_debug.apk`, JDK and [Android SDK packages](https://developer.android.com/studio#command-tools). On Linux configure JAVA_HOME and ANDROID_HOME. Keep local private signing keys outside project/source archives, and retain the same QA signing key if you wish to update installed personal APKs later.
 
-Example independent QA1 signing setup (run once, outside the project):
+Example independent QA11 signing setup (run once, outside the project):
 
 ```bash
-export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$HOME/.local/share/mlw-personal-qa1/local.keystore"
-export GODOT_ANDROID_KEYSTORE_DEBUG_USER=personalqa1
+export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$HOME/.local/share/mlw-personal-qa11/local.keystore"
+export GODOT_ANDROID_KEYSTORE_DEBUG_USER=personalqa11
 umask 077
 mkdir -p "$(dirname "$GODOT_ANDROID_KEYSTORE_DEBUG_PATH")"
 read -r -s -p 'QA password: ' GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD; echo
@@ -28,8 +28,8 @@ export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD
 From private project root:
 
 ```bash
-./scripts/export-android.sh ../builds/Melodys-Little-World-Personal-QA1.apk
+./scripts/export-android.sh ../builds/Melodys-Little-World-Personal-QA11.apk
 unset GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD
 ```
 
-Verifier checks the exact APK ID/version, ABI, API, permissions, V2/V3 signing via apksigner, APK alignment, notices, absence of QA files, and absence of old Bluebell asset paths, all five audio resources, and the exact retained full-detail My Melody GLB SHA-256 e10aedf575db12a1ff6b420532fd8ce97846dc2e524f9cd50cc40057983dbb0a. Then host Godot launches the exact extracted project from APK and executes the current world runtime/store, Phase1 integration, catalog/sandbox placement, room templates/styles, model fidelity, migrated legacy save, graphics, and HUD/menu checks in isolated user-data directories. The Phase0 singleton integration and runtime-save test files remain for historical QA only, superseded by Phase1 integration and world runtime tests due to the multi-world storage architecture. Other compatible Phase0 tests still run. This tests real packed resources, not physical phone rendering. Install on the Tecno Spark 10 Pro, test in airplane mode, camera/controls, character animation and foreground/background behavior. Create two named worlds, switch templates, place floor/table/wall-supported objects, adjust rotation and scale, favorite/search the catalog, save both layouts, force-close and reopen, and confirm each world restores separately. Compare plush and clay style (character geometry/appearance should stay intact); check 3D scale and haptics in Settings. Confirm no action requires an internet connection. Measure FPS/thermal/memory on the phone; headless host results cannot prove mobile performance. Do not uninstall an existing install casually if it contains saved data. The earlier public and personal QA APKs can coexist because the application IDs differ. The previous local signing key was lost when the environment reset, so QA1 deliberately uses a distinct app ID rather than attempting an incompatible update. Saves are separate.
+Verifier checks the exact APK ID/version, ABI, API, permissions, V2/V3 signing via apksigner, APK alignment, notices, absence of QA files, and absence of old Bluebell asset paths, all five audio resources, regenerated catalog atlas (must differ from QA1 baseline, with exact packed texture equality), and the exact retained full-detail My Melody GLB SHA-256 e10aedf575db12a1ff6b420532fd8ce97846dc2e524f9cd50cc40057983dbb0a. Then host Godot launches the exact extracted project from APK and executes the current world runtime/store, Phase1 integration, catalog/sandbox placement, room templates/styles, model fidelity, migrated legacy save, graphics, and HUD/menu checks in isolated user-data directories. The Phase0 singleton integration and runtime-save test files remain for historical QA only, superseded by Phase1 integration and world runtime tests due to the multi-world storage architecture. Other compatible Phase0 tests still run. This tests real packed resources, not physical phone rendering. Install on the Tecno Spark 10 Pro, test in airplane mode, camera/controls, character animation and foreground/background behavior. Create two named worlds, switch templates, place floor/table/wall-supported objects, adjust rotation and scale, favorite/search the catalog, save both layouts, force-close and reopen, and confirm each world restores separately. Compare plush and clay style (character geometry/appearance should stay intact); check 3D scale and haptics in Settings. Confirm no action requires an internet connection. Measure FPS/thermal/memory on the phone; headless host results cannot prove mobile performance. Do not uninstall an existing install casually if it contains saved data. The earlier public and personal QA APKs can coexist because the application IDs differ. The previous local signing key was lost when the environment reset, so QA11 deliberately uses a distinct app ID rather than attempting an incompatible update. Saves are separate.

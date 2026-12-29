@@ -15,7 +15,7 @@ for path in "$ANDROID_HOME/platforms/android-36/android.jar" "$ANDROID_HOME/buil
   [[ -f "$path" ]] || { echo "Missing prerequisite: $path" >&2; exit 1; }
 done
 case "$(realpath "$GODOT_ANDROID_KEYSTORE_DEBUG_PATH")" in "$project"/*) echo 'Keep signing keys outside the repository.' >&2; exit 1;; esac
-apk="$(realpath -m "${1:-$project/../mlw-phase1-delivery/Melodys-Little-World-Personal-QA1.apk}")"
+apk="$(realpath -m "${1:-$project/../mlw-qa11-delivery/Melodys-Little-World-Personal-QA11.apk}")"
 if (($#)); then shift; fi
 case "$apk" in "$project"/*) echo 'Write the APK outside the project.' >&2; exit 1;; esac
 mkdir -p "$(dirname "$apk")"
@@ -30,11 +30,41 @@ Path(out).write_text('[gd_resource type="EditorSettings" format=3]\n\n[resource]
     'export/android/java_sdk_path = '+json.dumps(str(Path(java).resolve()))+'\n' +
     'export/android/android_sdk_path = '+json.dumps(str(Path(sdk).resolve()))+'\n')
 PY
+# Check the same production inputs survive the whole source→APK run without
+# a concurrent edit. Generated editor cache/remap/UID metadata is excluded.
+snapshot_tree() {
+  python3 - "$project" <<'PYTREE'
+import hashlib, pathlib, sys
+root=pathlib.Path(sys.argv[1])
+roots=[root/name for name in ("project.godot","export_presets.cfg","main.tscn","icon.svg","assets","core","scene","ui","licenses")]
+files=[]
+for path in roots:
+    candidates=path.rglob('*') if path.is_dir() else [path]
+    for f in candidates:
+        rel=f.relative_to(root)
+        if not f.is_file() or any(part.startswith('.') or part=='tests' for part in rel.parts): continue
+        if f.name.startswith('qa_') or f.suffix in ('.import','.uid','.md5','.py','.sh','.md','.log'): continue
+        files.append(f)
+digest=hashlib.sha256()
+for f in sorted(files):
+    digest.update(str(f.relative_to(root)).encode()+b'\0')
+    digest.update(hashlib.sha256(f.read_bytes()).digest())
+print(digest.hexdigest())
+PYTREE
+}
+frozen_tree="$(snapshot_tree)"
+printf 'Frozen production input SHA256: %s\n' "$frozen_tree"
+verify_frozen() {
+  [[ "$(snapshot_tree)" == "$frozen_tree" ]] || { echo 'Production source changed during QA/export; re-freeze then rebuild.' >&2; exit 1; }
+}
 timeout 240 "$godot" --headless --path "$project" --import 2>&1 | tee "$config/import.log"
 if grep -Eq 'SCRIPT ERROR|^ERROR:' "$config/import.log"; then exit 1; fi
 "$(dirname "$0")/check-packed-game.sh" --source "$@"
-timeout 240 "$godot" --headless --path "$project" --export-debug 'Android Personal QA1' "$apk" 2>&1 | tee "$config/export.log"
+verify_frozen
+timeout 240 "$godot" --headless --path "$project" --export-debug 'Android Personal QA11' "$apk" 2>&1 | tee "$config/export.log"
 if grep -Eq 'SCRIPT ERROR|^ERROR:' "$config/export.log"; then exit 1; fi
 test -s "$apk"
 "$(dirname "$0")/verify-android.sh" "$apk"
 "$(dirname "$0")/check-packed-game.sh" "$apk" "$@"
+verify_frozen
+printf 'Production source unchanged across source test/export/packed QA: %s\n' "$frozen_tree"
