@@ -6,6 +6,7 @@ const Wardrobe = preload("res://scene/wardrobe.gd")
 const FabricPatterns = preload("res://core/fabric_patterns.gd")
 const SurfaceStickers = preload("res://scene/surface_stickers.gd")
 const CharacterCollection = preload("res://scene/character_collection.gd")
+const Atelier = preload("res://scene/atelier_actor.gd")
 const CharacterMotion = preload("res://scene/character_motion.gd")
 const VERSION := 5
 const DECOR_WORLD_VERSION := 4
@@ -102,7 +103,7 @@ func _validated(data: Variant) -> Dictionary:
 	# Sparse optional fields are the only expansion of the authored state; do
 	# not silently discard typos or future character preferences.
 	for key in data:
-		if key not in ["style","template","layout","favorites","settings","playing","wardrobe","character_design","idle","mood","locomotion","autonomy"]:return {}
+		if key not in ["style","template","layout","favorites","settings","playing","wardrobe","character_design","atelier_looks","idle","mood","locomotion","autonomy"]:return {}
 	var style: Variant = data.get("style")
 	var template: Variant = data.get("template","furnished")
 	if not template is String or template not in ["furnished","blank"]:
@@ -127,6 +128,11 @@ func _validated(data: Variant) -> Dictionary:
 	if not CharacterCollection.is_valid_state(design):return {}
 	var character:Dictionary=CharacterCollection.canonical_state(design)
 	if not character.is_empty():canonical["character_design"]=character
+	var looks:Variant=data.get("atelier_looks",{})
+	if not Atelier.is_valid_looks(looks):return {}
+	if not looks.is_empty():
+		canonical["atelier_looks"]={}
+		for id in looks:canonical.atelier_looks[id]=Atelier.canonical_state(looks[id])
 	var idle:Variant=data.get("idle",CharacterMotion.DEFAULT_IDLE)
 	if not CharacterMotion.is_valid_idle(idle):return {}
 	if idle!=CharacterMotion.DEFAULT_IDLE:canonical["idle"]=idle
@@ -320,7 +326,7 @@ func _inspect(path: String, id: String, pointer := false) -> Dictionary:
 	# Never silently relabel newer fields under a legacy envelope, even if empty.
 	if v < VERSION:
 		if not raw_state is Dictionary or not raw_state.get("layout") is Array:return {"status":"invalid"}
-		if raw_state.has("character_design") or raw_state.has("idle") or raw_state.has("mood") or raw_state.has("locomotion") or raw_state.has("autonomy"):return {"status":"invalid"}
+		if raw_state.has("character_design") or raw_state.has("atelier_looks") or raw_state.has("idle") or raw_state.has("mood") or raw_state.has("locomotion") or raw_state.has("autonomy"):return {"status":"invalid"}
 		if v < DECOR_WORLD_VERSION:
 			for item in raw_state.layout:
 				if item is Dictionary and (item.has("patterns") or item.has("stickers")):return {"status":"invalid"}

@@ -19,6 +19,8 @@ var _portrait_lights:Array[DirectionalLight3D]=[]
 var _studio_active:=false
 # Model being read on a worker thread; the current one stays live until then.
 var _pending_model:=""
+# Clothing and dye edits of every model in this room, by model id.
+var _atelier_looks:={}
 var room: Node3D
 var rig: Camera3D
 var hud: Control
@@ -241,6 +243,7 @@ func _capture_state()->Dictionary:
 		if not look.is_empty():state["wardrobe"]=look
 	var design:Dictionary=room.get_character_design()
 	if not design.is_empty():state["character_design"]=design
+	if not _atelier_looks.is_empty():state["atelier_looks"]=_atelier_looks.duplicate(true)
 	var performance:Dictionary=room.get_character_performance()
 	for key in ["idle","mood","locomotion"]:
 		var default_value:String={"idle":Motion.DEFAULT_IDLE,"mood":"neutral","locomotion":"walk"}[key]
@@ -254,9 +257,16 @@ func _refresh_character()->void:
 	var design:Dictionary=room.get_character_design()
 	hud.set_character_context(Collection.get_presets()+Atelier.get_presets(),Collection.get_shape_controls(design.get("model","original")),design,room.get_idle_options(),room.get_emote_options(),room.get_mood_options(),room.get_character_performance())
 
+func _remember_atelier_look()->void:
+	var look:Dictionary=room.get_character_design()
+	if not Atelier.owns(look):return
+	if look.size()>1:_atelier_looks[look.model]=look
+	else:_atelier_looks.erase(look.model)
+
 func _atelier_requested(design:Dictionary)->bool:
 	var ok:bool=room.set_character_design(design)
 	if ok:
+		_remember_atelier_look()
 		_mark_dirty()
 		sound.feedback("select")
 	_refresh_wardrobe()
@@ -271,7 +281,7 @@ func _finish_pending_model()->void:
 	_pending_model=""
 	# Held through the swap so the actor's own load() is served from cache.
 	var scene:Resource=ResourceLoader.load_threaded_get(path) if status==ResourceLoader.THREAD_LOAD_LOADED else null
-	if scene!=null and _atelier_requested({"model":id}):
+	if scene!=null and _atelier_requested(_atelier_looks.get(id,{"model":id})):
 		room.set_character_idle(Motion.DEFAULT_IDLE)
 		hud.notify_status("Now wearing: "+str(Atelier.find_entry(id).name))
 	else:hud.notify_status("That look could not be loaded; previous look kept")
@@ -620,6 +630,8 @@ func _apply_world_data(state:Dictionary)->bool:
 		editing=was_editing
 		_edit_status()
 		return false
+	_atelier_looks=state.get("atelier_looks",{}).duplicate(true)
+	_remember_atelier_look() # rooms saved before atelier_looks existed
 	favorites.assign(state.get("favorites",[]))
 	editing=false
 	pending_catalog=""

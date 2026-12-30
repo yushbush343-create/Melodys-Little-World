@@ -108,6 +108,13 @@ func run()->void:
 	# Durable save through the actual world store.
 	game._wardrobe_choice(room.get_atelier().entry.slots[1][0],"off")
 	var design:Dictionary=room.get_character_design()
+	# Each model keeps its own edits, in play and through a save.
+	await pick(game,"atelier_07")
+	ok(room.get_character_design()=={"model":"atelier_07"},"other model starts clean")
+	game._wardrobe_choice(room.get_atelier().entry.slots[0][0],"off")
+	var second:Dictionary=room.get_character_design()
+	await pick(game,"atelier_45")
+	ok(room.get_character_design()==design,"edits return with the model")
 	game._save_room()
 	game._character_model_requested("original")
 	ok(room.get_atelier()==null and room.get_character_model().visible and game.wardrobe.get_state()==wardrobe_before,"original hero returns")
@@ -115,5 +122,19 @@ func run()->void:
 	game._dirty=false
 	ok(game._load_room(),"load")
 	ok(room.get_character_design()==design,"world reopens the saved model and clothes")
+	await pick(game,"atelier_07")
+	ok(room.get_character_design()==second,"unworn model edits survive a save")
+	game._wardrobe_reset()
+	ok(not game._capture_state().atelier_looks.has("atelier_07"),"reset forgets edits")
+	var old:Dictionary=game._capture_state()
+	old.erase("atelier_looks")
+	old["character_design"]=design
+	ok(not game.world_save._validated(old).is_empty() and game._apply_world_data(old),"older save opens")
+	ok(game._atelier_looks=={"atelier_45":design},"older save seeds its one look")
+	for bad in [[],{"atelier_07":design},{"atelier_45":{"model":"atelier_45","dyes":{"nope":"#FFFFFF"}}},{"x":1}]:
+		old["atelier_looks"]=bad
+		ok(game.world_save._validated(old).is_empty(),"bad looks rejected")
+	game._world_requested("new_furnished","","Atelier second room")
+	ok(game._atelier_looks.is_empty(),"new room starts without edits")
 	print("ATELIER_RESULT checks=%d failed=%d"%[checks,failed])
 	quit(1 if failed else 0)

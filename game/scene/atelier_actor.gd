@@ -71,6 +71,13 @@ static func canonical_state(raw:Dictionary)->Dictionary:
 	if not dyes.is_empty():out["dyes"]=dyes
 	return out
 
+# Saved edits of every model, keyed by model id.
+static func is_valid_looks(raw:Variant)->bool:
+	if not raw is Dictionary:return false
+	for id in raw:
+		if not owns(raw[id]) or raw[id].model!=id or not is_valid_state(raw[id]):return false
+	return true
+
 func setup(id:String)->bool:
 	entry=find_entry(id)
 	var scene:=load(path_for(id)) as PackedScene

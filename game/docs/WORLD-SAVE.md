@@ -39,6 +39,7 @@ The current writer uses **v5** for new/explicitly edited world files and active 
 
 Each world independently owns these sparse optional fields, in addition to its existing authored decorations and wardrobe:
 
+- `atelier_looks`: optional; removed clothing and dyes of each edited standing model, keyed by model id. Builds before 0.3.5 refuse rooms that contain it.
 - `character_design`: one of ten original-character design presets plus concrete bounded custom shape adjustments, using the canonical CharacterCollection validator. These are controls applied to the original character asset, not imported model paths or independently supplied meshes. Identity/default selections and default values relative to a preset are omitted.
 - `idle`: one of the authored idle-animation IDs; omitted for `upright` (default standing); `seated` is now an explicit saved choice. Older worlds without an idle field open in the new standing default.
 - `mood`: one of nine authored expressions; omitted for `neutral`.
