@@ -1,0 +1,54 @@
+name: Import verified Melody archive
+on:
+  push:
+    branches: [branch1]
+    paths: [migration/transfer.json]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: melody-asset-migration-branch1
+  cancel-in-progress: false
+jobs:
+  import:
+    if: github.ref == 'refs/heads/branch1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: branch1
+      - name: Verify and reassemble uploaded archive
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os, json, hashlib, subprocess, pathlib, re
+          manifest=json.load(open('migration/transfer.json'))
+          repo=os.environ['GITHUB_REPOSITORY']
+          for item in manifest['files']:
+              path=pathlib.Path(item['path'])
+              if path.is_absolute() or '..' in path.parts or path.parts[0] not in ('assets','qa','source','references','builds','archives'):
+                  raise ValueError('Unexpected destination')
+              if path.exists():
+                  if hashlib.file_digest(path.open('rb'),'sha256').hexdigest()==item['sha256']: continue
+                  raise ValueError('Destination exists with different bytes')
+              path.parent.mkdir(parents=True,exist_ok=True)
+              tmp=path.with_name(path.name+'.partial')
+              with tmp.open('wb') as out:
+                  for part in item['parts']:
+                      sha=part['sha']
+                      if not re.fullmatch('[a-f0-9]{40}',sha): raise ValueError('Invalid blob SHA')
+                      data=subprocess.check_output(['gh','api','-H','Accept: application/vnd.github.raw+json',f'repos/{repo}/git/blobs/{sha}'])
+                      if len(data)!=part['bytes'] or hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest()!=sha: raise ValueError('Blob mismatch')
+                      out.write(data)
+              if tmp.stat().st_size!=item['bytes'] or hashlib.file_digest(tmp.open('rb'),'sha256').hexdigest()!=item['sha256']: raise ValueError('Archive checksum mismatch')
+              tmp.rename(path)
+              subprocess.run(['git','add','--',str(path)],check=True)
+          PY
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'chore: import verified original Melody archive'
+          git push origin HEAD:branch1
