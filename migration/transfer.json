@@ -1,0 +1,39 @@
+{
+  "files": [
+    {
+      "path": "assets/characters/Melody-Reference-Plush-61-65-animated.zip",
+      "bytes": 41273106,
+      "sha256": "14c4bb4fff4e0a24ebe5e1dcca67e1e4a7b8bd7ea2c47916f2f455ee1e174468",
+      "parts": [
+        {
+          "sha": "3eb6ac19f93775b46d6466e6fa8bf5a210d5bdb3",
+          "bytes": 6000000
+        },
+        {
+          "sha": "6f808ccec5a3fd81dd61cb24487fe7cd8d05b2b6",
+          "bytes": 6000000
+        },
+        {
+          "sha": "6b222047de7823a0e3aeac30e01cd25f3f046f57",
+          "bytes": 6000000
+        },
+        {
+          "sha": "5548de12942a645cada0c82ba0218ba8e0543aa5",
+          "bytes": 6000000
+        },
+        {
+          "sha": "d5f1b8db675d8a5189c76388242cd8b67332e6b1",
+          "bytes": 6000000
+        },
+        {
+          "sha": "b7fd87f99f5def2e83e7ecad769ff5bcf9977b03",
+          "bytes": 6000000
+        },
+        {
+          "sha": "ff339794703294484fcb33b9c34b964075731d8d",
+          "bytes": 5273106
+        }
+      ]
+    }
+  ]
+}
