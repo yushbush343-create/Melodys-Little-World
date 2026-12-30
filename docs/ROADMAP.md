@@ -101,3 +101,8 @@ The complete [approved research and development plan](CHARACTER-COLLECTION-PLAN.
 
 ## Work policy
 No live code, build or test claims without evidence. Keep plan, memo, design and test status synchronized. Before publishing substantial changes, report tests and review state. Progress labels must distinguish planned, implemented, verified and blocked.
+
+
+## Character collection refinement checkpoint (2026-12-30)
+- [x] Seven-wave art refinement of the owner's approved twenty shared-base designs, including geometry depth, expressive sewn facial details, thematic front/rear accessories and materials, independently removable assembly tags and exact geometry checks. Six plus one verified named clips per model; 73,060 native model/rig/playback checks. [Art refinement evidence](ATELIER-REFINEMENT-QA.md).
+- [ ] In-game integration and complete wardrobe/appearance/animation menu, local saved looks, gesture catalog, autonomous and all-camera behavior, full software and Android device acceptance remain open. No new APK in this art-only milestone.
