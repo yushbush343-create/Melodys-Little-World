@@ -71,7 +71,7 @@ static func is_valid(sku:String, raw:Variant) -> bool:
    if typeof(r[field])!=TYPE_STRING: return false
   if not _id_ok(r.id) or seen.has(r.id) or not r.kind in KINDS or not r.section in SECTIONS: return false
   seen[r.id] = true
-  if r.section=="Drawer" and def.interactive!="drawer": return false
+  if r.section=="Drawer" and def.interactive not in ["drawer","fold","blind","curtain","window"]: return false
   if r.section=="Bulb" and def.interactive!="lamp": return false
   if not _vec_ok(r.p) or not _vec_ok(r.n) or not _number(r.angle) or not _number(r.size): return false
   var p := _vec(r.p)

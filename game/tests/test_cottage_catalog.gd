@@ -2,7 +2,7 @@ extends SceneTree
 const Catalog=preload("res://scene/catalog.gd")
 func _initialize():
 	var defs=Catalog.get_defs()
-	assert(defs.size()==420)
+	assert(defs.size()==460)
 	var ids={}
 	var themes={}
 	var geometry={}

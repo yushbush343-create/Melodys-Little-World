@@ -1969,6 +1969,23 @@ static func apply_state(node:Node3D,id:String,state:bool)->bool:
 		var drawer:=node.get_node_or_null("Drawer") as Node3D
 		if drawer==null:return false
 		drawer.position.z=.19 if state else 0.0
+	elif def.interactive in ["window","fold","curtain","blind"]:
+		var moving:=node.get_node_or_null("Drawer") as Node3D
+		if not moving:return false
+		moving.transform=Transform3D.IDENTITY
+		if state:
+			match def.interactive:
+				"window":moving.position.x=def.size.x*.45
+				"curtain":
+					moving.scale.x=.2
+					moving.position.x=-def.size.x*.39
+				"blind":
+					moving.scale.y=.16
+					moving.position.y=def.height*.74
+				"fold":
+					var pivot=Vector3(0,def.height*.67,def.size.y*.005)
+					moving.rotation.x=PI*.5
+					moving.position=pivot-moving.basis*pivot
 	elif def.interactive=="lamp":
 		var bulb:=node.get_node_or_null("Bulb") as MeshInstance3D
 		var light:=node.get_node_or_null("LampLight") as OmniLight3D

@@ -50,10 +50,21 @@ const FAMILIES={
 		["Jam preserve","jar",12,12,14],["Ring tray","plate",14,12,3],["Cotton basket","basket",22,18,14],["Plush cub","bear",23,20,28]]
 }
 
+const ADDITIONS={
+	"Kitchen":[["Drop leaf counter","fold",122,82,112]],
+	"Nursery":[["Dollhouse","dollhouse",84,36,78],["Pram","pram",66,93,99]],
+	"Garden":[["Mailbox","mail",57,49,116],["Flower hedge","hedge",132,54,81]],
+	"Porch":[["Welcome sign","sign",78,39,118]],
+	"Wall decorations":[["Roman blind","blind",111,14,123],["Sliding sash","window",125,18,114]],
+	"Textiles":[["Pleated curtain","curtain",140,22,135],["Privacy screen","partition",136,32,161]]
+}
+
 static func entries()->Dictionary:
 	var result={}
-	for category in FAMILIES:
-		for row in FAMILIES[category]:
+	var groups=FAMILIES.duplicate(true)
+	for category in ADDITIONS:groups[category].append_array(ADDITIONS[category])
+	for category in groups:
+		for row in groups[category]:
 			for shape in 4:
 				var id:String="home_"+row[0].to_snake_case()+"_"+str(shape)
 				var theme:int=(result.size()*7)%THEMES.size()
@@ -61,9 +72,10 @@ static func entries()->Dictionary:
 				var w:float=row[2]*.01
 				var d:float=row[3]*.01
 				var h:float=row[4]*.01
-				var mount="wall" if category=="Wall decorations" else ("table" if h<.5 and w<.5 else "floor")
+				var mount="wall" if category=="Wall decorations" or kind=="curtain" else ("table" if h<.5 and w<.5 else "floor")
 				var flat=kind in ["round","table","chest","book","shelf","cart","seat","plate","path","rug","circle","fridge","cabinet"]
 				var action="drawer" if kind in ["fridge","cabinet","oven","chest","basket"] else ("lamp" if category=="Lighting" else "none")
+				if kind in ["blind","curtain","window","fold"]:action=kind
 				var travel=.19 if action=="drawer" else 0.0
 				var label:String=["Classic","Fluted","Petal","Lattice"][shape]+" "+row[0]
 				var tint=Color(TINTS[theme])
@@ -116,6 +128,62 @@ func bake(def:Dictionary,b,m,l,source:Callable,palette:Array):
 	var n=shape+2
 	var rim="disk" if shape in [1,2] else "box"
 	match k:
+		"blind","curtain","window":
+			part(0,.50,-.38,1,1,.21,2)
+			part(0,.5,-.26,.88,.88,.1,1)
+			for i in n:
+				part((i+.5)/n-.5,.5,-.17,.033,.88,.08,3)
+			part(0,.53,-.16,.91,.04,.09,2)
+			part(0,.95,.11,.99,.09,.36,3)
+			if k=="window":
+				part(-.22,.48,.04,.43,.86,.19,0,"box",moving)
+				part(-.06,.48,.21,.05,.17,.25,3,"box",moving)
+			elif k=="curtain":
+				for i in n+4:part((i+.5)/(n+4)-.5,.46,.23,.99/(n+4),.91,.38,i%2,"box",moving)
+			else:
+				for i in n+4:part(0,(i+.5)*.9/(n+4),.2,.94,.81/(n+4),.36,i%2,"box",moving)
+		"partition":
+			for i in n:
+				var x=(i+.5)/n-.5
+				part(x,.50,0,.98/n,1,.34,2)
+				part(x,.52,0,.82/n,.88,.4,0)
+				part(x,.74,.27,.54/n,.16,.14,1,"ball")
+				part(x,.04,0,.76/n,.08,1,3)
+		"fold":
+			for x in [-.39,.39]:part(x,.34,-.22,.09,.68,.11,2)
+			part(0,.67,-.22,1,.07,.55,1)
+			part(0,.67,.22,1,.07,.43,0,"box",moving)
+			for i in n:part((i+.5)/n-.5,.62,-.21,.7/n,.08,.46,3)
+		"dollhouse":
+			part(0,.43,-.4,.94,.84,.14,0)
+			for x in [-.44,0,.44]:part(x,.41,0,.06,.82,.84,2)
+			for i in n:part(0,.8*i/n+.04,0,1,.08,.9,1)
+			part(0,.89,0,1,.22,1,0,"wedge")
+			part(.31,.9,0,.11,.2,.16,3)
+		"mail":
+			part(0,.33,0,.13,.66,.17,2)
+			part(0,.06,0,.54,.12,.6,1)
+			part(0,.78,0,.75,.38,.92,0)
+			part(0,.93,0,.81,.14,.99,1,"ball")
+			part(0,.82,.46,.55,.048,.08,2)
+			for i in n:part((i+.5)*.6/n-.3,.71,.46,.47/n,.05,.08,3)
+		"hedge":
+			part(0,.18,0,1,.36,1,2)
+			for i in n+2:
+				var x=(i+.5)/(n+2)-.5
+				part(x,.64,0,.98/(n+2),.72,.96,0,"ball")
+				part(x,.69,.44,.4/(n+2),.15,.11,1,"ball")
+		"sign":
+			part(0,.48,0,.11,.95,.29,2)
+			part(0,.07,0,.57,.14,.98,1)
+			part(0,.78,0,1,.36,.42,0)
+			for i in n:part((i+.5)*.72/n-.36,.78,.24,.42/n,.1,.19,3,"ball")
+		"pram":
+			for x in [-.33,.33]:
+				for z in [-.28,.28]:part(x,.15,z,.16,.3,.29,2,"ball")
+			part(0,.46,0,.87,.49,.91,0,"ball")
+			part(0,.68,-.21,.94,.64,.55,1,"ball")
+			for i in n:part((i+.5)*.62/n-.31,.58,.31,.51/n,.11,.1,3,"ball")
 		"bed","canopy","crib":
 			var level=.23 if k=="canopy" else .46
 			legs(level)
