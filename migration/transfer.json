@@ -1,145 +1,454 @@
 {
   "files": [
     {
-      "path": "source/Melodys-Little-World-Bakery-and-Ballet-Private-Prototype-Source.zip",
-      "bytes": 19321740,
-      "sha256": "04f937b35a07bdc80da768623dba9c9d14185e869ffd6ad32e9384d1b1b457e0",
+      "path": "qa/Melody-Reference-Plush-61-80-private-workshop-QA.zip",
+      "bytes": 53080970,
+      "sha256": "330ba719d8b40e0aaa6e4ec3f3d07b8b24cd5727f68da659fe5eb5b87cbd759c",
       "parts": [
         {
           "bytes": 8000000,
-          "sha": "8bd84e32733f3df65cd8e394d250c62ea640f9da"
+          "sha": "3b06986e85110df83263c72a9894588e26ed4c8a"
         },
         {
           "bytes": 8000000,
-          "sha": "841e83c02346a9f8811e2f328b1b2a57d0eabd6c"
+          "sha": "557baf32ca8b3d7045d617fe925266660f3f2b6f"
         },
         {
-          "bytes": 3321740,
-          "sha": "6e03c6931cba1d95e50c33c7effb544a229c4265"
+          "bytes": 8000000,
+          "sha": "42e698c87d4d3af28643b5be2b9ec0e4acf43ad9"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "7afaab836791738ad44fa52ad5b048e40c4f107b"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "ba0e80ac4480828886b1f7ffb92942d244dbb5cc"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "41fb40a43ca042d9b0cc7c84b074e09c709e04d5"
+        },
+        {
+          "bytes": 5080970,
+          "sha": "b0167cd1f269a7169d8e2966c842751a4fcc22bd"
         }
       ]
     },
     {
-      "path": "assets/characters/Melodys-Little-World-QA22B-Unreleased-Private-Checkpoint.zip",
-      "bytes": 8699360,
-      "sha256": "fe4b716c511c4e35200faf07d6c8ae87e47d5176cb09f248047ff780316c7e15",
+      "path": "qa/Melody-21-60-private-workshop-and-QA-creative-revision.zip",
+      "bytes": 21083048,
+      "sha256": "3d99178a8b6dd89aa366b37c848e08f8e8dfb7d1ca2c76dbdbeb5c86b8f2fbf2",
       "parts": [
         {
           "bytes": 8000000,
-          "sha": "caa4e9b553db77f6a6a25f1ca9b07839c85c90a0"
+          "sha": "d347543e8e3a6c51b4cc1f1b1fdbeca58cef813a"
         },
         {
-          "bytes": 699360,
-          "sha": "3ea06ffa16ff808b299e63650ad321f384e45360"
+          "bytes": 8000000,
+          "sha": "8a49f3af60ce299e710f37c023a675424fd62870"
+        },
+        {
+          "bytes": 5083048,
+          "sha": "d9b7226880161bcac904fe65fd41080c158a9752"
         }
       ]
     },
     {
-      "path": "source/Melodys-Little-World-Personal-QA21-Private-Source.zip",
-      "bytes": 8608196,
-      "sha256": "40fc357fb61e9f7b71a768539e1e153e2a0b58d2abc9941b5152a518ff66c286",
+      "path": "assets/characters/Melody-31-40-editable-Blender-creative-revision.zip",
+      "bytes": 57902203,
+      "sha256": "3a427529e993e5bd5afcb0bad724bd421ec6145c0ec7f07a997c2be4fcbc91aa",
       "parts": [
         {
           "bytes": 8000000,
-          "sha": "e5787521eda144b0087e3373b4f3b8f168b7a4da"
+          "sha": "0cfa27ed643db77787c96e0f502d334339e80d2d"
         },
         {
-          "bytes": 608196,
-          "sha": "7401ccadba66063ea04c8f22a30d7974e91c03c5"
+          "bytes": 8000000,
+          "sha": "0efadb0817879ffb898ff8e1f783c7824e9214ea"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "c2fab0233362568aecc81bcfbdd3fd509a8bc8f4"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "1015c9c4297c806c003ae5e77fef724e4d74bffe"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "62efe14bcd9b5f8ee7ac73d28fbf63fc2c6a3d2f"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "da4a1f358c2f88e12ec78a8b69aeff0bef4717f5"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "eed31df8fd289f50aee4229c18611f601d8b6c39"
+        },
+        {
+          "bytes": 1902203,
+          "sha": "c326544e461c41aee66dfc4812c88e12fedefed4"
         }
       ]
     },
     {
-      "path": "source/Melodys-Little-World-Personal-QA2-Private-Source.zip",
-      "bytes": 8536532,
-      "sha256": "c27d95729b44a06dd08271241bdfa1e07cb27a057460f68f43baba832553dfd8",
+      "path": "assets/characters/Melody-Couture-31-40-animated-creative-revision.zip",
+      "bytes": 60370083,
+      "sha256": "c8b989a5af4ecec8e58a7682b96c1fa4845e326e3df1c9ca3f6f811ffd2f5bbf",
       "parts": [
         {
           "bytes": 8000000,
-          "sha": "921b749194c4b777939153da5725adc6487d2039"
+          "sha": "89c1844c91b86374ee484f4bbe6e9700b376e581"
         },
         {
-          "bytes": 536532,
-          "sha": "0009742fe4bc8bbc196e76e3145d6277807c74fb"
+          "bytes": 8000000,
+          "sha": "ff670ec4248c8829a4912a852dea2a63a25f3945"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "105ad3c73594096b0026b3773fcdb84fa851005a"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "ac32be3e8b3f8d7a6c66ef04ef16be914979c17d"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "4db10e370d44d7245aa946f198361baa001f1375"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "3f3f2f028bb408461673c3ecb0f61623116de349"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "f85ab5456d444b234f7caaa77352d8532abbf9bc"
+        },
+        {
+          "bytes": 4370083,
+          "sha": "d9188159396fe9144aba5d86ad7dc5bec833789e"
         }
       ]
     },
     {
-      "path": "source/Melodys-Little-World-Personal-QA11-Private-Source.zip",
-      "bytes": 8092237,
-      "sha256": "58c61253c8f1b3e57098c317552ed8b2de434b61d702f3ec56f4626ebbf9ccc9",
+      "path": "assets/characters/Melody-Couture-21-30-animated-creative-revision.zip",
+      "bytes": 52975579,
+      "sha256": "8099ff17d24b89ce0c45ffb2a7f657084033d714fdce038480e32746d11cd66c",
       "parts": [
         {
           "bytes": 8000000,
-          "sha": "65d05af1964142fd2db51b561b2b84a8e31be13b"
+          "sha": "96150c97b3752d5e0bb4f0047d42ae278ba630be"
         },
         {
-          "bytes": 92237,
-          "sha": "f58823f681c759f7640a083d56250e37115be690"
+          "bytes": 8000000,
+          "sha": "b3cec3d9123ba56ec78fd965f782f18f2eb0f936"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "638205f71740931bc614a4956893a4259dd0f293"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "49acb6ed5320b0d1a222aa7616b47e183e6757d5"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "0ce37355e94ca622981a9e6a72fdf4c3b381e0d2"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "f6ce014a7c8a0ad78ba8af39575dabdace5bb725"
+        },
+        {
+          "bytes": 4975579,
+          "sha": "551575fb85cce3dddf24d5fe35e4bc2258ea6205"
         }
       ]
     },
     {
-      "path": "source/Melodys-Little-World-Personal-QA1-Private-Source.zip",
-      "bytes": 8038012,
-      "sha256": "7150f177b820f41e5476168a694308508fa15a6fb28dbde317daf95980c64275",
+      "path": "qa/Melody-21-60-private-workshop-and-QA.zip",
+      "bytes": 11484368,
+      "sha256": "d40059fdf3ac8efc145481b988547efb08bcd20a461fb06f1b88878067c4fa1d",
       "parts": [
         {
           "bytes": 8000000,
-          "sha": "588cb2ec5e34f9f5fc64b419ac15bc699601851f"
+          "sha": "e62f5fba8cf252a02aaabad37a5b38495c585ebe"
         },
         {
-          "bytes": 38012,
-          "sha": "0893141580fb1801153f37404c697bff78d85e1e"
+          "bytes": 3484368,
+          "sha": "be29f703d005341c7e1679e41c88599395abecf6"
         }
       ]
     },
     {
-      "path": "assets/characters/My-Melody-V4.glb",
-      "bytes": 16167920,
-      "sha256": "da5ea0d42b23b13b4d02260bd9d6094d997fcce0e1ad93a2ecb059060659994a",
+      "path": "assets/characters/Melody-51-60-editable-Blender.zip",
+      "bytes": 36598101,
+      "sha256": "f794fd4cf9edbc8f324c6ac031adeb5d339a831a18c76d31344941a0fd8f0295",
       "parts": [
         {
           "bytes": 8000000,
-          "sha": "98f05529653031d92b43e5378c12f8f57c3226c0"
+          "sha": "407b56f324607cffe6a234b78b55f6814aace509"
         },
         {
           "bytes": 8000000,
-          "sha": "97976e6f4b4ce1af2c27b839ad356749008b7cbb"
+          "sha": "d3ffec15519c8af5c4a061b8033e4818f3052887"
         },
         {
-          "bytes": 167920,
-          "sha": "6ceb0a315bebd8135ac723be882a52a260548a3a"
+          "bytes": 8000000,
+          "sha": "b9c4ccdaaca0ed699b289cb667c15524b2e5f966"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "5a884782dcb01388732c4c6e680343ae1da1a8b7"
+        },
+        {
+          "bytes": 4598101,
+          "sha": "0eac9afc9e29004c326e9e24167c3af2ba515cd8"
         }
       ]
     },
     {
-      "path": "assets/sculta/My-Melody-V4.scultaproject",
-      "bytes": 14927005,
-      "sha256": "ead7b64a1a0cb1f42925a629cd18d61cd1632a89c7fe6ab527dd2b78e3d2a124",
+      "path": "assets/characters/Melody-21-30-editable-Blender.zip",
+      "bytes": 43119120,
+      "sha256": "e256c79f9d4acfd20d8c8c298ba32baa3eb03237610e6ca6ffea5a0bbc3df4eb",
       "parts": [
         {
           "bytes": 8000000,
-          "sha": "0af6ff0f9f9377480f7b59d4e1ed54124867d12c"
+          "sha": "c7b9f104574d487874eeb1901000d29acafa7edc"
         },
         {
-          "bytes": 6927005,
-          "sha": "bf9e4f5e88d434a560016c82368a84f477ad6246"
+          "bytes": 8000000,
+          "sha": "b4e7896a5d6104e9f1c1abeb6a92c9bb2a5096d5"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "fe37a427b2a3e2c9a696876fcfe4c9b812969dec"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "20af5def3bce04ef38495e8ca8e0ab0d177291b7"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "e9c61f800f6c59144f090667d9c3eae62c7cf55a"
+        },
+        {
+          "bytes": 3119120,
+          "sha": "257cfef3a2851b0798848b36b8481cacb96edb94"
         }
       ]
     },
     {
-      "path": "assets/sculta/My-Melody-V3.scultaproject",
-      "bytes": 9276247,
-      "sha256": "3c985b68e709b51407fcc9e18a74fdf8415a87207a4cec61c83b1322fe02489a",
+      "path": "assets/characters/Melody-Couture-31-40-animated.zip",
+      "bytes": 51788208,
+      "sha256": "cc6d8a73c68d99d5082b7eec79ae62e4ad354e6b10569c79c80ca69fa9312b24",
       "parts": [
         {
           "bytes": 8000000,
-          "sha": "58bb687e493aca6c677c153a07f4c5501c6f06ce"
+          "sha": "37532d0381a19d6e83316fc29c9bf08524d937a5"
         },
         {
-          "bytes": 1276247,
-          "sha": "f59ef824181ba64e91ef73a91eec659d987f3a3f"
+          "bytes": 8000000,
+          "sha": "02bef21369eedcf370da3fc1c4dd45bb3d8a51ec"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "90545eaa44f43e47956dad9ad5c980c350e4e51c"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "7ca73bc6184424c737245a7af815c8b75905fd7a"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "6565c811f28b1124f68390360730661dec99845d"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "a9e962d495f7f494e973bac4c6a4e2ab1718a9e3"
+        },
+        {
+          "bytes": 3788208,
+          "sha": "197049de86a321ba56a8ab0acc5456408dbf6fce"
+        }
+      ]
+    },
+    {
+      "path": "assets/characters/Refined-20-Animated-My-Melody-Models.zip",
+      "bytes": 104563907,
+      "sha256": "8dc9b843eca0280488041b38286a7dd55f8d80c7d39e75b84b24e1436cac757b",
+      "parts": [
+        {
+          "bytes": 8000000,
+          "sha": "8340ca1bfbb6d797e2a2fdf984f00cae22d38fcf"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "60fba9fbbf5adf4dc72b6651e6f5316b8235f89a"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "192636f28c3478eb0ee5747a4d68235676b54e39"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "647f9c9b402604c8870795c60f7103605008f2aa"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "f3ac738d095faaf34306743edfbab72f05576c54"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "364323715c9ade71526a1ada2c394c0d7bcddee2"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "298d15e2420e6330608e776a62aa9eacb6cd2641"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "3bd34161ff04e694fde34118529f59951bf58204"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "77061e75ff8f8cb28f1591e3f26bf0eaebc9601c"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "f866178cb3c2cc983f85d8d5a9cecb39d59c65f3"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "84438c77cd0cb04a974d011e86c7e1b9c8042011"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "bc0271df18132c7be0be33f9ac89b378b2984934"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "cca75e984d398f69df0e7d2006c9adeee0e192e6"
+        },
+        {
+          "bytes": 563907,
+          "sha": "57fe6ee38f3701aedede1e83eebde5ce1bb1cd8c"
+        }
+      ]
+    },
+    {
+      "path": "assets/characters/Melodys-Little-World-Editable-Models-11-20.zip",
+      "bytes": 96504313,
+      "sha256": "0fb57460a1407195110bd9774933593bffd9ed8caa81f8c904d20a596bd30688",
+      "parts": [
+        {
+          "bytes": 8000000,
+          "sha": "ce9459d97f04cd8ac30dff8d5258b43d21289683"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "5b9b7479bacc1fb9db530ff2e82bd886cefba575"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "b02d4f5ccbec8f862a2b2489199dbf852701faff"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "cd0092c6f92bc1c50caddd2bcad2f2f36ddbc8df"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "53f808fb79f2843ee218be664cf4686ca3acf144"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "997185f067478a8afde3068efc483e1198405606"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "f8cac78dd1477a1d791f93109f981196ee0228f7"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "3a1405e6917648a05dd60958b6ef8aa293b9a3a0"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "c9d276b1138712c07356e42fe06a1dcc978849da"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "17042eaea2dd2eb6d06e04b5683c916f7f561746"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "9c7e4dfea7e8bd4e6e21348f0511a7df314b2308"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "ec93a7b7c542f4e9dce537892bd47b4bdde2aabd"
+        },
+        {
+          "bytes": 504313,
+          "sha": "42efaaf1b70a68a8a2712c3b2814421b870c8635"
+        }
+      ]
+    },
+    {
+      "path": "assets/characters/Twenty-Animated-My-Melody-Models.zip",
+      "bytes": 90475395,
+      "sha256": "330c81067f5d8c64b2ad606085f41cb5914d4e52a432c0acf9340b82cbafe34f",
+      "parts": [
+        {
+          "bytes": 8000000,
+          "sha": "bf3023474c89589210a311a9e4a8771295a33422"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "5364f5696958cbeb0ad3a79fd456137e6638740b"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "d9ad070b8b4b004289ae645ba6dbc972ccfe533f"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "8edc8ae52bb883143e6fc58d9e739b0ea130c247"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "d1bfd651ba7ccacda2a6d707ef9c350a74955fbe"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "0807be5f0cf33235b70fd64cce8acc9d5434689d"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "16df7ac2c9b2b1862b1b169b467c5d0a94f97b2a"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "316b0a2293f390f45dcb2114fea16f0d3e82fa3f"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "8070e7feb89788ead0bc8173dfb4fbeafea0f856"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "6ec049bcacacaa768c182e873dd444bbdbbbf4cc"
+        },
+        {
+          "bytes": 8000000,
+          "sha": "c7298f83102616250879f71f8a54a3e98f761d6d"
+        },
+        {
+          "bytes": 2475395,
+          "sha": "ded2908998d8bd9aff699c023414a659f716ab27"
         }
       ]
     }
