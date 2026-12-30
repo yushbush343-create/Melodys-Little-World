@@ -4,6 +4,9 @@ extends Node3D
 
 const BEDROOM := preload("res://assets/room/strawberry_notions.scn")
 const MELODY := preload("res://assets/local/my_melody.glb")
+const Collection = preload("res://scene/character_collection.gd")
+const Motion = preload("res://scene/character_motion.gd")
+const Atelier = preload("res://scene/atelier_actor.gd")
 const PICNIC := preload("res://assets/room/picnic_plate.scn")
 const FLOOR_Y := 0.045
 const STEP := 0.20
@@ -61,16 +64,43 @@ var _pet_time := 0.0
 var _stride_phase := 0.0
 var _settle := 0.0
 var _speed := 0.0
-var _pose_state := "seated"
+var _pose_state := Motion.DEFAULT_IDLE
 var _cozy_action := ""
 var _cozy_remaining := 0.0
 var _cozy_total := 0.0
 var _pending_cozy := ""
+var _collection = Collection.new()
+var _motion = Motion.new()
+var _atelier: Atelier
+var _character_idle := Motion.DEFAULT_IDLE
+var _character_mood := "neutral"
+var _locomotion := "walk"
+var _character_emote := ""
+var _emote_elapsed := 0.0
+var _emote_release := -1.0
+var _idle_motion_time := 0.0
+var _motion_delta:=0.0
+var _idle_weight := 1.0
+var _jump_elapsed := -1.0
+var _studio := false
+var _pace_preview_time:=0.0
+# Saved shuffle switches are distinct from transient selections. Random
+# performances never overwrite a player's manually selected pose or pace.
+var _autonomy:Dictionary={}
+var _auto_idle:=""
+var _auto_locomotion:=""
+var _auto_emote:=false
+var _auto_idle_timer:=5.0
+var _auto_emote_timer:=14.0
+var _auto_rng:=RandomNumberGenerator.new()
+const JUMP_TIME := .72
 signal petted
+signal character_performance_changed
 
 
 func _ready() -> void:
 	name = "StrawberryNotions"
+	_auto_rng.randomize()
 	var environment_node := WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
@@ -131,6 +161,8 @@ func _ready() -> void:
 		var part := _pivot(label)
 		if part:
 			_arms.append(part)
+	_collection.setup(_model)
+	_motion.initialize(_model,_visual)
 	# The source's animation player is retained for editor/reference use only.
 	# The live character controller is the sole owner of these pivot transforms.
 	for player in _model.find_children("*","AnimationPlayer",true,false):
@@ -145,6 +177,7 @@ func _ready() -> void:
 	_add_anchor("wrist_left", "CH_Cuff_Left", Vector3.ZERO)
 	_add_anchor("wrist_right", "CH_Cuff_Right", Vector3.ZERO)
 	_build_walk_grid()
+	_animate_plush()
 
 func _add_anchor(slot: String, pivot_name: String, offset: Vector3) -> void:
 	var pivot := _model.find_child(pivot_name,true,false) as Node3D
@@ -169,12 +202,211 @@ func refresh_character_render_layer() -> void:
 	for mesh in _model.find_children("*","MeshInstance3D",true,false):
 		mesh.layers=2
 
+func get_character_design()->Dictionary:
+	return _atelier.get_state() if _atelier else _collection.get_state()
+
+func get_atelier() -> Atelier:
+	return _atelier
+
+func set_character_design(raw:Dictionary)->bool:
+	if Atelier.owns(raw):return _set_atelier(raw)
+	if not _collection.apply(raw):return false
+	if _atelier:
+		_cancel_performance()
+		_atelier.queue_free()
+		_atelier=null
+		_model.show()
+	for part in _rest:
+		_rest[part]=_collection.get_rest(part)
+	_animate_plush()
+	refresh_character_render_layer()
+	return true
+
+func _set_atelier(raw:Dictionary)->bool:
+	if not Collection.is_valid_state(raw):return false
+	if _atelier==null or _atelier.entry.id!=raw.model:
+		var next:=Atelier.new()
+		if not next.setup(raw.model):
+			next.free()
+			return false
+		_cancel_performance()
+		_motion.clear()
+		if _atelier:_atelier.queue_free()
+		_atelier=next
+		_visual.add_child(next)
+		# The seated hero stays loaded: its wardrobe and shape state live on it.
+		_model.hide()
+	_atelier.apply(raw)
+	_animate_plush()
+	return true
+
+func get_idle_options()->Array[Dictionary]:
+	return Motion.get_idle_options().filter(func(row):return _atelier==null or row.id==Motion.DEFAULT_IDLE)
+
+func get_emote_options()->Array[Dictionary]:
+	return _atelier.get_emotes() if _atelier else Motion.get_emote_options()
+
+func get_mood_options()->Array[Dictionary]:
+	return Motion.get_mood_options().filter(func(row):return _atelier==null or row.id==Motion.DEFAULT_MOOD)
+
+func _emote_duration(id:String)->float:
+	return _atelier.duration(id) if _atelier else Motion.duration(id)
+
+func get_character_performance()->Dictionary:
+	return {"idle":_character_idle,"mood":_character_mood,"locomotion":_locomotion,"emote":_character_emote,"jumping":_jump_elapsed>=0.0,
+		"active_idle":_effective_idle(),"active_locomotion":_effective_gait(),"autonomy":get_autonomy_options(),"autonomous":not _playing}
+
+func get_autonomy_options()->Dictionary:
+	return _autonomy.duplicate()
+
+func set_autonomy_options(raw:Variant)->bool:
+	if not raw is Dictionary or raw.size()>3:return false
+	var clean:Dictionary={}
+	for key in raw:
+		if not key is String or key not in ["idle","emotes","movement"] or not raw[key] is bool:return false
+		if raw[key]:clean[key]=true
+	if clean==_autonomy:return true
+	_autonomy=clean
+	if not _autonomy.get("idle",false):_auto_idle=""
+	if not _autonomy.get("movement",false):_auto_locomotion=""
+	if not _autonomy.get("emotes",false) and _auto_emote:
+		_cancel_performance()
+	_auto_idle_timer=4.0
+	_auto_emote_timer=13.0
+	character_performance_changed.emit()
+	return true
+
+func _effective_idle()->String:
+	if _cozy_action=="nap":return "seated"
+	return _auto_idle if not _playing and not _studio and not _auto_idle.is_empty() else _character_idle
+
+func _effective_gait()->String:
+	return _auto_locomotion if not _playing and not _studio and not _auto_locomotion.is_empty() else _locomotion
+
+func _reset_auto_runtime()->void:
+	var changed:=not _auto_idle.is_empty() or not _auto_locomotion.is_empty() or _auto_emote
+	_auto_idle=""
+	_auto_locomotion=""
+	if _auto_emote:_cancel_performance()
+	_auto_idle_timer=5.0
+	_auto_emote_timer=14.0
+	if changed:character_performance_changed.emit()
+
+func _choose_auto(rows:Array,current:String)->String:
+	var choices:Array[String]=[]
+	for row:Dictionary in rows:
+		if row.id!=current:choices.append(row.id)
+	return choices[_auto_rng.randi_range(0,choices.size()-1)] if not choices.is_empty() else current
+
+func _tick_autonomy(dt:float,moving:bool)->void:
+	if _playing or _studio or not _cozy_action.is_empty() or _pet_time>0. or _jump_elapsed>=0. or moving or not _character_emote.is_empty():return
+	if _autonomy.get("idle",false):
+		_auto_idle_timer-=dt
+		if _auto_idle_timer<=0.:
+			_auto_idle=_choose_auto(get_idle_options(),_effective_idle())
+			_idle_motion_time=0.
+			_auto_idle_timer=_auto_rng.randf_range(5.,9.)
+			character_performance_changed.emit()
+	if _autonomy.get("emotes",false):
+		_auto_emote_timer-=dt
+		if _auto_emote_timer<=0.:
+			var chosen:=_choose_auto(get_emote_options(),"")
+			# Direct emote and autonomous action share the same actual rig path.
+			if play_emote(chosen):_auto_emote=true
+			_auto_emote_timer=_auto_rng.randf_range(13.,22.)
+
+
+func set_character_idle(id:String)->bool:
+	if not Motion.is_valid_idle(id):return false
+	if _character_idle!=id or not _auto_idle.is_empty():
+		_auto_idle=""
+		_auto_idle_timer=5.
+		_character_idle=id
+		_idle_motion_time=0.
+		_idle_weight=0.
+		character_performance_changed.emit()
+	return true
+
+func set_character_mood(id:String)->bool:
+	if not Motion.is_valid_mood(id):return false
+	if _character_mood!=id:
+		_character_mood=id
+		character_performance_changed.emit()
+	return true
+
+func set_locomotion(id:String)->bool:
+	if not Motion.is_valid_locomotion(id):return false
+	if _locomotion!=id or not _auto_locomotion.is_empty():
+		_auto_locomotion=""
+		_locomotion=id
+		character_performance_changed.emit()
+	if _studio:
+		_cancel_performance()
+		_pace_preview_time=2.4
+	return true
+
+func play_emote(id:String)->bool:
+	if not get_emote_options().any(func(row):return row.id==id):return false
+	cancel_cozy_action()
+	_clear_route()
+	_pet_time=0.
+	_idle_clock=0.
+	_jump_elapsed=-1.
+	_pace_preview_time=0.
+	_auto_emote=false
+	_character_emote=id
+	_emote_elapsed=0.
+	_emote_release=-1.
+	character_performance_changed.emit()
+	return true
+
+func stop_emote()->void:
+	if _character_emote.is_empty():return
+	# Hold current pose phase and smoothly release its layer; never jump to
+	# another keyframe or leave an object permanently in the paw.
+	if _emote_release<0.:_emote_release=.18
+
+func _cancel_performance()->void:
+	var changed:=not _character_emote.is_empty() or _jump_elapsed>=0.
+	_character_emote=""
+	_auto_emote=false
+	_emote_elapsed=0.
+	_emote_release=-1.
+	_jump_elapsed=-1.
+	if changed:character_performance_changed.emit()
+
+func request_jump()->bool:
+	if _jump_elapsed>=0. or _reduced_motion:
+		return false
+	_cancel_performance()
+	cancel_cozy_action()
+	_pet_time=0.
+	_pace_preview_time=0.
+	_jump_elapsed=0.
+	_idle_clock=0.
+	character_performance_changed.emit()
+	return true
+
+func set_character_studio(active:bool)->void:
+	if _studio==active:return
+	_studio=active
+	_reset_auto_runtime()
+	_pace_preview_time=0.
+	if not active:_lean=0.
+	if active:
+		_clear_route()
+		cancel_cozy_action()
+		_cancel_performance()
+		_pet_time=0.
+	_idle_clock=0.
+
 func get_cozy_action() -> String:
 	return _cozy_action
 
 func request_cozy_action(action: String) -> bool:
 	if not action in ["greet","nap","wander","tea"] or not is_instance_valid(_visual):
 		return false
+	_cancel_performance()
 	if action=="wander":
 		cancel_cozy_action()
 		_clear_route()
@@ -215,6 +447,7 @@ func get_pose_state() -> String:
 func pet() -> bool:
 	if not is_instance_valid(_visual) or _pet_time > 0.0:
 		return false
+	_cancel_performance()
 	cancel_cozy_action()
 	_clear_route()
 	_idle_clock = 0.0
@@ -332,6 +565,13 @@ func set_template(value: String) -> bool:
 	return true
 
 func reset_character_for_world() -> void:
+	_reset_auto_runtime()
+	_cancel_performance()
+	_motion.clear()
+	_pace_preview_time=0.
+	_lean=0.
+	_idle_weight=1.
+	_idle_motion_time=0.
 	cancel_cozy_action()
 	_clear_route()
 	_character.position = SPAWN
@@ -339,6 +579,7 @@ func reset_character_for_world() -> void:
 	_pet_time = 0.
 	_idle_clock = 0.
 	_visit = 0
+	_animate_plush()
 
 func get_focus_point() -> Vector3:
 	return Vector3(0,1.18,0)
@@ -351,7 +592,9 @@ func set_playing(value: bool) -> void:
 	if _playing == value:
 		return
 	_playing = value
+	_reset_auto_runtime()
 	_idle_clock = 0.0
+	character_performance_changed.emit()
 	_clear_route()
 
 func _build_walk_grid() -> void:
@@ -432,6 +675,8 @@ func set_character_target(world_point: Vector3) -> bool:
 		if not _dynamic_line_free(previous,points[i]):
 			return false
 		previous = points[i]
+	_cancel_performance()
+	_auto_locomotion=""
 	cancel_cozy_action()
 	_pet_time = 0.0
 	_waypoints = points
@@ -443,7 +688,27 @@ func _process(delta: float) -> void:
 	if not _visual:
 		return
 	var dt := clampf(delta,0.0,0.1)
+	_motion_delta=dt
 	_clock += dt
+	_idle_motion_time+=dt
+	_pace_preview_time=maxf(0.,_pace_preview_time-dt)
+	if not _character_emote.is_empty():
+		if _emote_release>=0.:
+			_emote_release=maxf(0.,_emote_release-dt)
+		else:
+			_emote_elapsed+=dt
+		if _emote_release==0. or _emote_elapsed>=_emote_duration(_character_emote):
+			_character_emote=""
+			_auto_emote=false
+			_emote_elapsed=0.
+			_emote_release=-1.
+			_idle_clock=0.
+			character_performance_changed.emit()
+	if _jump_elapsed>=0.:
+		_jump_elapsed+=dt
+		if _jump_elapsed>=JUMP_TIME:
+			_jump_elapsed=-1.
+			character_performance_changed.emit()
 	_pet_time = maxf(_pet_time-dt,0.0)
 	if _cozy_remaining>0.0:
 		_cozy_remaining=maxf(0.0,_cozy_remaining-dt)
@@ -451,6 +716,8 @@ func _process(delta: float) -> void:
 			_cozy_action=""
 			_idle_clock=0.0
 	var moving := _index < _waypoints.size()
+	_tick_autonomy(dt,moving)
+	var gait:=_effective_gait()
 	if moving:
 		var old := Vector2(_character.position.x,_character.position.z)
 		var target := _waypoints[_index]
@@ -458,8 +725,17 @@ func _process(delta: float) -> void:
 		var remaining := distance
 		if _index < _waypoints.size()-1:
 			remaining += target.distance_to(_waypoints[_index+1])
-		var desired := minf(WALK_SPEED,maxf(0.24,sqrt(3.8*remaining)))
-		_speed = move_toward(_speed,desired,dt*3.8)
+			# Preserve the proven walking controller. Faster and specialty paces
+			# use limited extra forward lookahead to avoid decelerating at every
+			# grid waypoint, while still checking every actual displacement.
+			if gait!="walk":
+				for next_index in range(_index+2,mini(_waypoints.size(),_index+10)):
+					remaining+=_waypoints[next_index-1].distance_to(_waypoints[next_index])
+					if remaining>1.3:break
+		var pace:float={"walk":WALK_SPEED,"run":1.85,"sneak":.57,"skip":1.18}.get(gait,WALK_SPEED)
+		if _atelier:pace*=Atelier.PACE
+		var desired := minf(pace,maxf(0.24,sqrt(3.8*remaining)))
+		_speed = move_toward(_speed,desired,dt*(6.0 if gait=="run" else 3.8))
 		var step := old.move_toward(target,dt*_speed)
 		var displacement := step-old
 		if not _dynamic_line_free(old,step):
@@ -469,7 +745,7 @@ func _process(delta: float) -> void:
 			_character.rotation.y = lerp_angle(_character.rotation.y,atan2(displacement.x,displacement.y),1.0-exp(-dt*8.0))
 			_character.position = Vector3(step.x,FLOOR_Y,step.y)
 			# Distance, not wall time, governs gait (no sliding at standstill).
-			_stride_phase = fposmod(_stride_phase+displacement.length()*TAU/0.44,TAU)
+			_stride_phase = fposmod(_stride_phase+displacement.length()*TAU/Motion.stride_length(gait),TAU)
 		if moving and step.distance_to(target)<0.004:
 			_index += 1
 			if _index >= _waypoints.size():
@@ -479,23 +755,50 @@ func _process(delta: float) -> void:
 				if not _pending_cozy.is_empty():
 					var next:=_pending_cozy
 					request_cozy_action(next)
-	elif not _playing and _pet_time <= 0.0 and _cozy_action.is_empty():
+	elif not _studio and not _playing and _pet_time <= 0.0 and _cozy_action.is_empty() and _character_emote.is_empty() and _jump_elapsed<0.:
 		_idle_clock += dt
 		if _idle_clock>IDLE_SECONDS:
 			var spots := [Vector3(0.77,0,0.67),Vector3(1.75,0,1.43),Vector3(-0.47,0,1.16),Vector3(2.70,0,0.12)]
 			for i in range(spots.size()):
 				_visit = (_visit+1)%spots.size()
 				if set_character_target(to_global(spots[_visit])):
+					if _autonomy.get("movement",false):
+						_auto_locomotion=_choose_auto(Motion.get_locomotion_options(),gait)
+						character_performance_changed.emit()
 					break
 			_idle_clock = 0.0
-	_lean = lerpf(_lean,1.0 if moving else 0.0,1.0-exp(-dt*8.0))
+	var pace_preview:=_studio and _pace_preview_time>0. and not _reduced_motion
+	if pace_preview:
+		var frequency:float={"walk":2.3,"run":4.2,"sneak":1.5,"skip":2.8}[_locomotion]
+		_stride_phase=fposmod(_stride_phase+frequency*TAU*dt,TAU)
+	_lean = lerpf(_lean,1.0 if moving or pace_preview else 0.0,1.0-exp(-dt*8.0))
 	if _lean < 0.0001:
 		_lean = 0.0
 	_settle = maxf(_settle-dt,0.0)
-	_pose_state = _cozy_action if not _cozy_action.is_empty() else ("petted" if _pet_time > 0.0 else ("walking" if moving else ("settling" if _settle > 0.0 else "seated")))
+	_pose_state = _cozy_action if not _cozy_action.is_empty() else ("petted" if _pet_time > 0.0 else ("walking" if moving else ("settling" if _settle > 0.0 else _effective_idle())))
+	_idle_weight=lerpf(_idle_weight,0.0 if moving or pace_preview or _pet_time>0. or not _cozy_action.is_empty() else 1.0,1.-exp(-dt*8.))
+	if not _character_emote.is_empty():_pose_state=_character_emote
+	elif _jump_elapsed>=0.:_pose_state="jump"
+	elif (moving or pace_preview) and gait!="walk":_pose_state=gait
 	_animate_plush()
 
+func _animate_atelier() -> void:
+	var clip:="idle"
+	if _reduced_motion:clip="neutral"
+	elif not _character_emote.is_empty() and _emote_release<0.:clip=_character_emote
+	elif _lean>.3:clip="walk"
+	elif _pet_time>0.:clip="ear_twitch"
+	elif _cozy_action=="greet":clip="wave"
+	elif _cozy_action=="tea":clip="bow"
+	var hop:=sin(PI*_jump_elapsed/JUMP_TIME)*.30 if _jump_elapsed>=0. else 0.
+	_visual.transform=Transform3D(Basis.IDENTITY,Vector3(0,maxf(0.,hop),0))
+	_atelier.animate(clip,_motion_delta,_speed if _speed>0. else WALK_SPEED*Atelier.PACE,1. if _cozy_action=="nap" else 0.)
+
 func _animate_plush() -> void:
+	if _atelier:
+		_animate_atelier()
+		return
+	_motion.reset_extras()
 	var motion := 0.0 if _reduced_motion else 1.0
 	var breath := sin(_clock*2.0)
 	var stride := sin(_stride_phase)
@@ -531,10 +834,8 @@ func _animate_plush() -> void:
 	for i in range(_feet.size()):
 		var foot := _feet[i]
 		foot.transform = _rest[foot]
-		var step := sin(_stride_phase+i*PI)*_lean*motion
-		foot.rotate_object_local(Vector3.RIGHT,step*0.115)
-		foot.position.y += maxf(step,0.0)*0.105
-		foot.position.z += 0.095*step
+		# The standing gait owns heel placement and swing; no doubled old
+		# seated-foot displacement on top of the new grounded cycle.
 	for i in range(_arms.size()):
 		var arm := _arms[i]
 		arm.transform = _rest[arm]
@@ -552,3 +853,5 @@ func _animate_plush() -> void:
 	for eye in _eyes:
 		eye.transform = _rest[eye]
 		eye.scale.y *= 1.0-0.91*blink
+
+	_motion.apply(_effective_idle(),_idle_motion_time,_character_emote,0.0 if _character_emote.is_empty() else clampf(_emote_elapsed/maxf(.01,Motion.duration(_character_emote)),0.,1.),_idle_weight,_motion_delta,_reduced_motion,_effective_gait() if _lean>.0001 else "",_stride_phase,_lean,_jump_elapsed/JUMP_TIME if _jump_elapsed>=0. else -1.,_character_mood,clampf(_emote_release/.18,0.,1.) if _emote_release>=0. else 1.)

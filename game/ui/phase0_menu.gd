@@ -8,6 +8,7 @@ signal closed
 signal worlds_requested
 signal styles_requested
 signal wardrobe_requested
+signal character_requested
 signal cameras_requested
 signal cozy_requested
 
@@ -204,11 +205,15 @@ func _render() -> void:
 	_panel.add_child(_heading_mark)
 	if _page == "home":
 		_row([_title, _button("close", "Close", "Return to the room", dismiss)], 0, [2.4, 1])
-		_row([_button("resume", "Return to room", "Return to your room", dismiss, true),
+		_row([_button("resume", "Return", "Return to your room", dismiss, true),
 			_button("wardrobe", "Wardrobe", "Customize Melody", func():
 				get_viewport().set_input_as_handled()
 				dismiss()
-				wardrobe_requested.emit())], 1)
+				wardrobe_requested.emit()),
+			_button("character", "Character", "Open Melody’s Character Studio", func():
+				get_viewport().set_input_as_handled()
+				dismiss()
+				character_requested.emit())], 1)
 		_row([_button("arrange", "Arrange room" if not _editing else "Keep arranging",
 			"Edit movable room items", func():
 				dismiss()

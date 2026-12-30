@@ -3,14 +3,14 @@ extends Node3D
 ## remain immutable; recolouring duplicates only per-instance material overrides.
 const Accessories=preload("res://scene/wardrobe_accessories.gd")
 const OPTIONS := [
-	{"slot":"hat","label":"Headwear","choices":[{"id":"original","name":"Original ears"},{"id":"berry_beret","name":"Berry beret"},{"id":"flower_crown","name":"Flower crown"}]},
-	{"slot":"bow","label":"Bow charms","choices":[{"id":"original","name":"Original ribbon"},{"id":"lace_bow","name":"Lace ribbon brooch"},{"id":"star_bow","name":"Star & heart charm"}]},
-	{"slot":"bag","label":"Bag accessories","choices":[{"id":"original","name":"Original satchel"},{"id":"heart_pouch","name":"Little heart pouch"},{"id":"blossom_satchel","name":"Blossom coin purse"}]},
-	{"slot":"neck","label":"Collars & capes","choices":[{"id":"original","name":"Original hood ties"},{"id":"petal_collar","name":"Petal lace collar"},{"id":"ribbon_cape","name":"Ribbon cape"}]},
-	{"slot":"dress","label":"Full outfit","choices":[{"id":"original","name":"Original plush"},{"id":"berry_market_apron","name":"Berry market apron"},{"id":"picnic_check_dress","name":"Bluebell picnic dress"},{"id":"moonbeam_bed_jacket","name":"Moonbeam bed jacket"},{"id":"tulip_tea_frock","name":"Tulip tea frock"}]},
-	{"slot":"wrist_left","label":"Left wrist","choices":[{"id":"original","name":"Original cuff"},{"id":"pearl_bracelet","name":"Pearl heart bracelet"},{"id":"flower_bracelet","name":"Flower bracelet"}]},
-	{"slot":"wrist_right","label":"Right wrist","choices":[{"id":"original","name":"Original cuff"},{"id":"pearl_bracelet","name":"Pearl heart bracelet"},{"id":"flower_bracelet","name":"Flower bracelet"}]},
-	{"slot":"sticker","label":"Hood appliqué","choices":[{"id":"original","name":"Original hood"},{"id":"hood_heart","name":"Quilted heart patch"},{"id":"hood_star","name":"Embroidered star patch"}]}
+	{"slot":"hat","label":"Headwear","choices":[{"id":"original","name":"Original ears"},{"id":"berry_beret","name":"Berry beret"},{"id":"flower_crown","name":"Flower crown"},{"id":"cloud_sleep_cap","name":"Cloud sleep cap"},{"id":"lace_sunbonnet","name":"Lace sunbonnet"}]},
+	{"slot":"bow","label":"Bow charms","choices":[{"id":"original","name":"Original ribbon"},{"id":"lace_bow","name":"Lace ribbon brooch"},{"id":"star_bow","name":"Star & heart charm"},{"id":"almond_biscuit_brooch","name":"Almond biscuit brooch"},{"id":"butterfly_ribbon","name":"Butterfly ribbon"}]},
+	{"slot":"bag","label":"Bag accessories","choices":[{"id":"original","name":"Original satchel"},{"id":"heart_pouch","name":"Little heart pouch"},{"id":"blossom_satchel","name":"Blossom coin purse"},{"id":"shell_macaron_purse","name":"Shell macaron purse"},{"id":"love_letter_pouch","name":"Love-letter pouch"}]},
+	{"slot":"neck","label":"Collars & capes","choices":[{"id":"original","name":"Original hood ties"},{"id":"petal_collar","name":"Petal lace collar"},{"id":"ribbon_cape","name":"Ribbon cape"},{"id":"sailor_lace_collar","name":"Sailor lace collar"},{"id":"cloud_shawl","name":"Cloud shawl"}]},
+	{"slot":"dress","label":"Full outfit","choices":[{"id":"original","name":"Original plush"},{"id":"berry_market_apron","name":"Berry market apron"},{"id":"picnic_check_dress","name":"Bluebell picnic dress"},{"id":"moonbeam_bed_jacket","name":"Moonbeam bed jacket"},{"id":"tulip_tea_frock","name":"Tulip tea frock"},{"id":"almond_bakery_pinafore","name":"Almond bakery pinafore"},{"id":"ribbon_ballet_tutu","name":"Ribbon ballet tutu"},{"id":"rain_garden_coat","name":"Rain garden coat"},{"id":"sailor_day_dress","name":"Sailor day dress"},{"id":"cloud_sleep_set","name":"Cloud sleep set"}]},
+	{"slot":"wrist_left","label":"Left wrist","choices":[{"id":"original","name":"Original cuff"},{"id":"pearl_bracelet","name":"Pearl heart bracelet"},{"id":"flower_bracelet","name":"Flower bracelet"},{"id":"candy_daisy_cuff","name":"Candy daisy cuff"},{"id":"ribbon_bell_cuff","name":"Ribbon bell cuff"}]},
+	{"slot":"wrist_right","label":"Right wrist","choices":[{"id":"original","name":"Original cuff"},{"id":"pearl_bracelet","name":"Pearl heart bracelet"},{"id":"flower_bracelet","name":"Flower bracelet"},{"id":"candy_daisy_cuff","name":"Candy daisy cuff"},{"id":"ribbon_bell_cuff","name":"Ribbon bell cuff"}]},
+	{"slot":"sticker","label":"Hood appliqué","choices":[{"id":"original","name":"Original hood"},{"id":"hood_heart","name":"Quilted heart patch"},{"id":"hood_star","name":"Embroidered star patch"},{"id":"moonfelt_patch","name":"Moon felt patch"},{"id":"berry_ribbon_patch","name":"Berry ribbon patch"}]}
 ]
 const COLORS := [
 	{"id":"hood","name":"Pink hood & ears","default":"#EA8FA9"},
@@ -47,12 +47,28 @@ const DRESS_SWATCHES:={
 	"berry_market_apron":["#CB647B","#FFF0D1"],
 	"picnic_check_dress":["#79BABB","#FFF1DF"],
 	"moonbeam_bed_jacket":["#A194C6","#F2D8AC"],
-	"tulip_tea_frock":["#F1BD85","#F9DFE5"]
+	"tulip_tea_frock":["#F1BD85","#F9DFE5"],
+	"almond_bakery_pinafore":["#CC936E","#FFF1D2"],
+	"ribbon_ballet_tutu":["#D686AE","#FFE6ED"],
+	"rain_garden_coat":["#8FCBB9","#E8BF75"],
+	"sailor_day_dress":["#799CB8","#FFF3DF"],
+	"cloud_sleep_set":["#9A9BC8","#F7E6D1"]
 }
 
+# Choice-specific new palettes. Existing legacy accessory palettes
+# remain unchanged when users reopen old sparse wardrobe saves.
+const EXTRA_SWATCHES:={
+	"cloud_sleep_cap":["#929BC9","#F8EDD9"],"lace_sunbonnet":["#E4BFA0","#FFF4DB"],
+	"almond_biscuit_brooch":["#C79463","#FFF2C7"],"butterfly_ribbon":["#B39BCA","#EDE5E9"],
+	"shell_macaron_purse":["#C79EC6","#F3EDDF"],"love_letter_pouch":["#E29EAD","#FFF2D9"],
+	"sailor_lace_collar":["#7DABC1","#FFF1DF"],"cloud_shawl":["#B5A4C5","#F6E6DF"],
+	"candy_daisy_cuff":["#CB86A8","#FFF2D8"],"ribbon_bell_cuff":["#B2A0CF","#EFCD8E"],
+	"moonfelt_patch":["#A4A4CE","#F6D787"],"berry_ribbon_patch":["#DE7489","#FDEBD8"]
+}
 static func _component(slot:String,choice:String,colors:Dictionary,component:String,own:=true)->String:
 	var i:=0 if component=="primary" else 1
 	var default_color:String=DRESS_SWATCHES[choice][i] if slot=="dress" and DRESS_SWATCHES.has(choice) else ["#DFA3BB","#FFF0D7"][i]
+	if EXTRA_SWATCHES.has(choice):default_color=EXTRA_SWATCHES[choice][i]
 	return colors.get(slot+"_"+component,colors.get("outfit_"+component,default_color)) if own else colors.get("outfit_"+component,default_color)
 
 static func _is_choice(slot:String,choice:String)->bool:

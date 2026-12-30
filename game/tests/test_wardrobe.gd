@@ -1,6 +1,9 @@
 extends SceneTree
 const Room=preload("res://scene/room.gd")
 const Wardrobe=preload("res://scene/wardrobe.gd")
+const Collection=preload("res://scene/character_collection.gd")
+const Accessories=preload("res://scene/wardrobe_accessories.gd")
+const Motion=preload("res://scene/character_motion.gd")
 var checks:=0
 var failed:=0
 var _wardrobe:Node3D
@@ -11,6 +14,15 @@ var max_all:=0
 var slots_tested:=0
 var clothes_count:=0
 var old_wearable_max:=0
+var old_dresses:=0
+var expansion_count:=0
+const LEGACY_DRESSES:=["berry_market_apron","picnic_check_dress","moonbeam_bed_jacket","tulip_tea_frock"]
+const LEGACY_ACCESSORIES:=["berry_beret","flower_crown","lace_bow","star_bow","heart_pouch","blossom_satchel","petal_collar","ribbon_cape","pearl_bracelet","flower_bracelet","hood_heart","hood_star"]
+var new_stats:Dictionary={}
+var ensemble_frames:=0
+var ensemble_switches:=0
+var worst_eight_item_triangles:=0
+var new_shape_fingerprints:Dictionary={}
 func _initialize()->void:call_deferred("_run")
 func ck(ok:bool,label:String)->void:
 	checks+=1
@@ -104,6 +116,8 @@ func _run()->void:
 		ck(exact_restored(),"exact base materials restored "+id)
 	ck(_wardrobe.get_state()=={},"reset removes sparse color keys")
 	var all:Dictionary={}
+	var largest_choices:Dictionary={}
+	var largest_per_slot:Dictionary={}
 	for option in _wardrobe.get_options():
 		var slot:String=option.slot
 		for choice in option.choices:
@@ -111,6 +125,8 @@ func _run()->void:
 			if id=="original":continue
 			ck(_wardrobe.set_choice(slot,id),"equip "+slot+"/"+id)
 			slots_tested+=1
+			var legacy:=id in LEGACY_DRESSES or id in LEGACY_ACCESSORIES
+			if not legacy:expansion_count+=1
 			var anchor:Node3D=room.get_wardrobe_anchor("hat" if slot=="sticker" else slot)
 			var worn:=anchor.get_node_or_null("Equipped_"+slot)
 			ck(worn!=null and worn.get_meta("wardrobe_choice")==id,"stable accessory under real pivot "+id)
@@ -119,8 +135,12 @@ func _run()->void:
 				ck(stats.triangles>0 and stats.triangles<(12000 if slot=="dress" else 3500) and stats.nodes==1,"one bounded real geometry batch "+id+" "+str(stats))
 				ck(stats.bad==0 and stats.reversed==0 and stats.degenerate==0,"valid clock-wise normals "+id+" "+str(stats))
 				wearable_max=maxi(wearable_max,stats.triangles)
+				if stats.triangles>largest_per_slot.get(slot,0):
+					largest_per_slot[slot]=stats.triangles
+					largest_choices[slot]=id
 				if slot=="dress":
 					clothes_count+=1
+					if legacy:old_dresses+=1
 					ck(anchor.get_parent().name=="Body","garment is anchored to the actual torso "+id)
 					var surface:MeshInstance3D=worn.get_node("WearableSurface")
 					var bb:=surface.mesh.get_aabb()
@@ -137,7 +157,27 @@ func _run()->void:
 					ck(outside_left>=12 and outside_right>=12,"front-view silhouette clears both original sitting paws "+id)
 					var snapshot_one:Dictionary=_wardrobe.get_state()
 					ck(Wardrobe.canonical_state(JSON.parse_string(JSON.stringify(snapshot_one)))==snapshot_one,"individual garment ID roundtrips "+id)
-				else:old_wearable_max=maxi(old_wearable_max,stats.triangles)
+				elif legacy:old_wearable_max=maxi(old_wearable_max,stats.triangles)
+				if not legacy:
+					var mesh:Mesh=worn.get_node("WearableSurface").mesh
+					var arr:=mesh.surface_get_arrays(0)
+					var key:=slot+"/"+id
+					var new_fp:int=hash(arr[Mesh.ARRAY_VERTEX])
+					ck(not new_shape_fingerprints.values().has(new_fp),"new choice has distinct actual geometry "+key)
+					new_shape_fingerprints[key]=new_fp
+					var old_vertex:PackedVector3Array=arr[Mesh.ARRAY_VERTEX]
+					var old_color:PackedColorArray=arr[Mesh.ARRAY_COLOR]
+					new_stats[key]=stats.triangles
+					ck(_wardrobe.set_color(slot+"_primary","#669C85"),"new adornment independently recolored "+key)
+					var painted:Node3D=anchor.get_node("Equipped_"+slot)
+					var recolored:Array=painted.get_node("WearableSurface").mesh.surface_get_arrays(0)
+					ck(recolored[Mesh.ARRAY_VERTEX]==old_vertex and recolored[Mesh.ARRAY_COLOR]!=old_color,"new choice dye changes color not silhouette "+key)
+					ck(_wardrobe.set_color(slot+"_trim","#F7DA84"),"new adornment trim recolor "+key)
+					painted=anchor.get_node("Equipped_"+slot)
+					var retrimmed:Array=painted.get_node("WearableSurface").mesh.surface_get_arrays(0)
+					ck(retrimmed[Mesh.ARRAY_VERTEX]==old_vertex and retrimmed[Mesh.ARRAY_COLOR]!=recolored[Mesh.ARRAY_COLOR],"new choice trim independent "+key)
+					ck(_wardrobe.set_color(slot+"_primary","") and _wardrobe.set_color(slot+"_trim",""),"restore new apparel default "+key)
+					worn=anchor.get_node("Equipped_"+slot)
 				var before:Transform3D=worn.global_transform
 				# Strong actual neck/head/cuff motion. Hat, bow, bag and wrist
 				# items must retain their authored anchor-local pose.
@@ -211,5 +251,55 @@ func _run()->void:
 	ck(unchanged_geometry(),"combined outfit does not replace any original geometry")
 	ck(_wardrobe.set_state({}) and exact_restored() and unchanged_geometry(),"full reset restores exact look")
 	ck(_wardrobe.get_state()=={},"all sparse keys gone")
-	print("WARDROBE_QA_RESULT checks=",checks," failed=",failed," base_meshes=",source.size()," base_triangles=",base_triangles," color_roles=",refs_count," choices=",slots_tested," max_item_triangles=",wearable_max," eight_item_triangles=",max_all," original_max_item_triangles=",old_wearable_max," four_outfits=",clothes_count)
+	ck(_wardrobe.set_state({"choices":largest_choices}),"equip largest geometry choice in every one of eight slots")
+	for slot in largest_choices:
+		var anchor:Node3D=room.get_wardrobe_anchor("hat" if slot=="sticker" else slot)
+		worst_eight_item_triangles+=geometry(anchor.get_node("Equipped_"+slot)).triangles
+	ck(worst_eight_item_triangles==largest_per_slot.values().reduce(func(a,b):return a+b,0) and worst_eight_item_triangles==26570,"combined eight-slot maximum preserves actual QA2.1 ceiling of 26570 triangles")
+	ck(unchanged_geometry(),"largest wardrobe ensemble does not reduce original hero")
+	ck(_wardrobe.set_state({}),"detach largest complete wardrobe")
+	# Ten real shape designs, their curated wardrobe ensembles and actual
+	# animation. Repeat selection and wait for queued removals; graph count
+	# must match the chosen slots throughout, not accumulate invisible items.
+	var emotes:=["wave","twirl","hop","sleepy_yawn","clap","sip_tea","read_letter","berry_bite","hug_teddy","play_ball"]
+	var presets:=Collection.get_presets()
+	room.set_character_studio(true)
+	for round_id in 3:
+		for i in presets.size():
+			var profile:Dictionary=presets[i]
+			var id:String=profile.id
+			ck(room.set_character_design({"model":id}),"select real model profile "+id)
+			ck(_wardrobe.set_state({"choices":profile.outfit,"colors":profile.colors}),"select curated real wardrobe "+id)
+			ensemble_switches+=1
+			await process_frame
+			var equipped:=model.find_children("Equipped_*","Node3D",true,false)
+			ck(equipped.size()==profile.outfit.size(),"one live wearable per chosen slot "+id)
+			ck(Accessories._cache.size()<=32,"immutable template cache stays bounded")
+			var source_count:=0
+			for m in source:
+				if not is_instance_valid(m):continue
+				for j in m.mesh.get_surface_count():source_count+=int(m.mesh.surface_get_array_index_len(j)/3.0)
+			ck(source_count==142214,"every profile preserves full hero triangle count "+id)
+			if round_id!=0:continue
+			ck(room.play_emote(emotes[i]),"actual fitting emote "+emotes[i])
+			var good:=true
+			for frame in 48:
+				for sub in 3:room._process(1.0/60.0)
+				ensemble_frames+=1
+				for slot in profile.outfit:
+					var anc:Node3D=room.get_wardrobe_anchor("hat" if slot=="sticker" else slot)
+					var wearing:Node3D=anc.get_node_or_null("Equipped_"+slot)
+					if not is_instance_valid(wearing) or not wearing.global_transform.is_finite() or wearing.get_parent()!=anc or not wearing.transform.is_equal_approx(Transform3D.IDENTITY):
+						good=false
+			ck(good,"actual animated anchors retain fitted garment transforms "+id)
+			room.stop_emote()
+			for frame in 15:room._process(1.0/60.0)
+	ck(room.set_character_design({}) and _wardrobe.set_state({}),"reset all collection and wardrobe choices")
+	await process_frame
+	ck(model.find_children("Equipped_*","Node3D",true,false).is_empty(),"no accumulated wearable nodes after repeated switching")
+	ck(exact_restored() and unchanged_geometry(),"full source resources restored after switching all 10 profiles")
+	ck(clothes_count==9 and old_dresses==4 and expansion_count==19 and slots_tested==37,"nine full outfits, including unchanged legacy four and 19 new choices")
+	ck(old_wearable_max==2928,"legacy mesh triangle budget intact")
+	print("WARDROBE_EXPANSION_COUNTS ",JSON.stringify(new_stats))
+	print("WARDROBE_QA_RESULT checks=",checks," failed=",failed," base_meshes=",source.size()," base_triangles=",base_triangles," color_roles=",refs_count," choices=",slots_tested," max_item_triangles=",wearable_max," eight_item_triangles=",max_all," original_max_item_triangles=",old_wearable_max," four_outfits=",old_dresses," nine_outfits=",clothes_count," expanded_choices=",expansion_count," ensemble_switches=",ensemble_switches," animated_fitting_frames=",ensemble_frames," worst_eight_item_triangles=",worst_eight_item_triangles)
 	quit(0 if failed==0 else 1)

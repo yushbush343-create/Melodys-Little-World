@@ -20,6 +20,7 @@ func _run() -> void:
 	room.set_process(false)
 	actor = room.call("get_character")
 	room.call("set_playing",true)
+	room.call("set_character_idle","seated")
 	room.connect("petted",func(): pulses+=1)
 	var original := actor.global_position
 	var head := actor.find_child("Head",true,false) as Node3D

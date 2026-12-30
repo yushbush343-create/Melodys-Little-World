@@ -5,7 +5,10 @@ const Catalog = preload("res://scene/catalog.gd")
 const Wardrobe = preload("res://scene/wardrobe.gd")
 const FabricPatterns = preload("res://core/fabric_patterns.gd")
 const SurfaceStickers = preload("res://scene/surface_stickers.gd")
-const VERSION := 4
+const CharacterCollection = preload("res://scene/character_collection.gd")
+const CharacterMotion = preload("res://scene/character_motion.gd")
+const VERSION := 5
+const DECOR_WORLD_VERSION := 4
 const COLOR_WORLD_VERSION := 3
 const LEGACY_WORLD_VERSION := 2
 const ROOT := "user://worlds"
@@ -15,6 +18,7 @@ const MAX_NAME := 48
 const MAX_DEPTH := 12
 const SLOT_PREFIX := "w_"
 const SUPPORTS := ["floor","wall_back","wall_left"]
+const AUTONOMY_KEYS := ["idle","emotes","movement"]
 const LEGACY_IDS := ["berry_cushion","honey_basket","ribbon_stool"]
 
 var last_status := "missing"
@@ -38,6 +42,21 @@ static func default_state() -> Dictionary:
 	return {"settings":{"preset":"high","fps":60,"scale":1.0,"shadows":true,"lighting":true,"effects":true,
 		"reduced_motion":false,"audio":true,"volume":0.7,"haptics":false,"diagnostics":false},
 		"layout":[],"playing":false,"style":"plush","favorites":[],"template":"furnished"}
+
+# Optional, independent permissions for local autonomous variety. Off by
+# default; never infer an enabled behavior merely from a saved animation ID.
+static func is_valid_autonomy(raw:Variant)->bool:
+	if not raw is Dictionary or raw.size()>AUTONOMY_KEYS.size():return false
+	for key in raw:
+		if not key is String or key not in AUTONOMY_KEYS or not raw[key] is bool:return false
+	return true
+
+static func canonical_autonomy(raw:Variant)->Dictionary:
+	if not is_valid_autonomy(raw):return {}
+	var sparse:Dictionary={}
+	for key in AUTONOMY_KEYS:
+		if raw.get(key,false):sparse[key]=true
+	return sparse
 
 static func _number(v: Variant) -> bool:
 	return (v is int or v is float) and is_finite(float(v))
@@ -80,6 +99,10 @@ func _active_path() -> String:
 func _validated(data: Variant) -> Dictionary:
 	if not data is Dictionary:
 		return {}
+	# Sparse optional fields are the only expansion of the authored state; do
+	# not silently discard typos or future character preferences.
+	for key in data:
+		if key not in ["style","template","layout","favorites","settings","playing","wardrobe","character_design","idle","mood","locomotion","autonomy"]:return {}
 	var style: Variant = data.get("style")
 	var template: Variant = data.get("template","furnished")
 	if not template is String or template not in ["furnished","blank"]:
@@ -98,8 +121,25 @@ func _validated(data: Variant) -> Dictionary:
 	if not wardrobe_result.get("ok",false):return {}
 	var wardrobe:Dictionary=wardrobe_result.state
 	var canonical := options
-	if not wardrobe.get("choices",{}).is_empty() or not wardrobe.get("colors",{}).is_empty():
+	if not wardrobe.is_empty():
 		canonical["wardrobe"]=wardrobe
+	var design:Variant=data.get("character_design",{})
+	if not CharacterCollection.is_valid_state(design):return {}
+	var character:Dictionary=CharacterCollection.canonical_state(design)
+	if not character.is_empty():canonical["character_design"]=character
+	var idle:Variant=data.get("idle",CharacterMotion.DEFAULT_IDLE)
+	if not CharacterMotion.is_valid_idle(idle):return {}
+	if idle!=CharacterMotion.DEFAULT_IDLE:canonical["idle"]=idle
+	var mood:Variant=data.get("mood",CharacterMotion.DEFAULT_MOOD)
+	if not CharacterMotion.is_valid_mood(mood):return {}
+	if mood!=CharacterMotion.DEFAULT_MOOD:canonical["mood"]=mood
+	var locomotion:Variant=data.get("locomotion",CharacterMotion.DEFAULT_LOCOMOTION)
+	if not CharacterMotion.is_valid_locomotion(locomotion):return {}
+	if locomotion!=CharacterMotion.DEFAULT_LOCOMOTION:canonical["locomotion"]=locomotion
+	var raw_autonomy:Variant=data.get("autonomy",{})
+	if not is_valid_autonomy(raw_autonomy):return {}
+	var autonomy:=canonical_autonomy(raw_autonomy)
+	if not autonomy.is_empty():canonical["autonomy"]=autonomy
 	var ids: Dictionary = {}
 	var items: Array = []
 	for value in layout:
@@ -185,20 +225,40 @@ func _valid_anchors(sku:String,records:Array)->bool:
 	for key in keys:_trusted_anchors[key]=true
 	return true
 
-# Legacy v3's wardrobe slot namespace is frozen. The existing validator still
-# checks actual values/colours. New wardrobe slots may only occur in v4.
-static func _legacy_wardrobe(raw:Variant)->bool:
+# Frozen choice/color namespaces of the old readers. New choices may be
+# added to an existing slot; checking only slot identity would accept impossible
+# v3/v4 records and relabel them as newer wardrobe state.
+const LEGACY_WEARABLES:={
+	"hat":["berry_beret","flower_crown"],
+	"bow":["lace_bow","star_bow"],
+	"bag":["heart_pouch","blossom_satchel"],
+	"neck":["petal_collar","ribbon_cape"],
+	"wrist_left":["pearl_bracelet","flower_bracelet"],
+	"wrist_right":["pearl_bracelet","flower_bracelet"],
+	"sticker":["hood_heart","hood_star"],
+	"dress":["berry_market_apron","picnic_check_dress","moonbeam_bed_jacket","tulip_tea_frock"]
+}
+const LEGACY_BODY_COLORS:=["hood","face","body","blush","bow","bag","paws","eyes","mouth","nose","embroidery",
+	"cuffs","berry","berry_leaves","berry_seeds","ear_pin","patches","outfit_primary","outfit_trim"]
+
+static func _legacy_wardrobe(raw:Variant,version:int)->bool:
 	if not raw is Dictionary:return false
+	for key in raw:
+		if key not in ["choices","colors"]:return false
 	var choices:Variant=raw.get("choices",{})
 	var colors:Variant=raw.get("colors",{})
 	if not choices is Dictionary or not colors is Dictionary:return false
-	var slots:=["hat","bow","bag","neck","wrist_left","wrist_right","sticker"]
 	for slot in choices:
-		if slot not in slots:return false
+		if not slot is String or not LEGACY_WEARABLES.has(slot) or (version<DECOR_WORLD_VERSION and slot=="dress"):return false
+		if not choices[slot] is String or choices[slot] not in LEGACY_WEARABLES[slot]:return false
 	for key in colors:
 		if not key is String:return false
-		if key.ends_with("_primary") or key.ends_with("_trim"):
-			if key not in ["outfit_primary","outfit_trim"] and key.trim_suffix("_primary").trim_suffix("_trim") not in slots:return false
+		if key in LEGACY_BODY_COLORS:continue
+		var known:=false
+		for slot in LEGACY_WEARABLES:
+			if version<DECOR_WORLD_VERSION and slot=="dress":continue
+			if key==slot+"_primary" or key==slot+"_trim":known=true;break
+		if not known:return false
 	return true
 
 # Keep JSON input bounded before parser, without interpreting quoted values.
@@ -240,7 +300,7 @@ func _inspect(path: String, id: String, pointer := false) -> Dictionary:
 	var d: Dictionary = parser.data
 	var v: Variant=d.get("version")
 	if not _number(v) or float(v)!=floorf(float(v)): return {"status":"invalid"}
-	if v!=VERSION and v!=COLOR_WORLD_VERSION and v!=LEGACY_WORLD_VERSION: return {"status":"unsupported_version"}
+	if v!=VERSION and v!=DECOR_WORLD_VERSION and v!=COLOR_WORLD_VERSION and v!=LEGACY_WORLD_VERSION: return {"status":"unsupported_version"}
 	if pointer:
 		if not _slot_id(d.get("active")): return {"status":"invalid"}
 		return {"status":"loaded","value":{"version":VERSION,"active":d.active}}
@@ -250,7 +310,7 @@ func _inspect(path: String, id: String, pointer := false) -> Dictionary:
 	var updated: Variant = d.get("updated")
 	var raw_state:Variant=d.get("state")
 	# Version 2 predates region colors, wardrobe and new styles. Read its
-	# original plain shape without rewriting disk; next explicit save is v4.
+	# original plain shape without rewriting disk; next explicit save is v5.
 	if v==LEGACY_WORLD_VERSION:
 		if not raw_state is Dictionary or raw_state.get("style") not in ["plush","clay"] or raw_state.has("wardrobe") or not raw_state.get("layout") is Array:
 			return {"status":"invalid"}
@@ -260,9 +320,11 @@ func _inspect(path: String, id: String, pointer := false) -> Dictionary:
 	# Never silently relabel newer fields under a legacy envelope, even if empty.
 	if v < VERSION:
 		if not raw_state is Dictionary or not raw_state.get("layout") is Array:return {"status":"invalid"}
-		for item in raw_state.layout:
-			if item is Dictionary and (item.has("patterns") or item.has("stickers")):return {"status":"invalid"}
-		if v==COLOR_WORLD_VERSION and not _legacy_wardrobe(raw_state.get("wardrobe",{})):return {"status":"invalid"}
+		if raw_state.has("character_design") or raw_state.has("idle") or raw_state.has("mood") or raw_state.has("locomotion") or raw_state.has("autonomy"):return {"status":"invalid"}
+		if v < DECOR_WORLD_VERSION:
+			for item in raw_state.layout:
+				if item is Dictionary and (item.has("patterns") or item.has("stickers")):return {"status":"invalid"}
+		if v>=COLOR_WORLD_VERSION and not _legacy_wardrobe(raw_state.get("wardrobe",{}),int(v)):return {"status":"invalid"}
 	var state := _validated(raw_state)
 	if name.is_empty() or not _number(updated) or updated<0 or updated>9007199254740991 or floorf(float(updated))!=float(updated) or state.is_empty():
 		return {"status":"invalid"}

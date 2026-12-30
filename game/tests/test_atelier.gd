@@ -1,0 +1,93 @@
+extends SceneTree
+## Real game, all sixty standing models: load, slots, dyes, clips, save, return.
+const Atelier=preload("res://scene/atelier_actor.gd")
+const Collection=preload("res://scene/character_collection.gd")
+var checks:=0
+var failed:=0
+func ok(value:bool,what:String)->void:
+	checks+=1
+	if not value:
+		failed+=1
+		print("FAIL ",what)
+func _initialize()->void:run.call_deferred()
+func run()->void:
+	var game:Node=load("res://main.tscn").instantiate()
+	root.add_child(game)
+	await process_frame
+	var room:Node3D=game.room
+	var stride:=[INF,-INF]
+	var wardrobe_before:Dictionary=game.wardrobe.get_state()
+	ok(Atelier.get_presets().size()==60,"sixty presets")
+	for row:Dictionary in Atelier.INDEX.data:
+		var id:String=row.id
+		game._character_model_requested(id)
+		var actor:Atelier=room.get_atelier()
+		if actor==null or actor.entry.id!=id:
+			ok(false,id+" load")
+			continue
+		ok(not room.get_character_model().visible,id+" hides hero")
+		ok(actor._slots.size()==row.slots.size(),id+" slots")
+		for slot in row.slots:ok(actor._slots.has(slot[0]),id+" slot "+slot[0])
+		for dye in row.dyes:
+			ok(actor._dyes.has(dye[0]),id+" dye "+dye[0])
+			if actor._dyes.has(dye[0]):ok("#"+actor._dyes[dye[0]][0][2].albedo_color.to_html(false).to_upper()==dye[2],id+" default "+dye[0])
+		# Take off and dye through the same handlers the wardrobe menu calls.
+		var slot:String=row.slots[0][0]
+		var part:String=row.dyes[0][0]
+		game._wardrobe_choice(slot,"off")
+		game._wardrobe_color(part,"#123456")
+		ok(actor==room.get_atelier(),id+" edits keep the loaded model")
+		ok(actor._slots[slot].all(func(m):return not m.visible),id+" off")
+		var ref:Array=actor._dyes[part][0]
+		ok(ref[0].get_active_material(ref[1]).albedo_color.to_html(false)=="123456",id+" dyed")
+		var saved:Dictionary=JSON.parse_string(JSON.stringify(room.get_character_design()))
+		ok(Collection.canonical_state(saved)==room.get_character_design(),id+" save round trip")
+		game._character_shapes_reset()
+		ok(room.get_character_design().has("removed"),id+" shape reset keeps clothes")
+		game._wardrobe_reset()
+		ok(actor._slots[slot].all(func(m):return m.visible) and ref[0].get_active_material(ref[1])==ref[2],id+" reset")
+		for emote in room.get_emote_options():
+			ok(room.play_emote(emote.id),id+" "+emote.id)
+			for i in 12:room._process(.1)
+			ok(actor._player.assigned_animation==emote.id,id+" plays "+emote.id)
+		room.stop_emote()
+		for i in 5:room._process(.1)
+		ok(actor._player.assigned_animation=="idle",id+" idles")
+		# Walk loop: record planted-foot travel and prove no seam jump.
+		var foot:Node3D=actor.find_child("Foot_L",true,false)
+		var prior:=Vector3.ZERO
+		var jump:=0.
+		for i in 240:
+			actor.animate("walk",1./60.,Atelier.WALK_METRES/Atelier.WALK_CYCLE,0.)
+			var at:=actor.to_local(foot.global_position)
+			if i>40:
+				jump=maxf(jump,at.distance_to(prior))
+				stride=[minf(stride[0],at.z),maxf(stride[1],at.z)]
+			prior=at
+		ok(jump<.03,id+" walk seam "+str(jump))
+	print("foot z range ",stride)
+	ok(not Collection.is_valid_state({"model":"atelier_99"}),"unknown model")
+	ok(not Collection.is_valid_state({"model":"atelier_01","removed":["nope"]}),"unknown slot")
+	ok(not Collection.is_valid_state({"model":"atelier_01","dyes":{Atelier.INDEX.data[0].dyes[0][0]:"#12345G"}}),"bad dye")
+	room.set_reduced_motion(true)
+	ok(room.get_atelier()._player.assigned_animation=="neutral","reduced motion")
+	room.set_reduced_motion(false)
+	ok(room.set_character_target(Vector3(1.75,0,1.43)),"walk target")
+	var from:Vector3=room.get_character().position
+	for i in 20:room._process(.05)
+	ok(room.get_character().position.distance_to(from)>.2 and room.get_atelier()._player.assigned_animation=="walk","walks")
+	game._world_requested("new_furnished","","Atelier test")
+	game._character_model_requested("atelier_45")
+	game._wardrobe_color(room.get_atelier().entry.dyes[0][0],"#ABCDEF")
+	# Durable save through the actual world store.
+	game._wardrobe_choice(room.get_atelier().entry.slots[1][0],"off")
+	var design:Dictionary=room.get_character_design()
+	game._save_room()
+	game._character_model_requested("original")
+	ok(room.get_atelier()==null and room.get_character_model().visible and game.wardrobe.get_state()==wardrobe_before,"original hero returns")
+	ok(room.play_emote("cheer"),"original emotes return")
+	game._dirty=false
+	ok(game._load_room(),"load")
+	ok(room.get_character_design()==design,"world reopens the saved model and clothes")
+	print("ATELIER_RESULT checks=%d failed=%d"%[checks,failed])
+	quit(1 if failed else 0)

@@ -35,3 +35,68 @@ The **Full outfit** selector is independent of Collars & capes, headwear, bow, b
 The full garments are original deterministic triangle meshes. They attach to the existing animated **Body** pivot, not to the head. No source character mesh, material, skeleton or polygon count is replaced; the dress has its own vertex-colour mesh. The original strawberry and front paw embroidery intentionally remain in front. Turning My Melody around reveals the garment backs and pocket detail. Dress fabrics are authored designs; the free-paint furniture editor does not overwrite wardrobe fabrics.
 
 The sparse wardrobe payload still uses `choices` and `colors`. New stable slot: `dress`; new per-slot controls: `dress_primary`, `dress_trim`. The only new choice IDs are `berry_market_apron`, `picnic_check_dress`, `moonbeam_bed_jacket` and `tulip_tea_frock`. Individual selection, palette changes, JSON round trips, garment coverage, motion and full reset are covered by `tests/test_wardrobe.gd`. All 14 prior choices and 33 prior color controls remain available.
+
+### QA2.2: The little wardrobe expansion
+
+QA2.2 keeps the 18 earlier selectable pieces and adds 19 more (37 equipped
+choices across the same 8 slots). The 35 existing dye keys and sparse
+`choices` / `colors` structure are unchanged. There are nine distinct full
+garments; each one is built to fit the seated plush rather than replacing it.
+New accessories have their own suggested dye pairs, which remain overridable
+with shared outfit defaults and per-slot primary and trim. The previous 18
+choices' default palettes are not changed.
+
+| New category pieces | Original visual treatment |
+| --- | --- |
+| Cloud sleep cap / lace sunbonnet | Curved between-ear cap, cloud tufts and crescent; lightweight flared lace brim and tied ribbon. |
+| Almond biscuit / butterfly bow brooch | Raised sandwich-biscuit scallops and almond glaze; padded overlapping wings with stitched veins. |
+| Shell macaron / love-letter pouch | Raised shell ribs and a soft macaroon seam; sewn envelope with crossed flap piping and heart seal. |
+| Sailor lace collar / cloud shawl | Short shoulder-fitting layer, double braid or scalloped edging. |
+| Candy daisy / ribbon bell cuffs | Independent left and right wrist selections; padded textile bands with a flower or tiny bell charm. |
+| Moon felt / berry ribbon hood appliqués | Quilted crescent or hand-sewn fruit badge, lying against existing hood contour. |
+
+| New full garment | Unique cut and sewn details |
+| --- | --- |
+| Almond bakery pinafore | Cream bib over striped canvas, split lap panels, crossed apron straps, padded cookie pockets with contrast edging. |
+| Ribbon ballet tutu | Two added curved overskirt tiers, pleated hem, fitted waistband and sewn heart accents. |
+| Rain garden coat | Double-breasted lapels and button rows, short sewn lap panels, contrast hem and leaf/drop-shaped pockets. |
+| Sailor day dress | Pleated blue dress, contrast stripes, square rear sailor yoke and tiny star accents. |
+| Cloud sleep set | Short plush pajama shirt, piping, ribbed cuffs at the lap, rounded cloud pockets and stitched crescent details. |
+
+**Fitting source and design rationale.** Sanrio's
+[official character profile](https://www.sanrio.com/blogs/sanrio/sanrio-friend-of-the-month-my-melody)
+describes her home baking and cherished handmade hood. The
+[Metropolitan Museum's sewn dress record](https://www.metmuseum.org/art/collection/search/157871)
+provides historical inspiration for gathered bodices, bound ruffles and fine
+piping. These are broad design references only: no images, garment scans,
+patterns, branded secondary characters or third-party mesh data were imported.
+The expansion is original procedural authored geometry, with the existing
+authorized private character retained as the only actor.
+
+**Geometry QA.** Each new wearable is one bounded vertex-colored mesh. Five
+new full garments add 7,134–8,352 triangles each; new accessories add
+860–2,680 each. The most detailed garment from QA2.1 remains 10,378 triangles
+and its older accessories remain at or below 2,928. The simultaneous maximum of all eight equipped slot meshes is exactly 26,570 triangles, matching QA2.1; new choices did not raise this ceiling. On this host, all 18
+previous choice mesh arrays (position, normal, color, index) produced
+byte-identical SHA-256 fingerprints when comparing original QA2.1 and QA2.2
+at their default colors. The full original model remains exactly 119 meshes
+and 142,214 triangles; no base asset file is edited.
+
+The final 890-assertion wardrobe regression exercises all 37 choices, all 35 color roles and
+independent dye changes, exact resource restoration, original geometry
+budget, attachment parenting, finite normals, winding/index validity, and
+individual garment ID JSON round trips. It also exercises all ten character
+designs with curated ensembles through 30 successive selections and 480 real
+animation sample frames, verifies one wearable per selected slot, a bounded
+32-template cache, and no remaining equipped nodes after full reset. The
+actual 3D garments were privately checked from front/side/back in five
+assembled outfit combinations; fitting tests protect the seated paws and
+the shape of the original strawberry while retaining the tail opening.
+These desktop software checks are not a phone performance or zero-clipping
+guarantee, especially at the most extreme player-edited shape/pose settings.
+
+For a private geometry diagnostic, after importing the authorized local
+model use `godot --headless --path . --script scripts/export_wardrobe_fit.gd -- /path/to/private/output expansion`.
+This exports five assembled runtime geometry looks. It must not be executed
+into the public repository or published as a character asset. All private
+render and mesh artifacts are excluded from source publication.

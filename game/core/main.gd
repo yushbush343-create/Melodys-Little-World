@@ -8,8 +8,15 @@ const WorldSaveScript = preload("res://core/world_save.gd")
 const RoomStyleScript = preload("res://core/room_style.gd")
 const Catalog = preload("res://scene/catalog.gd")
 const SoundScript = preload("res://core/cozy_sound.gd")
+const Collection = preload("res://scene/character_collection.gd")
+const Motion = preload("res://scene/character_motion.gd")
+const Atelier = preload("res://scene/atelier_actor.gd")
 const WardrobeScript = preload("res://scene/wardrobe.gd")
 
+var _portrait:Camera3D
+var _portrait_stage:Node3D
+var _portrait_lights:Array[DirectionalLight3D]=[]
+var _studio_active:=false
 var room: Node3D
 var rig: Camera3D
 var hud: Control
@@ -104,12 +111,67 @@ func _ready() -> void:
 	hud.sticker_remove_requested.connect(_sticker_remove_requested)
 	hud.stickers_clear_requested.connect(_stickers_clear_requested)
 	hud.cozy_action_requested.connect(_cozy_action_requested)
+	hud.character_model_requested.connect(_character_model_requested)
+	hud.character_shape_requested.connect(_character_shape_requested)
+	hud.character_shapes_reset_requested.connect(_character_shapes_reset)
+	hud.character_idle_requested.connect(_character_idle_requested)
+	hud.character_mood_requested.connect(_character_mood_requested)
+	hud.character_emote_requested.connect(_character_emote_requested)
+	hud.character_emote_stop_requested.connect(room.stop_emote)
+	hud.character_locomotion_requested.connect(_character_locomotion_requested)
+	hud.character_jump_requested.connect(_character_jump_requested)
+	hud.character_autonomy_requested.connect(_character_autonomy_requested)
+	hud.character_studio_changed.connect(_character_studio_changed)
+	room.character_performance_changed.connect(_refresh_character)
+	_portrait=Camera3D.new()
+	_portrait.name="CharacterFittingCamera"
+	_portrait.projection=Camera3D.PROJECTION_ORTHOGONAL
+	_portrait.keep_aspect=Camera3D.KEEP_HEIGHT
+	_portrait.near=.05
+	_portrait.far=30.
+	# Isolate the single real model from room occlusion during fitting.
+	_portrait.cull_mask=2|4
+	add_child(_portrait)
+	_portrait_stage=Node3D.new()
+	_portrait_stage.name="FittingDisplay"
+	add_child(_portrait_stage)
+	for spec in [[.76,.065,-.031,Color("#CDA8B6")],[.71,.032,-.018,Color("#F1DDE5")],[.64,.016,-.003,Color("#FFF2DF")]]:
+		var disc:=MeshInstance3D.new()
+		var geometry:=CylinderMesh.new()
+		geometry.top_radius=spec[0]
+		geometry.bottom_radius=spec[0]
+		geometry.height=spec[1]
+		geometry.radial_segments=64
+		disc.mesh=geometry
+		var mat:=StandardMaterial3D.new()
+		mat.albedo_color=spec[3]
+		mat.roughness=.85
+		disc.material_override=mat
+		disc.position.y=float(spec[2])-float(spec[1])*.5
+		disc.layers=4
+		_portrait_stage.add_child(disc)
+	_portrait_stage.hide()
+	# Fitting-only studio lamps: camera mask excludes the bedroom's default
+	# layer. Gentle key, fill and rim reveal microfiber and stitches.
+	for setup in [[Color("#FFF5E4"),.78],[Color("#E5E8FF"),.38],[Color("#FFDDE7"),.26]]:
+		var lamp:=DirectionalLight3D.new()
+		lamp.layers=4
+		lamp.light_cull_mask=2|4
+		lamp.light_color=setup[0]
+		lamp.light_energy=setup[1]
+		lamp.shadow_enabled=false
+		lamp.name="FittingLamp"+str(_portrait_lights.size())
+		add_child(lamp)
+		lamp.hide()
+		_portrait_lights.append(lamp)
+	rig.make_current()
 	placement.changed.connect(_placement_changed)
 	placement.selection_changed.connect(_edit_status)
 	_apply_options(graphics.default_options(),false)
 	_set_play(false)
 	_refresh_catalog()
 	_refresh_wardrobe()
+	_refresh_character()
 	_refresh_world_ui()
 	_load_room(false)
 	_dirty=false
@@ -117,6 +179,7 @@ func _ready() -> void:
 
 func _apply_options(value:Dictionary,mark_dirty:=true)->void:
 	options=graphics.apply(value)
+	_update_fitting_lights()
 	rig.set_reduced_motion(bool(options.reduced_motion))
 	room.set_reduced_motion(bool(options.reduced_motion))
 	sound.apply(options)
@@ -151,14 +214,170 @@ func _capture_state()->Dictionary:
 	if wardrobe!=null:
 		var look:Dictionary=wardrobe.get_state()
 		if not look.is_empty():state["wardrobe"]=look
+	var design:Dictionary=room.get_character_design()
+	if not design.is_empty():state["character_design"]=design
+	var performance:Dictionary=room.get_character_performance()
+	for key in ["idle","mood","locomotion"]:
+		var default_value:String={"idle":Motion.DEFAULT_IDLE,"mood":"neutral","locomotion":"walk"}[key]
+		if performance[key]!=default_value:state[key]=performance[key]
+	var auto:Dictionary=WorldSaveScript.canonical_autonomy(room.get_autonomy_options())
+	if not auto.is_empty():state["autonomy"]=auto
 	return state
+
+func _refresh_character()->void:
+	if not is_instance_valid(hud) or not is_instance_valid(room):return
+	var design:Dictionary=room.get_character_design()
+	hud.set_character_context(Collection.get_presets()+Atelier.get_presets(),Collection.get_shape_controls(design.get("model","original")),design,room.get_idle_options(),room.get_emote_options(),room.get_mood_options(),room.get_character_performance())
+
+func _atelier_requested(design:Dictionary)->bool:
+	var ok:bool=room.set_character_design(design)
+	if ok:
+		_mark_dirty()
+		sound.feedback("select")
+	_refresh_wardrobe()
+	_refresh_character()
+	return ok
+
+func _character_model_requested(id:String)->void:
+	if Atelier.owns({"model":id}):
+		if _atelier_requested({"model":id}):room.set_character_idle(Motion.DEFAULT_IDLE)
+		else:hud.notify_status("That look could not be loaded; previous look kept")
+		return
+	var preset:Dictionary={}
+	for row:Dictionary in Collection.get_presets():
+		if row.get("id")==id:preset=row;break
+	if preset.is_empty():
+		hud.notify_status("That look is not in the collection")
+		return
+	var previous:Dictionary=room.get_character_design()
+	var candidate:Dictionary={} if id=="original" else {"model":id}
+	var look:Dictionary=wardrobe.get_state()
+	var dye:Dictionary=look.get("colors",{})
+	# Explicit named selection loads a coordinated ensemble and its six
+	# signature dyes. Unrelated base and garment dye edits are preserved.
+	for row:Dictionary in Collection.get_presets():
+		for key in row.get("colors",{}):dye.erase(key)
+	for key in preset.get("colors",{}):dye[key]=preset.colors[key]
+	var ensemble:Dictionary=preset.get("outfit",{})
+	if ensemble.is_empty():look.erase("choices")
+	else:look["choices"]=ensemble
+	if dye.is_empty():look.erase("colors")
+	else:look["colors"]=dye
+	var ok:bool=WardrobeScript.is_valid_state(look) and room.set_character_design(candidate)
+	if ok and not wardrobe.set_state(look):
+		room.set_character_design(previous)
+		ok=false
+	if ok:
+		# Each explicitly selected model first presents its standing silhouette.
+		# A seated/other idle remains an intentional subsequent selection.
+		room.set_character_idle(Motion.DEFAULT_IDLE)
+		_mark_dirty()
+		_refresh_wardrobe()
+		sound.feedback("select")
+	else:hud.notify_status("That look could not be fitted; previous look kept")
+	_refresh_character()
+
+func _character_shape_requested(id:String,amount:float)->void:
+	var candidate:Dictionary=room.get_character_design()
+	var shapes:Dictionary=candidate.get("shapes",{})
+	shapes[id]=amount
+	candidate["shapes"]=shapes
+	if room.set_character_design(candidate):_mark_dirty()
+	else:hud.notify_status("That shape adjustment is outside the fitting range")
+	_refresh_character()
+
+func _character_shapes_reset()->void:
+	if room.get_atelier():return
+	var model:String=room.get_character_design().get("model","original")
+	if room.set_character_design({} if model=="original" else {"model":model}):_mark_dirty()
+	_refresh_character()
+
+func _character_idle_requested(id:String)->void:
+	if room.set_character_idle(id):_mark_dirty()
+	_refresh_character()
+
+func _character_mood_requested(id:String)->void:
+	if room.set_character_mood(id):_mark_dirty()
+	_refresh_character()
+
+func _character_locomotion_requested(id:String)->void:
+	if room.set_locomotion(id):_mark_dirty()
+	_refresh_character()
+
+func _character_autonomy_requested(kind:String,enabled:bool)->void:
+	var candidate:Dictionary=room.get_autonomy_options()
+	candidate[kind]=enabled
+	if room.set_autonomy_options(candidate):_mark_dirty()
+	else:hud.notify_status("Unknown automatic animation option")
+	_refresh_character()
+
+func _character_emote_requested(id:String)->void:
+	if room.play_emote(id):sound.feedback("select")
+	_refresh_character()
+
+func _character_jump_requested()->void:
+	if not room.request_jump():hud.notify_status("Jump unavailable during reduced motion or another jump")
+	_refresh_character()
+
+func _character_studio_changed(active:bool)->void:
+	_studio_active=active
+	room.set_character_studio(active)
+	if is_instance_valid(_portrait_stage):_portrait_stage.visible=active
+	_update_fitting_lights()
+	if active and is_instance_valid(_portrait):
+		_update_portrait()
+		_portrait.make_current()
+	elif is_instance_valid(rig):
+		rig.make_current()
+
+func _update_fitting_lights()->void:
+	for i in _portrait_lights.size():
+		var lamp:DirectionalLight3D=_portrait_lights[i]
+		lamp.visible=_studio_active and bool(options.get("lighting",true)) and (i==0 or options.get("preset","high")!="battery")
+
+func _update_portrait()->void:
+	if not is_instance_valid(_portrait):return
+	var actor:Node3D=room.get_character()
+	var screen:=get_viewport().get_visible_rect().size
+	if screen.y<1. or screen.x<1.:return
+	# Live single camera: target lives in the right-hand unobstructed preview.
+	var left:=minf(340.*screen.y/540.,screen.x*.70)
+	if hud.has_method("get_character_panel_rect"):
+		var panel:Rect2=hud.get_character_panel_rect()
+		if panel.has_area():left=clampf(panel.end.x,0.,screen.x*.76)
+	if is_instance_valid(_portrait_stage):_portrait_stage.global_position=actor.global_position
+	var target:=actor.global_position+Vector3(0,.68,0)
+	var forward:=actor.global_transform.basis.z.normalized()
+	var eye:=target+forward*2.10+Vector3(0,.32,0)
+	var basis:=Transform3D(Basis.IDENTITY,eye).looking_at(target,Vector3.UP).basis
+	var visible_width:=maxf(screen.x-left,1.)
+	var ratio:=visible_width/screen.y
+	_portrait.size=maxf(2.03,1.52/ratio)
+	# Move the optical axis left: the character appears in the side preview.
+	var shift:=left/screen.y*_portrait.size*.5
+	_portrait.global_transform=Transform3D(basis,eye-basis.x*shift)
+	var light_offsets:=[forward*2.0-basis.x*1.45+Vector3(0,2.0,0),forward*1.4+basis.x*1.65+Vector3(0,.65,0),-forward*1.6+Vector3(0,1.8,0)]
+	for i in _portrait_lights.size():
+		_portrait_lights[i].global_transform=Transform3D(Basis.IDENTITY,target+light_offsets[i]).looking_at(target,Vector3.UP)
 
 func _refresh_wardrobe()->void:
 	if wardrobe==null or not is_instance_valid(hud):return
+	var atelier:Atelier=room.get_atelier()
+	if atelier:
+		hud.set_wardrobe_context(atelier.get_options(),atelier.get_color_parts(),atelier.get_wardrobe_state())
+		return
 	room.refresh_character_render_layer()
 	hud.set_wardrobe_context(wardrobe.get_options(),wardrobe.get_color_parts(),wardrobe.get_state())
 
 func _wardrobe_choice(slot:String,choice:String)->void:
+	if room.get_atelier():
+		var design:Dictionary=room.get_character_design()
+		var removed:Array=design.get("removed",[])
+		removed.erase(slot)
+		if choice=="off":removed.append(slot)
+		design["removed"]=removed
+		if not _atelier_requested(design):hud.notify_status("That piece could not be changed")
+		return
 	var ok:bool=wardrobe.set_choice(slot,"original" if choice.is_empty() else choice)
 	_refresh_wardrobe()
 	if ok:
@@ -167,6 +386,14 @@ func _wardrobe_choice(slot:String,choice:String)->void:
 	else:hud.notify_status("That accessory could not be applied")
 
 func _wardrobe_color(part:String,color:String)->void:
+	if room.get_atelier():
+		var design:Dictionary=room.get_character_design()
+		var dyes:Dictionary=design.get("dyes",{})
+		if color.is_empty():dyes.erase(part)
+		else:dyes[part]=color
+		design["dyes"]=dyes
+		if not _atelier_requested(design):hud.notify_status("Choose a valid six-digit color")
+		return
 	var ok:bool=wardrobe.set_color(part,color)
 	_refresh_wardrobe()
 	if ok:
@@ -175,6 +402,9 @@ func _wardrobe_color(part:String,color:String)->void:
 	else:hud.notify_status("Choose a valid six-digit color")
 
 func _wardrobe_reset()->void:
+	if room.get_atelier():
+		if _atelier_requested({"model":room.get_character_design().model}):hud.notify_status("Original look restored")
+		return
 	if wardrobe.set_state({}):
 		_refresh_wardrobe()
 		_mark_dirty()
@@ -305,6 +535,7 @@ func _apply_world_data(state:Dictionary)->bool:
 	# The old layout is recoverable and the active-slot pointer isn't changed
 	# until the candidate is known spatially valid. Every layout reserves spawn.
 	if state.is_empty():return false
+	if not Collection.is_valid_state(state.get("character_design",{})) or not Motion.is_valid_idle(state.get("idle",Motion.DEFAULT_IDLE)) or not Motion.is_valid_mood(state.get("mood","neutral")) or not Motion.is_valid_locomotion(state.get("locomotion","walk")) or not WardrobeScript.is_valid_state(state.get("wardrobe",{})) or not WorldSaveScript.is_valid_autonomy(state.get("autonomy",{})):return false
 	var previous:=_capture_state()
 	var previous_history:Dictionary=placement.capture_editor_history()
 	var character:Node3D=room.get_character()
@@ -323,6 +554,10 @@ func _apply_world_data(state:Dictionary)->bool:
 		ok=placement.replace_layout(state.get("layout",[]))
 	if ok:
 		ok=wardrobe.set_state(state.get("wardrobe",{}))
+	if ok:
+		ok=room.set_character_design(state.get("character_design",{}))
+	if ok:
+		ok=room.set_character_idle(state.get("idle",Motion.DEFAULT_IDLE)) and room.set_character_mood(state.get("mood","neutral")) and room.set_locomotion(state.get("locomotion","walk")) and room.set_autonomy_options(state.get("autonomy",{}))
 	if not ok:
 		placement.replace_layout([])
 		room.set_template(previous.template)
@@ -331,7 +566,13 @@ func _apply_world_data(state:Dictionary)->bool:
 		placement.replace_layout(previous.layout)
 		placement.restore_editor_history(previous_history)
 		wardrobe.set_state(previous.get("wardrobe",{}))
+		room.set_character_design(previous.get("character_design",{}))
+		room.set_character_idle(previous.get("idle",Motion.DEFAULT_IDLE))
+		room.set_character_mood(previous.get("mood","neutral"))
+		room.set_locomotion(previous.get("locomotion","walk"))
+		room.set_autonomy_options(previous.get("autonomy",{}))
 		_refresh_wardrobe()
+		_refresh_character()
 		character.transform=previous_pose
 		_loading_world=false
 		editing=was_editing
@@ -349,6 +590,7 @@ func _apply_world_data(state:Dictionary)->bool:
 	_status=""
 	_refresh_catalog()
 	_refresh_wardrobe()
+	_refresh_character()
 	_loading_world=false
 	_dirty=false
 	_edit_status()
@@ -560,6 +802,7 @@ func _edit_action(action:String)->void:
 
 func _process(delta:float)->void:
 	if _app_paused or options.is_empty():return
+	if _studio_active:_update_portrait()
 	if _dirty:
 		_save_delay-=delta
 		if _save_delay<=0.0:_save_room(false)

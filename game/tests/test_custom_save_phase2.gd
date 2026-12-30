@@ -55,8 +55,8 @@ func _run()->void:
 	expected.wardrobe=validation.state
 	ck(s.save_world(id,d),"validated independent colors and wardrobe saved")
 	var current:Dictionary=JSON.parse_string(FileAccess.get_file_as_string(s._base(id)))
-	ck(current.version==4,"new save uses schema v4, protecting against prior clients")
-	ck(s.select_world(id) and JSON.parse_string(FileAccess.get_file_as_string(s._active_path())).version==4,"new active marker uses v4")
+	ck(current.version==5,"new save uses schema v5, protecting against prior clients")
+	ck(s.select_world(id) and JSON.parse_string(FileAccess.get_file_as_string(s._active_path())).version==5,"new active marker uses v5")
 	ck(s.load_world(id)==expected,"canonical color + wardrobe + anime roundtrip")
 	ck(s.load_world(id).wardrobe.choices.sticker=="hood_star" and s.load_world(id).wardrobe.colors.hat_primary=="#22AABB" and s.load_world(id).wardrobe.colors.bag_trim=="#AA2244" and s.load_world(id).wardrobe.colors.sticker_primary=="#EEBB77","independent wearable and sticker overrides persisted")
 	ck(Store.new(path,path+"/none.json").load_world(id)==expected,"actual local reopen roundtrip")

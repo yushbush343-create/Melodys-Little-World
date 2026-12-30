@@ -29,6 +29,16 @@ static func _pt(id:String,a:float,t:float,pad:=0.0)->Vector3:
 			hem=-.455+.022*cos(12.0*a);flare=.207;ripple=.031;top=.210-.05*side
 		"moonbeam_bed_jacket":
 			hem=-.265-.047*cos(a)+.015*cos(a*2.0);flare=.035;ripple=.007;top=.265-.052*side
+		"almond_bakery_pinafore":
+			hem=-.431+.021*cos(8.0*a);flare=.155;ripple=.017;top=.04
+		"ribbon_ballet_tutu":
+			hem=-.355+.044*cos(14.0*a);flare=.233;ripple=.042;top=.175-.043*side
+		"rain_garden_coat":
+			hem=-.371-.055*far_side+.019*cos(6.0*a);flare=.112;ripple=.009;top=.265-.046*side
+		"sailor_day_dress":
+			hem=-.422-.024*cos(14.0*a);flare=.170;ripple=.029;top=.203-.031*side
+		"cloud_sleep_set":
+			hem=-.329+.026*cos(8.0*a);flare=.058;ripple=.012;top=.23-.054*side
 		_:
 			hem=-.414+.055*cos(8.0*a);flare=.164;ripple=.025;top=.198-.050*side
 	hem=lerpf(hem,.117,_tail(a))
@@ -47,6 +57,11 @@ static func _pt(id:String,a:float,t:float,pad:=0.0)->Vector3:
 		"picnic_check_dress":spread=1.18
 		"moonbeam_bed_jacket":spread=.97
 		"tulip_tea_frock":spread=1.16
+		"almond_bakery_pinafore":spread=1.12
+		"ribbon_ballet_tutu":spread=1.24
+		"rain_garden_coat":spread=1.13
+		"sailor_day_dress":spread=1.18
+		"cloud_sleep_set":spread=1.00
 	var flourish:=pow(clampf(t,0,1),1.13)*(.48+.52*side)*(1.0-_tail(a))
 	rx=lerpf(rx,spread+folds,flourish)
 	return Vector3((rx+pad)*sin(a),y,(.53*ell+.032+drape*(.20+.80*side)+pad)*cos(a))
@@ -103,6 +118,23 @@ static func _panel_color(id:String,i:int,j:int,a:float,t:float,main:Color,trim:C
 			if absf(wrapf(a,-PI,PI))<.17:return trim.lerp(main,.27)
 			var checker:=((i+2*j)%12)<6 and ((i-2*j+48)%12)<6
 			return main.lightened(.065 if checker else .009)
+		"almond_bakery_pinafore":
+			if j in [0,1,15]:return trim
+			return main.lerp(trim,.36 if (i%9)<2 else .11)
+		"ribbon_ballet_tutu":
+			return main.lerp(trim,lerpf(.06,.55,t)+.08*cos(a*14))
+		"rain_garden_coat":
+			if j<2 or j>13:return trim.lerp(main,.30)
+			var front:=absf(wrapf(a,-PI,PI))
+			if front<.16:return trim.lerp(main,.22)
+			return main.lightened(.07*(.5+.5*cos(a*6)))
+		"sailor_day_dress":
+			if j<3:return trim
+			if j in [11,14]:return trim
+			return main.lightened(.07*(.5+.5*cos(a*14)))
+		"cloud_sleep_set":
+			var stripes:=(j/2)%2
+			return main.lerp(trim,.18 if stripes else .38)
 		_:
 			if j<3:return trim.lerp(main,.18)
 			if j>=13:return main.lerp(trim,.24)
@@ -238,7 +270,8 @@ static func _lap(b,id:String,main:Color,trim:Color,side:float)->void:
 			var scallop:=.042*cos(s*TAU*5) if id in ["berry_market_apron","tulip_tea_frock"] else 0.0
 			var end:=.95+.43*maxf(0,sin(a))+.20*maxf(0,-cos(a))+scallop
 			end=lerpf(end,minf(end,1.03),smoothstep(.54,.75,cos(a)))
-			if id=="moonbeam_bed_jacket":end-=.145
+			if id in ["moonbeam_bed_jacket","cloud_sleep_set"]:end-=.145
+			elif id=="ribbon_ballet_tutu":end-=.09
 			var ph:=lerpf(.36,end,t)
 			var norm:=Vector3(side*sin(a)*sin(ph)/.396,cos(ph)/.425,cos(a)*sin(ph)/.346).normalized()
 			var pt:=Vector3(side*(.49+.396*sin(a)*sin(ph)),-.19+.425*cos(ph),.37+.347*cos(a)*sin(ph))
@@ -254,6 +287,11 @@ static func _lap(b,id:String,main:Color,trim:Color,side:float)->void:
 				if j%3==0:col=col.lerp(main,.35)
 			elif id=="moonbeam_bed_jacket":col=main.lerp(trim,.14)
 			elif id=="tulip_tea_frock":col=main.lerp(trim,.21 if int(i/4.0)%2 else .43)
+			elif id=="almond_bakery_pinafore":col=main.lerp(trim,.47 if i%7<2 else .13)
+			elif id=="ribbon_ballet_tutu":col=main.lerp(trim,.14+float(j)*.097)
+			elif id=="rain_garden_coat":col=main.lerp(trim,.25 if j==4 else .035)
+			elif id=="sailor_day_dress":col=trim if j in [2,4] else main
+			elif id=="cloud_sleep_set":col=main.lerp(trim,.43 if j%2 else .19)
 			elif j in [0,4]:col=trim.lerp(main,.26)
 			var k:int=b.v.size()
 			for z in [j*(n+1)+i,j*(n+1)+i+1,(j+1)*(n+1)+i,(j+1)*(n+1)+i+1]:
@@ -264,7 +302,7 @@ static func _lap(b,id:String,main:Color,trim:Color,side:float)->void:
 	_tube(b,right,.007,trim.lerp(main,.30))
 
 static func build(b,id:String,main:Color,trim:Color)->bool:
-	if id not in ["berry_market_apron","picnic_check_dress","moonbeam_bed_jacket","tulip_tea_frock"]:return false
+	if id not in ["berry_market_apron","picnic_check_dress","moonbeam_bed_jacket","tulip_tea_frock","almond_bakery_pinafore","ribbon_ballet_tutu","rain_garden_coat","sailor_day_dress","cloud_sleep_set"]:return false
 	_shell(b,id,main,trim)
 	for side in [-1,1]:_lap(b,id,main,trim,side)
 	_edge(b,id,1,.012,trim)
@@ -310,6 +348,16 @@ static func build(b,id:String,main:Color,trim:Color)->bool:
 				var a:=TAU*k/6+.22
 				_cutout(b,id,a,.14,_shape("flower",25),.088,.072,trim,ROSE.lerp(trim,.6),.008)
 				_button(b,id,a,.14,.019,GOLD)
+		"almond_bakery_pinafore":
+			_bakery(b,id,main,trim)
+		"ribbon_ballet_tutu":
+			_tutu(b,id,main,trim)
+		"rain_garden_coat":
+			_raincoat(b,id,main,trim)
+		"sailor_day_dress":
+			_sailor(b,id,main,trim)
+		"cloud_sleep_set":
+			_pajamas(b,id,main,trim)
 	return true
 
 static func _stitches_partial(b,id:String,sg:float,trim:Color)->void:
@@ -317,3 +365,116 @@ static func _stitches_partial(b,id:String,sg:float,trim:Color)->void:
 	for k in 5:
 		var a:=sg*(1.77+.16*k)
 		_line(b,id,a,.16,a+sg*.195,.49,.0044,trim.lerp(Color("#B39BC6"),.54),5)
+
+static func _bakery(b,id:String,main:Color,trim:Color)->void:
+	# Widening pinny front, smooth cream base, crossed bias tape at shoulders.
+	var start:int=b.v.size()
+	for j in range(9):
+		for i in range(25):
+			var s:float=i/24.0;var f:float=j/8.0
+			var a:float=(s*2-1)*(.56+.51*f)
+			var t:float=lerpf(-.51+.10*cos(TAU*s),.16,f)
+			_face(b,_on(id,a,t,.012),_normal(id,a,t),trim.lerp(main,.09+.045*cos(s*TAU*6)))
+	for j in range(8):
+		for i in range(24):
+			var k:=start+j*25+i;b.ix.append_array(PackedInt32Array([k,k+1,k+25,k+1,k+26,k+25]))
+	var neckline:=PackedVector3Array()
+	for i in 25:neckline.append(b.v[start+i])
+	_tube(b,neckline,.0084,main.lightened(.16))
+	for side in [-1,1]:
+		_ribbon_field(b,id,side*.60,side*1.6,-.42,-.57,.07,trim)
+		_ribbon_field(b,id,side*1.6,side*2.7,-.57,.15,.072,trim)
+		# Deep, padded catch-all apron pocket, blanket stitch and a little biscuit.
+		_cutout(b,id,side*1.65,.61,_shape("oval",26),.24,.22,trim,main.darkened(.13),.037)
+		_line(b,id,side*1.84,.46,side*1.46,.46,.0074,main,10)
+		_cutout(b,id,side*1.65,.59,_shape("heart",20),.086,.104,main.darkened(.14),trim,.045)
+		for k in 3:
+			var ang:float=side*1.65+.043*cos(TAU*k/3)
+			_button(b,id,ang,.58+.035*sin(TAU*k/3),.009,trim)
+	_stitches(b,id,.88,trim,26,.045)
+
+# Real layered ruffle panels, not another printed shell. Circumferential
+# bands drape between different radii. Tutu overskirt flares in side/back
+# quadrants while the lifted front and tail notch remain clear.
+static func _tutu(b,id:String,main:Color,trim:Color)->void:
+	for tier in range(2):
+		var t0:=.27+.32*tier;var t1:=t0+.29
+		var rim:=PackedVector3Array();var inner:=PackedVector3Array()
+		var start:int=b.v.size();var count:=72
+		for j in range(4):
+			var q:=j/3.0
+			for i in count:
+				var a:=TAU*i/count;var t:=lerpf(t0,t1,q)
+				var extra:=.014+.038*q*pow(absf(sin(a)),3.0)*(1.0-_tail(a))
+				var n:=_normal(id,a,t)
+				var pt:=_pt(id,a,t)+n*extra
+				pt.y+=.016*cos(14*a)*q
+				pt.z=clampf(pt.z,-.98,.633)
+				_face(b,pt,n,trim.lerp(main,.49 if tier==0 else .25))
+				if j==0:inner.append(pt)
+				if j==3:rim.append(pt)
+		for j in 3:
+			for i in count:
+				var k:=start+j*count+i;var l:=start+j*count+(i+1)%count
+				b.ix.append_array(PackedInt32Array([k,k+count,l,l,k+count,l+count]))
+		_tube(b,rim,.008,trim,true,5)
+	_edge(b,id,.20,.016,main.darkened(.17))
+	for side in [-1,1]:
+		_cutout(b,id,side*1.58,.20,_shape("heart",22),.144,.088,trim,main,.019)
+		_line(b,id,side*1.63,.25,side*1.94,.40,.006,trim,7)
+
+static func _raincoat(b,id:String,main:Color,trim:Color)->void:
+	# Double-breasted coat piping, waist seam, raised drop-shaped side pockets.
+	_edge(b,id,.43,.012,main.darkened(.18))
+	for side in [-1,1]:
+		_ribbon_field(b,id,side*.09,side*1.30,.36,-.04,.15,trim.lerp(main,.32))
+		_ribbon_field(b,id,side*1.30,side*2.55,-.04,.14,.13,trim.lerp(main,.32))
+		_line(b,id,side*1.25,.32,side*1.25,.62,.009,main.darkened(.16),9)
+		for k in 3:_button(b,id,side*.42,.30+k*.21,.035,trim)
+		_cutout(b,id,side*1.63,.69,_shape("petal",24),.17,.175,trim,main.darkened(.12),.026)
+		for k in range(2):
+			_cutout(b,id,side*(1.92+.13*k),.43+.12*k,_shape("petal",12),.050,.061,trim.lerp(main,.4),main.darkened(.1),.012)
+	# Back vent with the seam lifted over the tail.
+	for side in [-1,1]:_line(b,id,PI+side*.54,.49,PI+side*.53,.98,.011,trim,8)
+
+static func _sailor(b,id:String,main:Color,trim:Color)->void:
+	# Square sailor yoke across the back. The overlay has a definite shoulder
+	# silhouette, two rows of contrast braid and a rounded embroidered edge.
+	var start:int=b.v.size();var count:=31
+	var edge:=PackedVector3Array();var inset:=PackedVector3Array()
+	for j in range(6):
+		for i in count:
+			var a:=lerpf(1.09,TAU-1.09,i/float(count-1));var v:=j/5.0
+			var end:=.49+.07*pow(absf(cos(a)),.4)
+			var t:=lerpf(-.03,end,v)
+			var n:=_normal(id,a,t)
+			var pt:=_on(id,a,t,.017+v*.014)
+			_face(b,pt,n,trim.lerp(main,.04 if j<4 else .10))
+			if j==5:edge.append(pt)
+			if j==4:inset.append(pt+n*.004)
+	for j in range(5):
+		for i in count-1:
+			var k:=start+j*count+i
+			b.ix.append_array(PackedInt32Array([k,k+1,k+count,k+1,k+count+1,k+count]))
+	_tube(b,edge,.013,main,false,6);_tube(b,inset,.006,main,false,5)
+	for side in [-1,1]:
+		_line(b,id,side*.59,.19,side*1.08,.02,.013,trim,10)
+		_cutout(b,id,side*1.50,.62,_shape("star",25),.10,.114,trim,main.darkened(.21),.025)
+	_edge(b,id,.70,.009,trim)
+
+static func _pajamas(b,id:String,main:Color,trim:Color)->void:
+	# Soft ribbed edge, broad pajama blouse with rounded cloud pockets and
+	# little stitched moons. Short lap panels retain their separate paw shape.
+	_edge(b,id,.80,.013,main.lerp(trim,.27))
+	_stitches(b,id,.91,trim,36,.038)
+	for side in [-1,1]:
+		_ribbon_field(b,id,side*.08,side*.99,.5,-.04,.090,trim)
+		for k in 3:
+			_cutout(b,id,side*(1.50+.12*k),.67-.035*cos(k*PI/2),_shape("oval",14),.08,.086,trim,trim.lerp(main,.40),.017)
+		_cutout(b,id,side*1.72,.36,_shape("star",20),.073,.090,trim,main.darkened(.14),.009)
+		var cres:=PackedVector3Array()
+		for k in 13:
+			var a:=TAU*k/15+PI*.46
+			cres.append(_on(id,side*1.79+cos(a)*.065,.44+sin(a)*.090,.014))
+		_tube(b,cres,.012,trim,false,5)
+	for k in 3:_button(b,id,.13,.23+k*.24,.028,trim)
