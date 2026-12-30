@@ -7,9 +7,9 @@ const FOOT_Y := .084 # Ankle height at rest.
 # duty: part of the cycle a foot is planted; step: metres it travels planted.
 # base/dip/air: body height at rest, mid-stance and mid-flight. Angles: degrees.
 const GAITS := {
-	"run":{"duty":.36,"step":.14,"base":-.025,"dip":-.010,"air":.036,"lift":.06,"toe":36.,"lean":17.,"arm":-12.,"swing":30.,"elbow":-42.,"out":4.,"ears":-15.,"flap":6.,"tilt":2.},
-	"sneak":{"duty":.62,"step":.12,"base":-.036,"dip":-.004,"air":.0,"lift":.034,"toe":16.,"lean":9.,"arm":-34.,"swing":7.,"elbow":-26.,"out":5.,"ears":-7.,"flap":2.,"tilt":5.},
-	"skip":{"duty":.30,"step":.11,"base":-.012,"dip":-.014,"air":.095,"lift":.08,"toe":24.,"lean":3.,"arm":-4.,"swing":36.,"elbow":-18.,"out":13.,"ears":-4.,"flap":18.,"tilt":8.},
+	"run":{"duty":.32,"step":.105,"base":-.015,"dip":-.006,"air":.036,"lift":.024,"toe":36.,"lean":17.,"arm":-12.,"swing":30.,"elbow":-42.,"out":4.,"ears":-15.,"flap":6.,"tilt":2.},
+	"sneak":{"duty":.62,"step":.10,"base":-.024,"dip":-.004,"air":.0,"lift":.022,"toe":16.,"lean":9.,"arm":-34.,"swing":7.,"elbow":-26.,"out":5.,"ears":-7.,"flap":2.,"tilt":5.},
+	"skip":{"duty":.30,"step":.11,"base":-.010,"dip":-.010,"air":.095,"lift":.032,"toe":24.,"lean":3.,"arm":-4.,"swing":36.,"elbow":-18.,"out":13.,"ears":-4.,"flap":18.,"tilt":8.},
 }
 
 ## Ground covered by one cycle, in unscaled model metres.
