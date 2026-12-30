@@ -7,11 +7,18 @@ project="$(cd "$(dirname "$0")/.." && pwd -P)"
 tools="$ANDROID_HOME/build-tools/36.1.0"
 sig="$("$tools/apksigner" verify --verbose --print-certs "$apk")"
 printf '%s\n' "$sig"
+if [[ -n "${GODOT_ANDROID_KEYSTORE_DEBUG_PATH:-}" ]]; then
+  : "${JAVA_HOME:?Set JAVA_HOME to verify the requested signer}"
+  : "${GODOT_ANDROID_KEYSTORE_DEBUG_USER:?Missing local QA signing alias}"
+  : "${GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD:?Missing local QA signing password}"
+  expected_signer="$("$JAVA_HOME/bin/keytool" -exportcert -keystore "$GODOT_ANDROID_KEYSTORE_DEBUG_PATH" -storepass:env GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD -alias "$GODOT_ANDROID_KEYSTORE_DEBUG_USER" | sha256sum | cut -d' ' -f1)"
+  grep -Fxiq "Signer #1 certificate SHA-256 digest: $expected_signer" <<<"$sig" || { echo 'Signed artifact does not match this QA identity.' >&2; exit 1; }
+fi
 grep -Fxq 'Verified using v2 scheme (APK Signature Scheme v2): true' <<<"$sig"
 grep -Fxq 'Verified using v3 scheme (APK Signature Scheme v3): true' <<<"$sig"
 "$tools/zipalign" -c -P 16 4 "$apk"
 badging="$("$tools/aapt" dump badging "$apk")"
-grep -Fq "package: name='dev.melodyslittleworld.personal.qa2' versionCode='6' versionName='0.3.0-qa2'" <<<"$badging"
+grep -Fq "package: name='dev.melodyslittleworld.personal.qa21' versionCode='7' versionName='0.3.1-qa21'" <<<"$badging"
 grep -Fxq "native-code: 'arm64-v8a'" <<<"$badging"
 grep -Fxq "targetSdkVersion:'36'" <<<"$badging"
 grep -Fxq "sdkVersion:'24'" <<<"$badging"
@@ -35,11 +42,17 @@ model=project/'assets/local/my_melody.glb'
 with model.open('rb') as f:
     assert hashlib.file_digest(f,'sha256').hexdigest()=='e10aedf575db12a1ff6b420532fd8ce97846dc2e524f9cd50cc40057983dbb0a', 'full detail hero GLB mismatch (no LOD permitted)'
 print('Source full-detail hero SHA256 verified (no LOD).')
-atlas=project/'assets/catalog/thumbnails.png'
-with atlas.open('rb') as f:
-    atlas_hash=hashlib.file_digest(f,'sha256').hexdigest()
-assert atlas_hash!='a31ea855c89ddd9632e56ffa90815a12e957e6718a04c1d3f043a7dc36ff742a','Catalog atlas incorrectly reverted to pre-polish QA1'
-print('Current polished catalog atlas SHA256:',atlas_hash)
+# Pin exact author-approved QA11 atlas and QA2 four material preview paintings.
+proofs={
+ 'thumbnails.png':'2c35aec57c924b5bd03e881020ee241a1687fd8418d1a38c179ae8e1b58ef1a8',
+ 'style-plush.png':'fcfd49c94249516981a271fe2c3b7c2aea07bbe14d3cf233a5da17130cefec01',
+ 'style-clay.png':'97640642b2e99664e711dfe9d0ae6cdc9c82b8a203d16b921d32b13a51458576',
+ 'style-anime.png':'b7b6a58197af42bd7326b3617c231660972250f2c5dc172b396bba9a2a832819',
+ 'style-toy.png':'f0cbe733f0c094c475b983f38a763a346d279da1036b1655256150a625da945d',
+}
+for name,sha in proofs.items():
+    assert hashlib.sha256((project/'assets/catalog'/name).read_bytes()).hexdigest()==sha,'source catalog or style art changed: '+name
+print('Original polished QA11 atlas and QA2 four style previews: all five exact SHA256 matched.')
 with ZipFile(p) as z:
     assert z.testzip() is None,'corrupt payload'
     n=z.namelist()
@@ -72,7 +85,9 @@ with ZipFile(p) as z:
         return 'assets/'+dest
     hero=exact_import('assets/local/my_melody.glb','.scn')
     assert [k for k in n if k.startswith('assets/.godot/imported/my_melody.glb-') and k.endswith('.scn')]==[hero],'unexpected personal character scene'
-    for image in ('my_melody_0.png','my_melody_1.png'):
+    personal_textures={'my_melody_0.png':'d011028be81f3f7b0c8ba84f55e4745670ab77eb29581b8dbd418dd4e6bd2488','my_melody_1.png':'e72cfd9b3dc73e6371517098082c05ff375da68516bad609994e14d4c2010f08'}
+    for image,sha in personal_textures.items():
+        assert hashlib.sha256((project/'assets/local'/image).read_bytes()).hexdigest()==sha,'private texture identity mismatch '+image
         exact_import('assets/local/'+image,'.ctex')
     print('Exact packed hero scene/textures match verified fresh GLB import.')
     assert not any(k.startswith('assets/assets/local/') and 'my_melody' not in k.lower() for k in n),'unexpected private local asset'
@@ -80,10 +95,10 @@ with ZipFile(p) as z:
     for image in ('thumbnails.png','style-plush.png','style-clay.png','style-anime.png','style-toy.png'):
         exact_import('assets/catalog/'+image,'.ctex')
     print('Catalog atlas and all four material previews match fresh source import stamps and packed bytes.')
-    for shader in ('room_clay.gdshader','room_anime.gdshader','room_toy.gdshader'):
+    for shader in ('room_clay.gdshader','room_anime.gdshader','room_toy.gdshader','fabric_ink.gdshader','fabric_ink_toon.gdshader','fabric_ink.gdshaderinc'):
         assert any(shader in k for k in n),'missing visual style shader '+shader
-    for script in ('scene/wardrobe','scene/wardrobe_accessories'):
-        assert any('assets/'+script+suffix in n for suffix in ('.gdc','.gd')),'missing wardrobe runtime '+script
+    for script in ('scene/wardrobe','scene/wardrobe_accessories','core/fabric_patterns','scene/surface_stickers','scene/wardrobe_garments','ui/stitch_canvas','ui/stitch_studio'):
+        assert any('assets/'+script+suffix in n for suffix in ('.gdc','.gd')),'missing QA21 runtime '+script
     for clip in ('breeze','invalid','pet','place','select'):
         assert any(k.startswith('assets/.godot/imported/'+clip+'.wav-') and k.endswith('.sample') for k in n),'packaged audio missing '+clip
     for font in ('Fraunces','Nunito'):

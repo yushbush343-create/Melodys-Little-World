@@ -20,3 +20,18 @@ Existing per-world temp/backup recovery, atomic save, unknown schema protection 
 - Existing regression reruns: **WorldSave 72/72**, **world runtime 27/27**, **sandbox placement 77/77** including 100 actual placed model instances, **QA1.1 saved furniture compatibility 33/33**. One old v2 fixture explicitly stamps version 2 (previously relied on writer's current schema number). No prior assertions removed.
 
 Run each test in its own empty XDG_CONFIG_HOME/XDG_CACHE_HOME/XDG_DATA_HOME, matching Godot headless. Require explicit markers `QA2_COLORS_RESULT checks=69 failed=0`, `QA2_CUSTOM_SAVE_RESULT checks=41 failed=0`, `QA2_RUNTIME_RESULT checks=32 failed=0`, zero exit, no script/engine errors. These are host state and actual-scene geometry/material checks; not physical phone install, screen touch quality or render-performance validation. All test data is isolated, never the user's save.
+
+### QA2.1: four full garments
+
+The **Full outfit** selector is independent of Collars & capes, headwear, bow, bag, both wrists, and hood appliqués. Choose **Original plush** to take only the dress off. Each garment has a fitted front, two open-sided thigh panels, a back with a shaped opening above the cotton tail, and distinct primary/binding dyes. You can use the shared outfit defaults, override those just for the full outfit, or reset to that garment’s own palette. Original clothing and held items are not deleted.
+
+| Garment | Construction |
+| --- | --- |
+| Berry market apron | Square bib, crossed apron ties, berry-shaped hip pockets with leaf appliqués, seed dots, blanket stitching. |
+| Bluebell picnic dress | Overlapping warp/weft check, raised waistband, bound shoulder straps, heart pockets, petal hem. |
+| Moonbeam bed jacket | Cropped quilted body, overlapping shawl lapels, three buttons, star appliqués and a stitched crescent at the back. |
+| Tulip tea frock | Eight raised tulip petals, curved piping, petal-vein seams and a little flower at each yoke panel. |
+
+The full garments are original deterministic triangle meshes. They attach to the existing animated **Body** pivot, not to the head. No source character mesh, material, skeleton or polygon count is replaced; the dress has its own vertex-colour mesh. The original strawberry and front paw embroidery intentionally remain in front. Turning My Melody around reveals the garment backs and pocket detail. Dress fabrics are authored designs; the free-paint furniture editor does not overwrite wardrobe fabrics.
+
+The sparse wardrobe payload still uses `choices` and `colors`. New stable slot: `dress`; new per-slot controls: `dress_primary`, `dress_trim`. The only new choice IDs are `berry_market_apron`, `picnic_check_dress`, `moonbeam_bed_jacket` and `tulip_tea_frock`. Individual selection, palette changes, JSON round trips, garment coverage, motion and full reset are covered by `tests/test_wardrobe.gd`. All 14 prior choices and 33 prior color controls remain available.

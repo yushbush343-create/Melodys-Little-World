@@ -9,6 +9,8 @@ var base_triangles:=0
 var wearable_max:=0
 var max_all:=0
 var slots_tested:=0
+var clothes_count:=0
+var old_wearable_max:=0
 func _initialize()->void:call_deferred("_run")
 func ck(ok:bool,label:String)->void:
 	checks+=1
@@ -70,7 +72,7 @@ func _run()->void:
 	ck(_wardrobe.setup(room),"wardrobe setup on actual original character anchors")
 	ck(_wardrobe.get_state()=={},"empty means original appearance")
 	ck(exact_restored() and unchanged_geometry(),"setup does not mutate source surfaces")
-	ck(_wardrobe.get_options().size()==7 and _wardrobe.get_color_parts().size()==33,"seven slots thirty-three color roles")
+	ck(_wardrobe.get_options().size()==8 and _wardrobe.get_color_parts().size()==35,"eight slots retain all 33 earlier color roles plus two dress dyes")
 	var refs_count:=0
 	for role in _wardrobe._parts:
 		refs_count+=_wardrobe._parts[role].size()
@@ -114,9 +116,28 @@ func _run()->void:
 			ck(worn!=null and worn.get_meta("wardrobe_choice")==id,"stable accessory under real pivot "+id)
 			if worn:
 				var stats:=geometry(worn)
-				ck(stats.triangles>0 and stats.triangles<3500 and stats.nodes==1,"one bounded real geometry batch "+id+" "+str(stats))
+				ck(stats.triangles>0 and stats.triangles<(12000 if slot=="dress" else 3500) and stats.nodes==1,"one bounded real geometry batch "+id+" "+str(stats))
 				ck(stats.bad==0 and stats.reversed==0 and stats.degenerate==0,"valid clock-wise normals "+id+" "+str(stats))
 				wearable_max=maxi(wearable_max,stats.triangles)
+				if slot=="dress":
+					clothes_count+=1
+					ck(anchor.get_parent().name=="Body","garment is anchored to the actual torso "+id)
+					var surface:MeshInstance3D=worn.get_node("WearableSurface")
+					var bb:=surface.mesh.get_aabb()
+					ck(bb.size.x>1.35 and bb.size.y>.35 and bb.size.z>.96,"front/side/back full torso coverage "+id+" "+str(bb))
+					var verts:PackedVector3Array=surface.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+					var no_floor_or_face:=true
+					var outside_left:=0;var outside_right:=0
+					for v in verts:
+						if v.y<.11 and v.z>-.26:
+							if v.x<-.885:outside_left+=1
+							if v.x>.885:outside_right+=1
+						if v.y<-.54 or v.y>.48 or v.z>.685 or (v.z>.642 and (absf(v.x)<.33 or v.y<-.005)):no_floor_or_face=false;break
+					ck(no_floor_or_face,"cloth stays above floor and behind nose of held berry "+id)
+					ck(outside_left>=12 and outside_right>=12,"front-view silhouette clears both original sitting paws "+id)
+					var snapshot_one:Dictionary=_wardrobe.get_state()
+					ck(Wardrobe.canonical_state(JSON.parse_string(JSON.stringify(snapshot_one)))==snapshot_one,"individual garment ID roundtrips "+id)
+				else:old_wearable_max=maxi(old_wearable_max,stats.triangles)
 				var before:Transform3D=worn.global_transform
 				# Strong actual neck/head/cuff motion. Hat, bow, bag and wrist
 				# items must retain their authored anchor-local pose.
@@ -129,7 +150,7 @@ func _run()->void:
 			ck(_wardrobe.set_choice(slot,"original"),"remove detachable item "+id)
 			ck(anchor.get_node_or_null("Equipped_"+slot)==null,"original restored, wearable detached "+id)
 		all[slot]=option.choices[1].id
-	ck(_wardrobe.set_state({"choices":all}),"all seven accessories equip together")
+	ck(_wardrobe.set_state({"choices":all}),"all eight accessory slots equip together")
 	var first:Node3D=room.get_wardrobe_anchor("hat").get_node("Equipped_hat")
 	var first_mesh:Mesh=first.get_node("WearableSurface").mesh
 	var first_colors:PackedColorArray=first_mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
@@ -166,6 +187,20 @@ func _run()->void:
 	ck(not _wardrobe.get_state().colors.has("hat_primary") and inherited_after_reset=="#38B5D9","slot reset restores current inherited shared color")
 	ck(_wardrobe.set_color("sticker_primary","#DFA2F6"),"hood patch independently colored")
 	ck(room.get_wardrobe_anchor("hat").get_node("Equipped_sticker").get_meta("wardrobe_choice")=="hood_heart","hood appliqué state remains real")
+	var dress_anchor:Node3D=room.get_wardrobe_anchor("dress")
+	var initial:MeshInstance3D=dress_anchor.get_node("Equipped_dress/WearableSurface")
+	var old_arr:Array=initial.mesh.surface_get_arrays(0)
+	var colors_before:PackedColorArray=old_arr[Mesh.ARRAY_COLOR]
+	var verts_before:PackedVector3Array=old_arr[Mesh.ARRAY_VERTEX]
+	var bow_before:Node3D=room.get_wardrobe_anchor("bow").get_node("Equipped_bow")
+	ck(_wardrobe.set_color("dress_primary","#197AAE"),"independent full outfit cloth")
+	var now:Array=dress_anchor.get_node("Equipped_dress/WearableSurface").mesh.surface_get_arrays(0)
+	ck(now[Mesh.ARRAY_COLOR]!=colors_before and now[Mesh.ARRAY_VERTEX]==verts_before,"garment color leaves topology unchanged")
+	ck(_wardrobe.set_color("dress_trim","#FFD517"),"independent full outfit binding")
+	var final_arr:Array=dress_anchor.get_node("Equipped_dress/WearableSurface").mesh.surface_get_arrays(0)
+	ck(now[Mesh.ARRAY_COLOR]!=final_arr[Mesh.ARRAY_COLOR] and now[Mesh.ARRAY_VERTEX]==final_arr[Mesh.ARRAY_VERTEX],"garment trim independently coloured")
+	ck(bow_before==room.get_wardrobe_anchor("bow").get_node("Equipped_bow") and exact_restored(),"garment colours leave hero and other slots untouched")
+	ck(not Wardrobe.is_valid_state({"choices":{"neck":"tulip_tea_frock"}}) and not Wardrobe.is_valid_state({"choices":{"dress":"petal_collar"}}),"garment and collar choices cannot cross slots")
 	var snapshot:Dictionary=_wardrobe.get_state()
 	var parsed:Variant=JSON.parse_string(JSON.stringify(snapshot,"",true,true))
 	ck(_wardrobe.set_state(parsed) and _wardrobe.get_state()==snapshot,"JSON roundtrip wardrobe state")
@@ -176,5 +211,5 @@ func _run()->void:
 	ck(unchanged_geometry(),"combined outfit does not replace any original geometry")
 	ck(_wardrobe.set_state({}) and exact_restored() and unchanged_geometry(),"full reset restores exact look")
 	ck(_wardrobe.get_state()=={},"all sparse keys gone")
-	print("WARDROBE_QA_RESULT checks=",checks," failed=",failed," base_meshes=",source.size()," base_triangles=",base_triangles," color_roles=",refs_count," choices=",slots_tested," max_item_triangles=",wearable_max," seven_item_triangles=",max_all)
+	print("WARDROBE_QA_RESULT checks=",checks," failed=",failed," base_meshes=",source.size()," base_triangles=",base_triangles," color_roles=",refs_count," choices=",slots_tested," max_item_triangles=",wearable_max," eight_item_triangles=",max_all," original_max_item_triangles=",old_wearable_max," four_outfits=",clothes_count)
 	quit(0 if failed==0 else 1)

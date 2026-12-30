@@ -2,6 +2,7 @@ extends RefCounted
 ## Original hand-authored wearable geometry, generated in local units of the
 ## exact articulated character. No character model, textures or image assets
 ## are embedded here; every accessory is an independent one-surface mesh.
+const Garments=preload("res://scene/wardrobe_garments.gd")
 static var _shapes: Dictionary = {}
 static var _cache: Dictionary = {}
 
@@ -205,6 +206,8 @@ static func _template(slot:String,choice:String,primary:Color,trim:Color)->Array
 	if _cache.has(key):return _cache[key]
 	var b:=Builder.new()
 	match choice:
+		"berry_market_apron","picnic_check_dress","moonbeam_bed_jacket","tulip_tea_frock":
+			if slot!="dress" or not Garments.build(b,choice,primary,trim):return null
 		"berry_beret":
 			var center:=Vector3(.09,.020,.055)
 			_disk(b,center+Vector3(0,-.012,0),Vector3(.53,.059,.45),trim)

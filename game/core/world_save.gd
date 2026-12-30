@@ -3,7 +3,10 @@ extends RefCounted
 const Legacy = preload("res://core/local_save.gd")
 const Catalog = preload("res://scene/catalog.gd")
 const Wardrobe = preload("res://scene/wardrobe.gd")
-const VERSION := 3
+const FabricPatterns = preload("res://core/fabric_patterns.gd")
+const SurfaceStickers = preload("res://scene/surface_stickers.gd")
+const VERSION := 4
+const COLOR_WORLD_VERSION := 3
 const LEGACY_WORLD_VERSION := 2
 const ROOT := "user://worlds"
 const MAX_BYTES := 2 * 1024 * 1024
@@ -18,6 +21,10 @@ var last_status := "missing"
 var _root: String
 var _active := ""
 var _legacy_path: String
+# Positive cache only. Validate against exact catalog-local mesh coordinates,
+# never a probabilistic hash or a user cache file. Bound memory while scrolling slots.
+var _trusted_anchors:Dictionary={}
+const ANCHOR_CACHE_LIMIT:=512
 
 func _init(directory: String = ROOT, legacy_path: String = "user://phase0.json") -> void:
 	_root = ProjectSettings.globalize_path(directory)
@@ -96,7 +103,7 @@ func _validated(data: Variant) -> Dictionary:
 	var ids: Dictionary = {}
 	var items: Array = []
 	for value in layout:
-		if not value is Dictionary or value.size()!=(12 if value.has("part_colors") else 11):
+		if not value is Dictionary or value.size()!=11+int(value.has("part_colors"))+int(value.has("patterns"))+int(value.has("stickers")):
 			return {}
 		var id: Variant = value.get("id")
 		var sku: Variant = value.get("catalog")
@@ -124,6 +131,19 @@ func _validated(data: Variant) -> Dictionary:
 		if not part_colors.is_empty():
 			if not Catalog.is_valid_part_colors(sku,part_colors):return {}
 			row["part_colors"]=Catalog.validate_part_colors(sku,part_colors)
+		var patterns:Variant=value.get("patterns",{})
+		if not patterns is Dictionary:return {}
+		if not patterns.is_empty():
+			if not FabricPatterns.is_valid(sku,patterns):return {}
+			var ink:Dictionary=FabricPatterns.canonical(sku,patterns)
+			if not ink.is_empty():row["patterns"]=ink
+		var stickers:Variant=value.get("stickers",[])
+		if not stickers is Array:return {}
+		if not stickers.is_empty():
+			if not SurfaceStickers.is_valid(sku,stickers):return {}
+			var records:Array=SurfaceStickers.canonical(sku,stickers)
+			if not _valid_anchors(sku,records):return {}
+			row["stickers"]=records
 		ids[id]=support
 		items.append(row)
 	# Every non-surface support must refer to a present item. Resolve chains in
@@ -150,6 +170,36 @@ func _validated(data: Variant) -> Dictionary:
 	canonical["template"]=template
 	canonical["favorites"]=favorite_values
 	return canonical
+
+func _valid_anchors(sku:String,records:Array)->bool:
+	var pending:Array=[]
+	var keys:Array[String]=[]
+	for r in records:
+		var key:=JSON.stringify([sku,r.section,r.p,r.n],"",false,true)
+		if _trusted_anchors.has(key) or key in keys:continue
+		keys.append(key)
+		pending.append(r)
+	if pending.is_empty():return true
+	if not SurfaceStickers.valid_anchors(sku,pending):return false
+	if _trusted_anchors.size()+keys.size()>ANCHOR_CACHE_LIMIT:_trusted_anchors.clear()
+	for key in keys:_trusted_anchors[key]=true
+	return true
+
+# Legacy v3's wardrobe slot namespace is frozen. The existing validator still
+# checks actual values/colours. New wardrobe slots may only occur in v4.
+static func _legacy_wardrobe(raw:Variant)->bool:
+	if not raw is Dictionary:return false
+	var choices:Variant=raw.get("choices",{})
+	var colors:Variant=raw.get("colors",{})
+	if not choices is Dictionary or not colors is Dictionary:return false
+	var slots:=["hat","bow","bag","neck","wrist_left","wrist_right","sticker"]
+	for slot in choices:
+		if slot not in slots:return false
+	for key in colors:
+		if not key is String:return false
+		if key.ends_with("_primary") or key.ends_with("_trim"):
+			if key not in ["outfit_primary","outfit_trim"] and key.trim_suffix("_primary").trim_suffix("_trim") not in slots:return false
+	return true
 
 # Keep JSON input bounded before parser, without interpreting quoted values.
 func _shallow(raw: PackedByteArray) -> bool:
@@ -190,7 +240,7 @@ func _inspect(path: String, id: String, pointer := false) -> Dictionary:
 	var d: Dictionary = parser.data
 	var v: Variant=d.get("version")
 	if not _number(v) or float(v)!=floorf(float(v)): return {"status":"invalid"}
-	if v!=VERSION and v!=LEGACY_WORLD_VERSION: return {"status":"unsupported_version"}
+	if v!=VERSION and v!=COLOR_WORLD_VERSION and v!=LEGACY_WORLD_VERSION: return {"status":"unsupported_version"}
 	if pointer:
 		if not _slot_id(d.get("active")): return {"status":"invalid"}
 		return {"status":"loaded","value":{"version":VERSION,"active":d.active}}
@@ -200,12 +250,19 @@ func _inspect(path: String, id: String, pointer := false) -> Dictionary:
 	var updated: Variant = d.get("updated")
 	var raw_state:Variant=d.get("state")
 	# Version 2 predates region colors, wardrobe and new styles. Read its
-	# original plain shape without rewriting disk; next explicit save is v3.
+	# original plain shape without rewriting disk; next explicit save is v4.
 	if v==LEGACY_WORLD_VERSION:
 		if not raw_state is Dictionary or raw_state.get("style") not in ["plush","clay"] or raw_state.has("wardrobe") or not raw_state.get("layout") is Array:
 			return {"status":"invalid"}
 		for item in raw_state.layout:
 			if item is Dictionary and item.has("part_colors"):return {"status":"invalid"}
+	# v3 added the original seven wardrobe slots and furniture colour regions.
+	# Never silently relabel newer fields under a legacy envelope, even if empty.
+	if v < VERSION:
+		if not raw_state is Dictionary or not raw_state.get("layout") is Array:return {"status":"invalid"}
+		for item in raw_state.layout:
+			if item is Dictionary and (item.has("patterns") or item.has("stickers")):return {"status":"invalid"}
+		if v==COLOR_WORLD_VERSION and not _legacy_wardrobe(raw_state.get("wardrobe",{})):return {"status":"invalid"}
 	var state := _validated(raw_state)
 	if name.is_empty() or not _number(updated) or updated<0 or updated>9007199254740991 or floorf(float(updated))!=float(updated) or state.is_empty():
 		return {"status":"invalid"}

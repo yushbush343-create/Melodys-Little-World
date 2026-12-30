@@ -3,6 +3,8 @@ extends Node3D
 ## No physics bodies are necessary for static decor. One support graph, OBB
 ## collision and navigation-clearance update are validated before publishing.
 const Catalog = preload("res://scene/catalog.gd")
+const FabricPatterns = preload("res://core/fabric_patterns.gd")
+const SurfaceStickers = preload("res://scene/surface_stickers.gd")
 const FLOOR := Rect2(-3.4,-2.48,6.8,4.96)
 const FLOOR_Y := 0.045
 const MAX_ITEMS := 256
@@ -32,6 +34,7 @@ var _nodes: Dictionary = {}
 var _undo: Array[Array] = []
 var _redo: Array[Array] = []
 var _seq := 0
+var _sticker_seq := 0
 var _style := "plush"
 var _snap_mode := "grid"
 var _snap_step := .10
@@ -67,7 +70,12 @@ func get_selected_info()->Dictionary:
 	info["count"]=_selected.size()
 	info["color_parts"]=Catalog.get_color_parts(r.catalog,int(r.variant))
 	info["part_colors"]=r.get("part_colors",{}).duplicate(true)
-	info["color_editable"]=_selected.size()==1 and _selection_ids(false).size()==1
+	info["pattern_parts"]=Catalog.get_pattern_parts(r.catalog,int(r.variant))
+	info["patterns"]=r.get("patterns",{}).duplicate(true)
+	info["stickers"]=r.get("stickers",[]).duplicate(true)
+	info["color_editable"]=_editable_id()!=""
+	info["pattern_editable"]=info.color_editable and not info.pattern_parts.is_empty()
+	info["sticker_editable"]=info.color_editable
 	return info
 
 func set_snap(mode:String,step:float=.10)->bool:
@@ -175,6 +183,8 @@ func _canonical(input:Array,fix_y:bool)->Dictionary:
 		if not value is Dictionary:
 			_fail("Invalid layout record"); return {}
 		var r:Dictionary=value
+		if r.size()!=11+int(r.has("part_colors"))+int(r.has("patterns"))+int(r.has("stickers")):
+			_fail("Unknown layout fields");return {}
 		for key in ["id","catalog","support","group"]:
 			if not _ident(r.get(key),key=="group"):
 				_fail("Invalid layout identity");return {}
@@ -198,6 +208,16 @@ func _canonical(input:Array,fix_y:bool)->Dictionary:
 		var normalized:Dictionary={"id":r.id,"catalog":r.catalog,"x":float(r.x),"y":float(r.y),"z":float(r.z),"yaw":fposmod(float(r.yaw),360.0),"scale":float(r.scale),"variant":int(r.variant),"support":r.support,"group":r.group,"state":r.state}
 		var validated_colors:Dictionary=Catalog.validate_part_colors(r.catalog,part_colors)
 		if not validated_colors.is_empty():normalized["part_colors"]=validated_colors
+		var patterns:Variant=r.get("patterns",{})
+		if not patterns is Dictionary or (not patterns.is_empty() and not FabricPatterns.is_valid(r.catalog,patterns)):
+			_fail("Invalid fabric design");return {}
+		if not patterns.is_empty():
+			var ink:Dictionary=FabricPatterns.canonical(r.catalog,patterns)
+			if not ink.is_empty():normalized["patterns"]=ink
+		var stickers:Variant=r.get("stickers",[])
+		if not stickers is Array or (not stickers.is_empty() and not SurfaceStickers.is_valid(r.catalog,stickers)):
+			_fail("Invalid furniture stickers");return {}
+		if not stickers.is_empty():normalized["stickers"]=SurfaceStickers.canonical(r.catalog,stickers)
 		rows.append(normalized)
 		by_id[r.id]=normalized
 		defs[r.id]=d
@@ -304,12 +324,17 @@ func _canonical(input:Array,fix_y:bool)->Dictionary:
 	return {"rows":rows,"blocks":blocks}
 
 func _make(r:Dictionary,style:String)->Node3D:
-	var prop:Node3D=Catalog.create(r.catalog,r.variant,style,r.state,r.get("part_colors",{}))
+	var prop:Node3D=Catalog.create(r.catalog,r.variant,style,r.state,r.get("part_colors",{}),r.get("patterns",{}))
 	if prop:
 		prop.name="Item_"+r.id
 		prop.position=_pos(r)
 		prop.rotation_degrees.y=r.yaw
 		prop.scale=Vector3.ONE*float(r.scale)
+		# Anchor verification needs the actual rendered section mesh. This candidate
+		# is not in the live tree yet, so failure cannot partially publish an edit.
+		if r.has("stickers") and not SurfaceStickers.attach(prop,r.catalog,r.stickers):
+			prop.free()
+			return null
 	return prop
 
 func _commit(input:Array,fix_y:bool,style:String,record_history:bool)->bool:
@@ -323,7 +348,7 @@ func _commit(input:Array,fix_y:bool,style:String,record_history:bool)->bool:
 	var staged:Dictionary={}
 	for r in rows:
 		var prev:=_find(_layout,r.id)
-		if not _nodes.has(r.id) or prev.get("catalog")!=r.catalog or prev.get("variant")!=r.variant or style!=_style or prev.get("state")!=r.state or prev.get("part_colors",{})!=r.get("part_colors",{}):
+		if not _nodes.has(r.id) or prev.get("catalog")!=r.catalog or prev.get("variant")!=r.variant or style!=_style or prev.get("state")!=r.state or prev.get("part_colors",{})!=r.get("part_colors",{}) or prev.get("patterns",{})!=r.get("patterns",{}) or prev.get("stickers",[])!=r.get("stickers",[]):
 			var node:=_make(r,style)
 			if not node:
 				for v in staged.values(): v.free()
@@ -365,6 +390,31 @@ func replace_layout(rows:Array)->bool:
 	if not _commit(rows,false,_style,false): return false
 	_undo.clear();_redo.clear();clear_selection()
 	return true
+
+# Trusted, in-memory checkpoint for Main's transactional world switch. Do not
+# serialize it: history belongs only to the current editor session. Snapshot
+# arrays are owned copies; even a subsequent edit cannot mutate the checkpoint.
+func capture_editor_history()->Dictionary:
+	return {"undo":_undo.duplicate(true),"redo":_redo.duplicate(true),"selection":get_selection(),"snap":get_snap()}
+
+func restore_editor_history(snapshot:Dictionary)->void:
+	if not snapshot.has_all(["undo","redo","selection","snap"]):return
+	var undo_data:Variant=snapshot.undo
+	var redo_data:Variant=snapshot.redo
+	if not undo_data is Array or not redo_data is Array or undo_data.size()>HISTORY_LIMIT or redo_data.size()>HISTORY_LIMIT:return
+	if not snapshot.selection is Array or not snapshot.snap is Dictionary:return
+	for history in [undo_data,redo_data]:
+		for layout in history:
+			if not layout is Array or layout.size()>MAX_ITEMS:return
+	var mode:Variant=snapshot.snap.get("mode")
+	var step:Variant=snapshot.snap.get("step")
+	if not mode is String or not _number(step) or not set_snap(mode,float(step)):return
+	_undo.assign(undo_data.duplicate(true));_redo.assign(redo_data.duplicate(true))
+	_selected.clear()
+	for id in snapshot.selection:
+		if id is String and _nodes.has(id) and id not in _selected:_selected.append(id)
+	_update_outline()
+	selection_changed.emit()
 
 func set_style(style:String)->bool:
 	if style not in ["plush","clay","anime","toy"]:
@@ -663,8 +713,7 @@ func set_variant(variant:int)->bool:
 func set_part_color(part:String,color:String)->bool:
 	# Group selections are visibly multi-item even when just one group member
 	# was tapped. Never broadcast a named region to unrelated models.
-	if _selected.size()!=1 or _selection_ids(false).size()!=1:
-		return _fail("Select one ungrouped belonging first")
+	if _editable_id()=="":return _fail("Select one ungrouped belonging first")
 	var id:=_selected[0]
 	var rows:=get_layout()
 	for r in rows:
@@ -686,14 +735,116 @@ func set_part_color(part:String,color:String)->bool:
 func reset_part_colors()->bool:
 	# Reset the selected belonging as one history record; never touch its
 	# variant, style, transform, group, support, or interactive state.
-	if _selected.size()!=1 or _selection_ids(false).size()!=1:
-		return _fail("Select one ungrouped belonging first")
+	if _editable_id()=="":return _fail("Select one ungrouped belonging first")
 	var rows:=get_layout()
 	for r in rows:
 		if r.id!=_selected[0]:continue
 		r.erase("part_colors")
 		return _edit(rows)
 	return _fail("Selected belonging is missing")
+
+# These tools target exactly one instance. A lone surviving member of a
+# previously larger group is still grouped and must first be ungrouped.
+func _editable_id()->String:
+	if _selected.size()!=1:return ""
+	var r:=_find(_layout,_selected[0])
+	return _selected[0] if not r.is_empty() and r.group=="" else ""
+
+func set_pattern(part:String,design:Dictionary)->bool:
+	var id:=_editable_id()
+	if id=="":return _fail("Select one ungrouped belonging first")
+	var rows:=get_layout()
+	var r:=_find(rows,id)
+	var eligible:=false
+	for region in Catalog.get_pattern_parts(r.catalog,int(r.variant)):
+		if region.id==part:eligible=true;break
+	if not eligible:return _fail("This part has no fabric to paint")
+	var designs:Dictionary=r.get("patterns",{}).duplicate(true)
+	if design.is_empty():designs.erase(part)
+	else:designs[part]=design # Validate before allocating an owned canonical representation.
+	if not FabricPatterns.is_valid(r.catalog,designs):return _fail("Invalid fabric design")
+	if designs.is_empty():r.erase("patterns")
+	else:r["patterns"]=FabricPatterns.canonical(r.catalog,designs)
+	return _edit(rows)
+
+func reset_patterns()->bool:
+	var id:=_editable_id()
+	if id=="":return _fail("Select one ungrouped belonging first")
+	var rows:=get_layout()
+	_find(rows,id).erase("patterns")
+	return _edit(rows)
+
+func _next_sticker_id(records:Array)->String:
+	var occupied:Dictionary={}
+	for rec in records:occupied[rec.id]=true
+	while true:
+		_sticker_seq+=1
+		var id:="_s"+str(_sticker_seq)
+		if not occupied.has(id):return id
+	return ""
+
+func add_sticker_from_ray(camera:Camera3D,screen:Vector2,kind:String,color:String,size:float,angle:float)->bool:
+	var id:=_editable_id()
+	if id=="":return _fail("Select one ungrouped belonging first")
+	if not is_instance_valid(camera) or not camera.is_inside_tree() or not screen.is_finite():
+		return _fail("Tap a visible furniture face")
+	var rows:=get_layout()
+	var r:=_find(rows,id)
+	var records:Array=r.get("stickers",[]).duplicate(true)
+	if records.size()>=6:return _fail("Six stickers already decorate this item")
+	var picked:Dictionary=SurfaceStickers.hit_item(_nodes[id],camera,screen)
+	if picked.is_empty():return _fail("Tap the selected item's surface")
+	# Do not decorate a hidden item through another belonging. hit_ray first
+	# eliminates bounds misses cheaply and then checks real section triangles.
+	var origin:=camera.project_ray_origin(screen)
+	var direction:=camera.project_ray_normal(screen)
+	for other in _nodes:
+		if other==id:continue
+		var blocker:Dictionary=SurfaceStickers.hit_ray(_nodes[other],origin,direction,float(picked.distance)-EPS)
+		if not blocker.is_empty():return _fail("Another belonging covers that spot")
+	records.append({"id":_next_sticker_id(records),"kind":kind,"color":color,"size":size,"angle":angle,
+		"section":picked.section,"p":picked.p,"n":picked.n})
+	return _save_stickers(rows,r,records)
+
+func _save_stickers(rows:Array,r:Dictionary,records:Array)->bool:
+	if not SurfaceStickers.is_valid(r.catalog,records):return _fail("Invalid furniture sticker")
+	if records.is_empty():r.erase("stickers")
+	else:r["stickers"]=SurfaceStickers.canonical(r.catalog,records)
+	return _edit(rows)
+
+func update_sticker(sticker_id:String,patch:Dictionary)->bool:
+	var id:=_editable_id()
+	if id=="":return _fail("Select one ungrouped belonging first")
+	if patch.is_empty() or patch.size()>3:return _fail("No sticker settings to change")
+	for k in patch:
+		if k not in ["angle","size","color"]:return _fail("Only sticker colour, size and angle can change")
+	var rows:=get_layout()
+	var r:=_find(rows,id)
+	var records:Array=r.get("stickers",[]).duplicate(true)
+	for rec in records:
+		if rec.id==sticker_id:
+			for key in patch:rec[key]=patch[key]
+			return _save_stickers(rows,r,records)
+	return _fail("That sticker is no longer on the selected item")
+
+func remove_sticker(sticker_id:String)->bool:
+	var id:=_editable_id()
+	if id=="":return _fail("Select one ungrouped belonging first")
+	var rows:=get_layout()
+	var r:=_find(rows,id)
+	var records:Array=r.get("stickers",[]).duplicate(true)
+	for i in records.size():
+		if records[i].id==sticker_id:
+			records.remove_at(i)
+			return _save_stickers(rows,r,records)
+	return _fail("That sticker is no longer on the selected item")
+
+func clear_stickers()->bool:
+	var id:=_editable_id()
+	if id=="":return _fail("Select one ungrouped belonging first")
+	var rows:=get_layout()
+	_find(rows,id).erase("stickers")
+	return _edit(rows)
 
 func toggle_state()->bool:
 	if _selected.is_empty():return _fail("Select a lamp or drawer")

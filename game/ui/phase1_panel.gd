@@ -6,6 +6,7 @@ signal style_requested(style: String)
 signal world_requested(action: String,id: String,name: String)
 signal edit_action_requested(action: String)
 signal item_colors_requested
+signal stitch_studio_requested(mode:String)
 
 var _defs: Array = []
 var _favorites: Array = []
@@ -576,6 +577,19 @@ func _refresh_tools() -> void:
 		colors.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		_list.add_child(colors)
 		_buttons["item_colors"]=colors
+	var pair:=HBoxContainer.new()
+	pair.add_theme_constant_override("separation",6)
+	_list.add_child(pair)
+	for mode:String in ["patterns","stickers"]:
+		var title:="Patterns" if mode=="patterns" else "Stickers"
+		var b:=_list_button(title,"Open the selected item's "+title.to_lower(),func():
+			get_viewport().set_input_as_handled()
+			dismiss()
+			stitch_studio_requested.emit(mode))
+		b.disabled=selected!=1 or has_pending or (mode=="patterns" and (not bool(_context.get("pattern_editable",true)) or _context.get("pattern_parts",_context.get("color_parts",[])).is_empty())) or (mode=="stickers" and not bool(_context.get("sticker_editable",_context.get("color_editable",true))))
+		b.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		pair.add_child(b)
+		_buttons[mode]=b
 	if bool(_context.get("interactive",false)):
 		_tool_row(["color_next","interact"],["Next color","Use item"],[has_selection,true])
 	else:

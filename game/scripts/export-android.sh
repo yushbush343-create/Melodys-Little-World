@@ -11,11 +11,14 @@ godot="${GODOT_BIN:-godot}"
 : "${GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD:?Local QA signing password}"
 export GODOT_ANDROID_KEYSTORE_DEBUG_PATH GODOT_ANDROID_KEYSTORE_DEBUG_USER GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD
 [[ "$("$godot" --version 2>/dev/null)" == '4.8.stable.official.6b1d9928d' ]] || { echo 'Godot 4.8 stable required.' >&2; exit 1; }
+template="${XDG_DATA_HOME:-$HOME/.local/share}/godot/export_templates/4.8.stable/android_debug.apk"
+[[ -f "$template" ]] || { echo 'Missing official Godot 4.8 Android debug export template.' >&2; exit 1; }
+printf '%s  %s\n' '1814b37b1cb96da6ea6215fefeba2fe48c352f6c1c1a082493dc2bd2031cb023' "$template" | sha256sum -c -
 for path in "$ANDROID_HOME/platforms/android-36/android.jar" "$ANDROID_HOME/build-tools/36.1.0/apksigner" "$ANDROID_HOME/platform-tools/adb" "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "$JAVA_HOME/bin/keytool" "$GODOT_ANDROID_KEYSTORE_DEBUG_PATH"; do
   [[ -f "$path" ]] || { echo "Missing prerequisite: $path" >&2; exit 1; }
 done
 case "$(realpath "$GODOT_ANDROID_KEYSTORE_DEBUG_PATH")" in "$project"/*) echo 'Keep signing keys outside the repository.' >&2; exit 1;; esac
-apk="$(realpath -m "${1:-$project/../mlw-qa2-delivery/Melodys-Little-World-Personal-QA2.apk}")"
+apk="$(realpath -m "${1:-$project/../mlw-qa21-delivery/Melodys-Little-World-Personal-QA21.apk}")"
 if (($#)); then shift; fi
 case "$apk" in "$project"/*) echo 'Write the APK outside the project.' >&2; exit 1;; esac
 mkdir -p "$(dirname "$apk")"
@@ -77,7 +80,7 @@ timeout 240 "$godot" --headless --path "$project" --import 2>&1 | tee "$config/i
 if grep -Eq 'SCRIPT ERROR|^ERROR:' "$config/import.log"; then exit 1; fi
 "$(dirname "$0")/check-packed-game.sh" --source "$@"
 verify_frozen
-timeout 240 "$godot" --headless --path "$project" --export-debug 'Android Personal QA2' "$apk" 2>&1 | tee "$config/export.log"
+timeout 240 "$godot" --headless --path "$project" --export-debug 'Android Personal QA21' "$apk" 2>&1 | tee "$config/export.log"
 if grep -Eq 'SCRIPT ERROR|^ERROR:' "$config/export.log"; then exit 1; fi
 test -s "$apk"
 "$(dirname "$0")/verify-android.sh" "$apk"

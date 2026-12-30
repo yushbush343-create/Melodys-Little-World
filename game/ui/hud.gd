@@ -20,6 +20,11 @@ signal item_color_requested(part:String,color:String)
 signal item_colors_reset_requested
 signal wardrobe_reset_requested
 signal cozy_action_requested(action:String)
+signal pattern_requested(part:String,design:Dictionary)
+signal sticker_place_requested(kind:String,color:String,size:float,angle:float)
+signal sticker_update_requested(id:String,patch:Dictionary)
+signal sticker_remove_requested(id:String)
+signal stickers_clear_requested
 
 const PAPER := Color("#fff6e8")
 const PINK := Color("#f5c6cf")
@@ -142,7 +147,8 @@ func _ready() -> void:
 	_phase1.world_requested.connect(func(action,id,name): world_requested.emit(action,id,name))
 	_phase1.edit_action_requested.connect(func(action): edit_action_requested.emit(action))
 	_phase1.item_colors_requested.connect(func():open_phase2("item_parts"))
-	_phase2=preload("res://ui/phase2_panel.gd").new()
+	_phase1.stitch_studio_requested.connect(func(mode):open_phase2(mode))
+	_phase2=preload("res://ui/stitch_studio.gd").new()
 	add_child(_phase2)
 	_phase2.closed.connect(func():_sheet.show())
 	_phase2.wardrobe_choice_requested.connect(func(slot,choice):wardrobe_choice_requested.emit(slot,choice))
@@ -152,6 +158,11 @@ func _ready() -> void:
 	_phase2.wardrobe_reset_requested.connect(func():wardrobe_reset_requested.emit())
 	_phase2.camera_view_requested.connect(func(view):camera_view_requested.emit(view))
 	_phase2.cozy_action_requested.connect(func(action):cozy_action_requested.emit(action))
+	_phase2.pattern_requested.connect(func(part,design):pattern_requested.emit(part,design))
+	_phase2.sticker_place_requested.connect(func(kind,color,patch_size,angle):sticker_place_requested.emit(kind,color,patch_size,angle))
+	_phase2.sticker_update_requested.connect(func(id,patch):sticker_update_requested.emit(id,patch))
+	_phase2.sticker_remove_requested.connect(func(id):sticker_remove_requested.emit(id))
+	_phase2.stickers_clear_requested.connect(func():stickers_clear_requested.emit())
 	_phase2.set_wardrobe_context(_wardrobe_options,_wardrobe_parts,_wardrobe_state)
 	_phase2.set_item_context(_context)
 	_catalog_button = _button("Catalog",true,"Open furniture and decor catalog")

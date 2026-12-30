@@ -2,7 +2,7 @@
 
 An offline native Android cozy 3D sandbox and room-decorating game. Freely furnish a bedroom using original pastel miniature furniture, organize shelves, personalize colors and materials, and spend time with My Melody in the personal edition.
 
-**Status:** Phase 2 personalization milestone (private QA2): a detailed wardrobe, independent item/character-part colors, four camera modes and four room styles. The owner confirms QA1 runs on the phone; QA2 awaits device acceptance and sustained performance checks. Public code and documentation are maintained here.
+**Status:** Phase 2 personalization software completion (private QA2.1): full outfits, freehand repeating furniture patterns, surface-conforming stickers, independent item/character-part colors, four cameras and four room styles. The owner confirms QA1 runs on the phone; QA2.1 awaits device acceptance and sustained performance checks. Public code and documentation are maintained here.
 
 - [Game source](game/README.md)
 - [Authorized local asset setup](game/docs/LOCAL-ASSETS.md)

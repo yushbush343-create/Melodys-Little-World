@@ -266,7 +266,7 @@ func _rebuild()->void:
 				_buttons["part_all"].disabled=_color_filter=="All"
 			else:
 				_color_scope="item"
-				_header("Item color threads")
+				_header("Item colors")
 			_paged_list()
 			var parts:Array=_wardrobe_parts if _color_scope=="wardrobe" else _context.get("color_parts",[])
 			var previous_group:=""

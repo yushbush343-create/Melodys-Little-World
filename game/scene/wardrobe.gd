@@ -6,7 +6,8 @@ const OPTIONS := [
 	{"slot":"hat","label":"Headwear","choices":[{"id":"original","name":"Original ears"},{"id":"berry_beret","name":"Berry beret"},{"id":"flower_crown","name":"Flower crown"}]},
 	{"slot":"bow","label":"Bow charms","choices":[{"id":"original","name":"Original ribbon"},{"id":"lace_bow","name":"Lace ribbon brooch"},{"id":"star_bow","name":"Star & heart charm"}]},
 	{"slot":"bag","label":"Bag accessories","choices":[{"id":"original","name":"Original satchel"},{"id":"heart_pouch","name":"Little heart pouch"},{"id":"blossom_satchel","name":"Blossom coin purse"}]},
-	{"slot":"neck","label":"Outfit","choices":[{"id":"original","name":"Original hood ties"},{"id":"petal_collar","name":"Petal lace collar"},{"id":"ribbon_cape","name":"Ribbon cape"}]},
+	{"slot":"neck","label":"Collars & capes","choices":[{"id":"original","name":"Original hood ties"},{"id":"petal_collar","name":"Petal lace collar"},{"id":"ribbon_cape","name":"Ribbon cape"}]},
+	{"slot":"dress","label":"Full outfit","choices":[{"id":"original","name":"Original plush"},{"id":"berry_market_apron","name":"Berry market apron"},{"id":"picnic_check_dress","name":"Bluebell picnic dress"},{"id":"moonbeam_bed_jacket","name":"Moonbeam bed jacket"},{"id":"tulip_tea_frock","name":"Tulip tea frock"}]},
 	{"slot":"wrist_left","label":"Left wrist","choices":[{"id":"original","name":"Original cuff"},{"id":"pearl_bracelet","name":"Pearl heart bracelet"},{"id":"flower_bracelet","name":"Flower bracelet"}]},
 	{"slot":"wrist_right","label":"Right wrist","choices":[{"id":"original","name":"Original cuff"},{"id":"pearl_bracelet","name":"Pearl heart bracelet"},{"id":"flower_bracelet","name":"Flower bracelet"}]},
 	{"slot":"sticker","label":"Hood appliqué","choices":[{"id":"original","name":"Original hood"},{"id":"hood_heart","name":"Quilted heart patch"},{"id":"hood_star","name":"Embroidered star patch"}]}
@@ -41,6 +42,18 @@ var _parts:Dictionary={}
 var _references:Dictionary={}
 var _wearables:Dictionary={}
 var _state:Dictionary={}
+
+const DRESS_SWATCHES:={
+	"berry_market_apron":["#CB647B","#FFF0D1"],
+	"picnic_check_dress":["#79BABB","#FFF1DF"],
+	"moonbeam_bed_jacket":["#A194C6","#F2D8AC"],
+	"tulip_tea_frock":["#F1BD85","#F9DFE5"]
+}
+
+static func _component(slot:String,choice:String,colors:Dictionary,component:String,own:=true)->String:
+	var i:=0 if component=="primary" else 1
+	var default_color:String=DRESS_SWATCHES[choice][i] if slot=="dress" and DRESS_SWATCHES.has(choice) else ["#DFA3BB","#FFF0D7"][i]
+	return colors.get(slot+"_"+component,colors.get("outfit_"+component,default_color)) if own else colors.get("outfit_"+component,default_color)
 
 static func _is_choice(slot:String,choice:String)->bool:
 	for option in OPTIONS:
@@ -175,7 +188,7 @@ func get_color_parts()->Array[Dictionary]:
 	var colors:Dictionary=_state.get("colors",{})
 	for option in OPTIONS:
 		for component in ["primary","trim"]:
-			output.append({"id":option.slot+"_"+component,"name":option.label+(" colour" if component=="primary" else " trim"),"group":option.label,"slot":option.slot,"default":colors.get("outfit_"+component,"#DFA3BB" if component=="primary" else "#FFF0D7")})
+			output.append({"id":option.slot+"_"+component,"name":option.label+(" colour" if component=="primary" else " trim"),"group":option.label,"slot":option.slot,"default":_component(option.slot,_state.get("choices",{}).get(option.slot,""),colors,component,false)})
 	return output
 
 func get_state()->Dictionary:return _state.duplicate(true)
@@ -249,10 +262,10 @@ func set_state(raw:Dictionary)->bool:
 		var slot:String=option.slot
 		var chosen:String=choices.get(slot,"")
 		var old:String=old_choices.get(slot,"")
-		var primary:String=colors.get(slot+"_primary",colors.get("outfit_primary","#DFA3BB"))
-		var trim:String=colors.get(slot+"_trim",colors.get("outfit_trim","#FFF0D7"))
-		var old_primary:String=old_colors.get(slot+"_primary",old_colors.get("outfit_primary","#DFA3BB"))
-		var old_trim:String=old_colors.get(slot+"_trim",old_colors.get("outfit_trim","#FFF0D7"))
+		var primary:String=_component(slot,chosen,colors,"primary")
+		var trim:String=_component(slot,chosen,colors,"trim")
+		var old_primary:String=_component(slot,old,old_colors,"primary")
+		var old_trim:String=_component(slot,old,old_colors,"trim")
 		var outfit_changed:bool=primary!=old_primary or trim!=old_trim
 		if chosen.is_empty() or chosen==old and not outfit_changed:continue
 		if not is_instance_valid(_anchors[slot]):

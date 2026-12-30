@@ -2,6 +2,9 @@ extends RefCounted
 ## Original furnishings: stable definitions, metre-scale bottom-centred origins,
 ## immutable batched meshes, per-instance interaction and four palette choices.
 ## Row: id,label,category,x,z,height,mount,top_y,top_x,top_z,interaction,thumb,blocks_walk.
+const FabricPatterns := preload("res://core/fabric_patterns.gd")
+const INK := preload("res://scene/fabric_ink.gdshader")
+const INK_TOON := preload("res://scene/fabric_ink_toon.gdshader")
 const ROWS := [
 	["ribbon_stool","Ribbon stool","Furniture",.52,.42,.53,"floor",0.0,0.0,0.0,"none","#D4B9D8",true],
 	["scallop_dresser","Scallop dresser","Furniture",.84,.98,.78,"floor",.78,.72,.47,"drawer","#D5A1AD",true],
@@ -1771,6 +1774,13 @@ static func get_color_parts(id:String,variant:int=0)->Array[Dictionary]:
 		result.append({"id":spec[0],"label":spec[1],"default":"#"+_part_anchor(spec,variant).to_html(false).to_upper()})
 	return result
 
+static func get_pattern_parts(id:String,variant:int=0)->Array[Dictionary]:
+	var parts:Array[Dictionary]=[]
+	for part in get_color_parts(id,variant):
+		# Bulbs are emissive glass, not printable, and keep their real light control.
+		if part.id!="bulb":parts.append(part)
+	return parts
+
 static func _valid_rgb(raw:Variant)->bool:
 	if not raw is String or raw.length()!=7 or raw[0]!="#":return false
 	for i in range(1,7):
@@ -1900,10 +1910,11 @@ static func _mesh_node(label:String,mesh:Mesh,style:String)->MeshInstance3D:
 	node.material_override=_material(style)
 	return node
 
-static func create(id:String,variant:int=0,style:String="plush",state:bool=false,part_colors:Dictionary={})->Node3D:
+static func create(id:String,variant:int=0,style:String="plush",state:bool=false,part_colors:Dictionary={},patterns:Dictionary={})->Node3D:
 	var def:=get_def(id)
 	if def.is_empty() or variant<0 or variant>=PALETTES.size() or not style in STYLES or not is_valid_part_colors(id,part_colors):
 		return null
+	if not patterns.is_empty() and not FabricPatterns.is_valid(id,patterns):return null
 	var clean:=validate_part_colors(id,part_colors)
 	var template:=_mesh_set(id,variant,style,clean)
 	if template.is_empty() or template.body==null:return null
@@ -1927,6 +1938,10 @@ static func create(id:String,variant:int=0,style:String="plush",state:bool=false
 		light.omni_range=1.25
 		light.shadow_enabled=false
 		root.add_child(light)
+	if not patterns.is_empty() and not apply_patterns(root,id,patterns):
+		root.free()
+		return null
+	root.set_meta("patterns",root.get_meta("patterns",{}))
 	apply_state(root,id,state)
 	return root
 
@@ -1978,6 +1993,8 @@ static func _apply_appearance(node:Node3D,id:String,variant:int,style:String,par
 	node.set_meta("variant",variant)
 	node.set_meta("style",style)
 	node.set_meta("part_colors",clean)
+	var ink:Dictionary=node.get_meta("patterns",{})
+	if not ink.is_empty() and not apply_patterns(node,id,ink):return false
 	return apply_state(node,id,node.get_meta("state",false))
 
 static func apply_part_colors(node:Node3D,id:String,colors:Dictionary)->bool:
@@ -1987,3 +2004,73 @@ static func apply_part_colors(node:Node3D,id:String,colors:Dictionary)->bool:
 static func apply_variant(node:Node3D,id:String,variant:int,style:String)->bool:
 	if not is_instance_valid(node):return false
 	return _apply_appearance(node,id,variant,style,node.get_meta("part_colors",{}))
+
+## One extra draw per actually printed mesh section, regardless of how many
+## regions are painted. Entirely instance-owned; all default meshes are shared.
+static func apply_patterns(node:Node3D,id:String,patterns:Dictionary)->bool:
+	if not is_instance_valid(node) or node.get_meta("catalog_id","")!=id:return false
+	if not FabricPatterns.is_valid(id,patterns):return false
+	var designs:=FabricPatterns.canonical(id,patterns)
+	var variant:int=node.get_meta("variant",0)
+	var style:String=node.get_meta("style","plush")
+	var t:=_template(id,variant,style)
+	if t.is_empty():return false
+	var atlas:ImageTexture
+	var repeats:=Vector4.ONE
+	if not designs.is_empty():
+		atlas=ImageTexture.create_from_image(FabricPatterns.ink_atlas(designs))
+		var slot:=0
+		for key in designs:
+			repeats[slot]=float(designs[key]["repeat"])
+			slot+=1
+	var specs:Array=COLOR_PARTS[id]
+	var base:=_material(style)
+	var pending:Dictionary={}
+	for section in ["body","drawer"]:
+		var part:=node.get_node_or_null(str(section).capitalize()) as MeshInstance3D
+		if (part==null)!=(t[section]==null):return false
+		if part==null:continue
+		if part.mesh==null:return false
+		var tags:PackedByteArray=t[section+"_regions"]
+		if tags.size()!=part.mesh.surface_get_array_len(0):return false
+		pending[part]=null
+		if designs.is_empty():continue
+		var slots:=FabricPatterns.slot_image(tags,specs,designs)
+		if slots==null:continue
+		var mat:=ShaderMaterial.new()
+		mat.shader=INK_TOON if style=="anime" else INK
+		mat.render_priority=1
+		mat.set_shader_parameter("vertex_slots",ImageTexture.create_from_image(slots))
+		mat.set_shader_parameter("slot_width",slots.get_width())
+		mat.set_shader_parameter("tile_atlas",atlas)
+		mat.set_shader_parameter("tile_repeats",repeats)
+		# Projection domains are geometry-only and bounded to the current section
+		# of this instance. Editing freehand cells never increases template caches.
+		var source:ArrayMesh=t[section]
+		var bounds:Array=part.get_meta("ink_part_bounds",[])
+		if bounds.is_empty() or part.get_meta("ink_bounds_source",0)!=source.get_instance_id():
+			bounds=FabricPatterns.region_bounds(tags,source.surface_get_arrays(0)[Mesh.ARRAY_VERTEX],specs.size())
+			if bounds.size()!=specs.size():return false
+			part.set_meta("ink_part_bounds",bounds)
+			part.set_meta("ink_bounds_source",source.get_instance_id())
+		var origins:=PackedVector3Array()
+		var sizes:=PackedVector3Array()
+		origins.resize(FabricPatterns.MAX_REGIONS);sizes.resize(FabricPatterns.MAX_REGIONS)
+		var design_keys:=designs.keys()
+		for region in specs.size():
+			var index:=design_keys.find(specs[region][0])
+			if index>=0:
+				var box:AABB=bounds[region]
+				origins[index]=box.position
+				sizes[index]=box.size
+		mat.set_shader_parameter("region_origins",origins)
+		mat.set_shader_parameter("region_sizes",sizes)
+		mat.set_shader_parameter("fabric_roughness",base.roughness)
+		mat.set_shader_parameter("fabric_specular",base.metallic_specular)
+		mat.set_shader_parameter("fabric_clearcoat",base.clearcoat if base.clearcoat_enabled else 0.0)
+		pending[part]=mat
+	# Commit only after validating every actual mesh section.
+	for part in pending:
+		part.material_overlay=pending[part]
+	node.set_meta("patterns",designs)
+	return true

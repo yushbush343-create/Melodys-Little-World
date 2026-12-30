@@ -54,9 +54,9 @@ func _run()->void:
 	expected.layout[1].part_colors[part]="#59AB70"
 	expected.wardrobe=validation.state
 	ck(s.save_world(id,d),"validated independent colors and wardrobe saved")
-	var v3:Dictionary=JSON.parse_string(FileAccess.get_file_as_string(s._base(id)))
-	ck(v3.version==3,"new save uses schema v3, protecting against prior clients")
-	ck(s.select_world(id) and JSON.parse_string(FileAccess.get_file_as_string(s._active_path())).version==3,"new active marker uses v3")
+	var current:Dictionary=JSON.parse_string(FileAccess.get_file_as_string(s._base(id)))
+	ck(current.version==4,"new save uses schema v4, protecting against prior clients")
+	ck(s.select_world(id) and JSON.parse_string(FileAccess.get_file_as_string(s._active_path())).version==4,"new active marker uses v4")
 	ck(s.load_world(id)==expected,"canonical color + wardrobe + anime roundtrip")
 	ck(s.load_world(id).wardrobe.choices.sticker=="hood_star" and s.load_world(id).wardrobe.colors.hat_primary=="#22AABB" and s.load_world(id).wardrobe.colors.bag_trim=="#AA2244" and s.load_world(id).wardrobe.colors.sticker_primary=="#EEBB77","independent wearable and sticker overrides persisted")
 	ck(Store.new(path,path+"/none.json").load_world(id)==expected,"actual local reopen roundtrip")

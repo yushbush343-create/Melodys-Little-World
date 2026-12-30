@@ -24,6 +24,8 @@ var sound
 var options: Dictionary = {}
 var favorites: Array[String] = []
 var pending_catalog := ""
+# Ephemeral sticker-placement tool. Never stored with the world.
+var pending_sticker:Dictionary={}
 var moving_item := false
 var multi_select := false
 var rotate_step := 15.0
@@ -96,6 +98,11 @@ func _ready() -> void:
 	hud.wardrobe_reset_requested.connect(_wardrobe_reset)
 	hud.item_color_requested.connect(_item_part_color)
 	hud.item_colors_reset_requested.connect(_item_colors_reset)
+	hud.pattern_requested.connect(_pattern_requested)
+	hud.sticker_place_requested.connect(_sticker_place_requested)
+	hud.sticker_update_requested.connect(_sticker_update_requested)
+	hud.sticker_remove_requested.connect(_sticker_remove_requested)
+	hud.stickers_clear_requested.connect(_stickers_clear_requested)
 	hud.cozy_action_requested.connect(_cozy_action_requested)
 	placement.changed.connect(_placement_changed)
 	placement.selection_changed.connect(_edit_status)
@@ -176,6 +183,7 @@ func _wardrobe_reset()->void:
 
 func _item_part_color(part:String,color:String)->void:
 	if not editing:return
+	pending_sticker.clear()
 	var ok:bool=placement.set_part_color(part,color)
 	_status="Color customized" if ok else placement.last_error
 	_edit_status()
@@ -184,8 +192,73 @@ func _item_part_color(part:String,color:String)->void:
 
 func _item_colors_reset()->void:
 	if not editing:return
+	pending_sticker.clear()
 	var ok:bool=placement.reset_part_colors()
 	_status="Original item colors restored" if ok else placement.last_error
+	_edit_status()
+	if ok:_mark_dirty()
+	sound.feedback("select" if ok else "invalid",ok)
+
+func _pattern_requested(part:String,design:Dictionary)->void:
+	if not editing:return
+	pending_sticker.clear()
+	var ok:bool=placement.set_pattern(part,design)
+	_status=("Original fabric restored" if design.is_empty() else "Pattern applied") if ok else placement.last_error
+	_edit_status()
+	if ok:_mark_dirty()
+	sound.feedback("select" if ok else "invalid",ok)
+
+func _valid_sticker_setup(kind:String,color:String,size:float,angle:float)->bool:
+	if kind not in ["heart","star","berry","daisy","bow","moon"] or color.length()!=7 or not color.begins_with("#"):return false
+	for i in range(1,7):
+		if not "0123456789ABCDEFabcdef".contains(color[i]):return false
+	return is_finite(size) and is_finite(angle) and size>=.035 and size<=.22 and angle>=-180.0 and angle<=180.0
+
+func _sticker_place_requested(kind:String,color:String,size:float,angle:float)->void:
+	if not editing:return
+	var info:Dictionary=placement.get_selected_info()
+	if not bool(info.get("sticker_editable",false)) or not _valid_sticker_setup(kind,color,size,angle):
+		hud.notify_status("Choose one item and a valid sticker")
+		return
+	if info.get("stickers",[]).size()>=6:
+		hud.notify_status("Remove a sticker first (six per item)")
+		return
+	pending_sticker={"target":info.id,"kind":kind,"color":color.to_upper(),"size":size,"angle":angle}
+	pending_catalog=""
+	moving_item=false
+	multi_select=false
+	_status="Tap the visible surface of "+String(info.get("name","the selected item"))
+	hud.close_menu()
+	# Cancel any touch started under the notebook; only the next world tap places.
+	touches.clear()
+	touch_start.clear()
+	gesture_cancelled=true
+	mouse_active=false
+	_edit_status()
+
+func _sticker_update_requested(id:String,patch:Dictionary)->void:
+	if not editing:return
+	pending_sticker.clear()
+	var ok:bool=placement.update_sticker(id,patch)
+	_status="Sticker updated" if ok else placement.last_error
+	_edit_status()
+	if ok:_mark_dirty()
+	sound.feedback("select" if ok else "invalid",ok)
+
+func _sticker_remove_requested(id:String)->void:
+	if not editing:return
+	pending_sticker.clear()
+	var ok:bool=placement.remove_sticker(id)
+	_status="Sticker removed" if ok else placement.last_error
+	_edit_status()
+	if ok:_mark_dirty()
+	sound.feedback("select" if ok else "invalid",ok)
+
+func _stickers_clear_requested()->void:
+	if not editing:return
+	pending_sticker.clear()
+	var ok:bool=placement.clear_stickers()
+	_status="Stickers cleared" if ok else placement.last_error
 	_edit_status()
 	if ok:_mark_dirty()
 	sound.feedback("select" if ok else "invalid",ok)
@@ -233,9 +306,11 @@ func _apply_world_data(state:Dictionary)->bool:
 	# until the candidate is known spatially valid. Every layout reserves spawn.
 	if state.is_empty():return false
 	var previous:=_capture_state()
+	var previous_history:Dictionary=placement.capture_editor_history()
 	var character:Node3D=room.get_character()
 	var previous_pose:=character.transform
 	var was_editing:=editing
+	pending_sticker.clear()
 	_loading_world=true
 	var ok:bool=placement.replace_layout([])
 	if ok:
@@ -254,6 +329,7 @@ func _apply_world_data(state:Dictionary)->bool:
 		placement.set_style(previous.style)
 		room_style.apply(previous.style)
 		placement.replace_layout(previous.layout)
+		placement.restore_editor_history(previous_history)
 		wardrobe.set_state(previous.get("wardrobe",{}))
 		_refresh_wardrobe()
 		character.transform=previous_pose
@@ -297,6 +373,9 @@ func _load_room(show_notice:=true)->bool:
 func _switch_world(id:String)->bool:
 	if id.is_empty():return false
 	var previous:=_capture_state()
+	var old_history:Dictionary=placement.capture_editor_history()
+	var old_pose:Transform3D=room.get_character().transform
+	var old_editing:=editing
 	var old_id:String=world_save.get_active_id()
 	if id==old_id:return _load_room()
 	if _dirty and not old_id.is_empty() and not _save_room(false):
@@ -307,7 +386,14 @@ func _switch_world(id:String)->bool:
 		hud.notify_status("That room cannot be opened safely")
 		return false
 	if not world_save.select_world(id):
-		_apply_world_data(previous)
+		if _apply_world_data(previous):
+			room.get_character().transform=old_pose
+			editing=old_editing
+			_was_playing=bool(previous.playing)
+			if editing:_set_play(true)
+			hud.set_editing(editing)
+			placement.restore_editor_history(old_history)
+			_edit_status()
 		hud.notify_status("Could not select room; previous room restored")
 		return false
 	_refresh_world_ui()
@@ -362,6 +448,7 @@ func _catalog_item(id:String)->void:
 	var d:Dictionary=Catalog.get_def(id)
 	if d.is_empty():return
 	if not editing:_set_edit(true)
+	pending_sticker.clear()
 	placement.clear_selection()
 	moving_item=false
 	pending_catalog=id
@@ -369,6 +456,7 @@ func _catalog_item(id:String)->void:
 	_edit_status()
 
 func _cancel_placement()->void:
+	pending_sticker.clear()
 	pending_catalog=""
 	moving_item=false
 	_status="Choose a belonging or open the catalog"
@@ -386,6 +474,7 @@ func _set_edit(value:bool)->void:
 		_set_play(true)
 		_status="Choose a belonging or open the catalog"
 	else:
+		pending_sticker.clear()
 		pending_catalog=""
 		moving_item=false
 		multi_select=false
@@ -404,12 +493,20 @@ func _edit_status()->void:
 	var count:int=placement.get_selection().size()
 	var label:String=info.get("name","Choose an item")
 	if count>1:label="%d items selected"%count
-	var ctx:Dictionary={"selection_count":count,"selection_label":label,"pending_label":pending.get("name",""),"snap_mode":snap.mode,"snap_step":snap.step,"rotate_step":rotate_step,"can_undo":placement.can_undo(),"can_redo":placement.can_redo(),"interactive":count==1 and info.get("interactive","none")!="none","variant":info.get("variant",0),"multi":multi_select,"moving":moving_item,"style":room_style.get_style(),"status":_status,"catalog":info.get("catalog",""),"color_parts":info.get("color_parts",[]),"part_colors":info.get("part_colors",{}),"color_editable":bool(info.get("color_editable",false))}
+	# A different selection can result from Undo or a world change; never
+	# deliver an armed sticker to a different item.
+	if not pending_sticker.is_empty() and (count!=1 or not bool(info.get("sticker_editable",false)) or info.get("id","")!=pending_sticker.target):
+		pending_sticker.clear()
+		_status="Sticker placement cancelled"
+	var pending_label:String="Sticker: "+String(pending_sticker.kind).capitalize() if not pending_sticker.is_empty() else pending.get("name","")
+	var ctx:Dictionary={"selection_count":count,"selection_id":info.get("id","") if count==1 else "","selection_label":label,"pending_label":pending_label,"snap_mode":snap.mode,"snap_step":snap.step,"rotate_step":rotate_step,"can_undo":placement.can_undo(),"can_redo":placement.can_redo(),"interactive":count==1 and info.get("interactive","none")!="none","variant":info.get("variant",0),"multi":multi_select,"moving":moving_item,"style":room_style.get_style(),"status":_status,"catalog":info.get("catalog",""),"color_parts":info.get("color_parts",[]),"part_colors":info.get("part_colors",{}),"color_editable":bool(info.get("color_editable",false)),"pattern_parts":info.get("pattern_parts",[]),"patterns":info.get("patterns",{}),"pattern_editable":bool(info.get("pattern_editable",false)),"stickers":info.get("stickers",[]),"sticker_editable":bool(info.get("sticker_editable",false)),"sticker_pending":not pending_sticker.is_empty()}
 	hud.set_edit_context(ctx)
 	if not _status.is_empty():hud.set_edit_status(_status)
 
 func _edit_action(action:String)->void:
 	if not editing:return
+	if action!="place_cancel":
+		pending_sticker.clear()
 	var ok:=false
 	var snap:Dictionary=placement.get_snap()
 	match action:
@@ -494,7 +591,19 @@ func _tap(where:Vector2)->void:
 	var ray_direction:=rig.project_ray_normal(where)
 	if editing:
 		var ok:=false
-		if not pending_catalog.is_empty():
+		if not pending_sticker.is_empty():
+			var info:Dictionary=placement.get_selected_info()
+			if info.get("id","")!=pending_sticker.target or not bool(info.get("sticker_editable",false)):
+				pending_sticker.clear()
+				_status="Sticker placement cancelled; select one item"
+			else:
+				var request:Dictionary=pending_sticker.duplicate()
+				ok=placement.add_sticker_from_ray(rig,where,request.kind,request.color,request.size,request.angle)
+				if ok:
+					pending_sticker.clear()
+					_status="Sticker placed"
+				else:_status=placement.last_error if not placement.last_error.is_empty() else "Tap the selected item surface"
+		elif not pending_catalog.is_empty():
 			var target:Dictionary=placement.target_from_ray(rig,where,pending_catalog)
 			if not target.is_empty():
 				ok=not placement.add_item(pending_catalog,target.position,target.support).is_empty()
@@ -561,6 +670,8 @@ func _notification(what: int) -> void:
 		mouse_active = false
 	if what == NOTIFICATION_APPLICATION_PAUSED and is_instance_valid(room) and not _app_paused:
 		_app_paused = true
+		if not pending_sticker.is_empty():
+			_cancel_placement()
 		if _dirty:
 			_save_room(false)
 		room.set_process(false)
@@ -572,7 +683,7 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST and is_instance_valid(hud):
 		if not hud.call("close_menu"):
 			if editing:
-				if not pending_catalog.is_empty() or moving_item:
+				if not pending_catalog.is_empty() or moving_item or not pending_sticker.is_empty():
 					_cancel_placement()
 				else:
 					_set_edit(false)
@@ -607,7 +718,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if hud.has_method("close_menu") and hud.call("close_menu"):
 			get_viewport().set_input_as_handled()
 		elif editing:
-			if not pending_catalog.is_empty() or moving_item:
+			if not pending_catalog.is_empty() or moving_item or not pending_sticker.is_empty():
 				_cancel_placement()
 			else:
 				_set_edit(false)

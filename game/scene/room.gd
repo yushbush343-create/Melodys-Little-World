@@ -140,6 +140,8 @@ func _ready() -> void:
 	_add_anchor("bow", "Buttercup_Bow", Vector3.ZERO)
 	_add_anchor("bag", "CH_BerryMail_Satchel", Vector3.ZERO)
 	_add_anchor("neck", "Hood_ties", Vector3(0,0,0.51))
+	# Garments follow the seated torso, not the independently animated head or paws.
+	_add_anchor("dress", "Body", Vector3.ZERO)
 	_add_anchor("wrist_left", "CH_Cuff_Left", Vector3.ZERO)
 	_add_anchor("wrist_right", "CH_Cuff_Right", Vector3.ZERO)
 	_build_walk_grid()

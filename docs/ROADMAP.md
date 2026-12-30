@@ -56,10 +56,14 @@ Gate: Phase 1 software verified; owner reports QA1 works. QA1.1 physical accepta
 - [x] Responsive native touch customization UI, accessibility-friendly labels and reduced-motion regression checks.
 - [x] Version 3 local-world saves with explicit version 2 reader, previous recovery and validated rollback.
 - [x] Exact frozen source 14,559 and packed APK 14,558 assertions, 7,970 simulation steps each, zero failures; native signed private QA2 package verified.
-- [ ] Free-form custom fabric pattern painting and general item sticker placement (authored selectable hood patches and detailed patterned accessories are implemented).
-- [ ] Physical QA2 phone acceptance: touch/IME/accessibility, sustained FPS, memory, thermal and camera comfort. The owner reports earlier QA1 works, not QA2.
+- [x] Freehand repeating fabric tile painting across 260 eligible furniture regions, eight configurable ink colors, transparent erase and four repeat scales; up to four regions per item.
+- [x] Six original surface-conforming furniture stickers; actual geometry ray hit, custom color/size/rotation, persisted and undoable (six per item).
+- [x] Four detailed garments on a separate original animated body anchor; 18 wearable choices / eight slots / 35 color controls total, original 119 meshes and 142,214 triangles untouched.
+- [x] Version 4 local-world saves with backward v2/v3 reading, patterns and stickers, invalid candidate and undo/redo rollback verified.
+- [x] QA2.1 signed native source 19,092 and packed APK 19,091 assertions, 7,970 simulation steps each, zero failures. Actual UI surface painting and sticker render proof.
+- [ ] Physical QA2.1 phone acceptance: touch/IME/accessibility, sustained FPS, memory, thermal and camera comfort. The owner reports earlier QA1 works; QA2.1 has not been physically verified.
 
-See [Phase 2 detailed roadmap](../game/docs/ROADMAP-PHASE2.md), [appearance QA](../game/docs/CUSTOM-APPEARANCE-QA2.md), and [QA2 report](../game/docs/QA-PHASE2.md).
+Phase 2 software scope complete; Phase 3 room templates next. See [Phase 2.1 detailed roadmap](../game/docs/ROADMAP-PHASE2.1.md), [fabric QA](../game/docs/FABRIC-PRINTS-QA21.md), [sticker QA](../game/docs/FURNITURE-STICKERS-QA21.md) and [QA2.1 report](../game/docs/QA-PHASE2.1.md).
 
 ## Phase 3 — All room templates and cottage
 - [ ] Kitchen, tea nook, bathroom, nursery, hobby room, porch and garden.
