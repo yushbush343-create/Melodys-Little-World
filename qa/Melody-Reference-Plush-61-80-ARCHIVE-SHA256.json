@@ -1,0 +1,56 @@
+[
+  {
+    "file": "Melody-Reference-Plush-61-65-animated.zip",
+    "bytes": 41273106,
+    "sha256": "14c4bb4fff4e0a24ebe5e1dcca67e1e4a7b8bd7ea2c47916f2f455ee1e174468",
+    "files_stream_readback": 11
+  },
+  {
+    "file": "Melody-Reference-Plush-66-70-animated.zip",
+    "bytes": 44048521,
+    "sha256": "53586d08270045cd2b7419c3abe1d9c004693fa76ad2e1eb71027fdc4b335cbf",
+    "files_stream_readback": 13
+  },
+  {
+    "file": "Melody-Reference-Plush-71-75-animated-prop-refinement.zip",
+    "bytes": 46841780,
+    "sha256": "95ddfd936094748451119d16dccb31fb09db677dbf9a580f3aeb994a6f55c46d",
+    "files_stream_readback": 11
+  },
+  {
+    "file": "Melody-Reference-Plush-76-80-animated.zip",
+    "bytes": 63171521,
+    "sha256": "80b3cb34e9b9abbacd98c8b5c18d2a4fa1316f1a2a62f4db9e4532dd000d83ac",
+    "files_stream_readback": 12
+  },
+  {
+    "file": "Melody-Reference-Plush-61-65-editable-Blender.zip",
+    "bytes": 51682140,
+    "sha256": "4a8ff4134c6b582b23f3251c7eba13f34e015f8322550218a05e3d79861f2dab",
+    "files_stream_readback": 11
+  },
+  {
+    "file": "Melody-Reference-Plush-66-70-editable-Blender.zip",
+    "bytes": 49062856,
+    "sha256": "2fe1e2b86e3d5f71034f02ea396d266f24ccef3b5948cac6859272b02f704223",
+    "files_stream_readback": 13
+  },
+  {
+    "file": "Melody-Reference-Plush-71-75-editable-Blender-prop-refinement.zip",
+    "bytes": 53217846,
+    "sha256": "68683a634d27d130f48c383614b9f6bd8b521aaa2557ddcb46feaded0343f56b",
+    "files_stream_readback": 11
+  },
+  {
+    "file": "Melody-Reference-Plush-76-80-editable-Blender.zip",
+    "bytes": 67261071,
+    "sha256": "d0c10af208a9f34d204b311bc7b0216ae7410b31bcbd6b336d24c7c614cb304a",
+    "files_stream_readback": 12
+  },
+  {
+    "file": "Melody-Reference-Plush-61-80-private-workshop-QA.zip",
+    "bytes": 53080970,
+    "sha256": "330ba719d8b40e0aaa6e4ec3f3d07b8b24cd5727f68da659fe5eb5b87cbd759c",
+    "files_stream_readback": 831
+  }
+]
