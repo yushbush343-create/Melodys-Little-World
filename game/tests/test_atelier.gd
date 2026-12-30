@@ -131,6 +131,16 @@ func run()->void:
 	game._character_model_requested("original")
 	for i in 30:await process_frame
 	ok(room.get_atelier()==null,"hero cancels pending model")
+	for id in ["atelier_10","atelier_11","atelier_12","atelier_13","atelier_14"]:
+		game._character_model_requested(id)
+		await process_frame
+	await pick(game,"atelier_04")
+	game._character_model_requested("atelier_15")
+	game._character_model_requested("original")
+	while not game._loading_model.is_empty():await process_frame
+	for i in 5:await process_frame
+	for id in ["atelier_05","atelier_10","atelier_11","atelier_12","atelier_13","atelier_14","atelier_15"]:
+		ok(not ResourceLoader.has_cached(Atelier.path_for(id)),id+" is released after being tapped past")
 	await pick(game,"atelier_45")
 	game._wardrobe_color(room.get_atelier().entry.dyes[0][0],"#ABCDEF")
 	# Durable save through the actual world store.

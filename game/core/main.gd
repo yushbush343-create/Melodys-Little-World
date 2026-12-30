@@ -17,8 +17,11 @@ var _portrait:Camera3D
 var _portrait_stage:Node3D
 var _portrait_lights:Array[DirectionalLight3D]=[]
 var _studio_active:=false
-# Model being read on a worker thread; the current one stays live until then.
+# Newest model asked for; the current one stays live until it is ready.
 var _pending_model:=""
+# Model being read on a worker thread. One at a time, and always collected:
+# Godot keeps an uncollected load in memory for good.
+var _loading_model:=""
 # Clothing and dye edits of every model in this room, by model id.
 var _atelier_looks:={}
 var room: Node3D
@@ -273,14 +276,23 @@ func _atelier_requested(design:Dictionary)->bool:
 	_refresh_character()
 	return ok
 
-func _finish_pending_model()->void:
-	var path:=Atelier.path_for(_pending_model)
-	var status:=ResourceLoader.load_threaded_get_status(path)
-	if status==ResourceLoader.THREAD_LOAD_IN_PROGRESS:return
-	var id:=_pending_model
-	_pending_model=""
+func _start_pending_model()->void:
+	if ResourceLoader.load_threaded_request(Atelier.path_for(_pending_model))==OK:_loading_model=_pending_model
+	else:
+		_pending_model=""
+		hud.notify_status("That look could not be loaded; previous look kept")
+
+func _finish_loading_model()->void:
+	var path:=Atelier.path_for(_loading_model)
+	if ResourceLoader.load_threaded_get_status(path)==ResourceLoader.THREAD_LOAD_IN_PROGRESS:return
 	# Held through the swap so the actor's own load() is served from cache.
-	var scene:Resource=ResourceLoader.load_threaded_get(path) if status==ResourceLoader.THREAD_LOAD_LOADED else null
+	var scene:Resource=ResourceLoader.load_threaded_get(path)
+	var id:=_loading_model
+	_loading_model=""
+	if id!=_pending_model:
+		if not _pending_model.is_empty():_start_pending_model()
+		return
+	_pending_model=""
 	if scene!=null and _atelier_requested(_atelier_looks.get(id,{"model":id})):
 		room.set_character_idle(Motion.DEFAULT_IDLE)
 		hud.notify_status("Now wearing: "+str(Atelier.find_entry(id).name))
@@ -289,10 +301,9 @@ func _finish_pending_model()->void:
 func _character_model_requested(id:String)->void:
 	_pending_model=""
 	if Atelier.owns({"model":id}):
-		if ResourceLoader.load_threaded_request(Atelier.path_for(id))==OK:
-			_pending_model=id
-			hud.notify_status("Getting her dressed…")
-		else:hud.notify_status("That look could not be loaded; previous look kept")
+		_pending_model=id
+		hud.notify_status("Getting her dressed…")
+		if _loading_model.is_empty():_start_pending_model()
 		return
 	var preset:Dictionary={}
 	for row:Dictionary in Collection.get_presets():
@@ -857,7 +868,7 @@ func _edit_action(action:String)->void:
 func _process(delta:float)->void:
 	if _app_paused or options.is_empty():return
 	if _studio_active:_update_portrait()
-	if not _pending_model.is_empty():_finish_pending_model()
+	if not _loading_model.is_empty():_finish_loading_model()
 	if _dirty:
 		_save_delay-=delta
 		if _save_delay<=0.0:_save_room(false)
