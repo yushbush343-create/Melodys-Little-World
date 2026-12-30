@@ -1230,10 +1230,12 @@ func _inventory(owner:String,item:String,retrieve:bool):
 	var bin:Array=r.storage.get(owner,[])
 	var container:Dictionary=placement._find(r.layout,owner)
 	if container.is_empty() or not container.state or Catalog.get_def(container.catalog).interactive!="drawer":return
+	var compartment="tray_"+str(int(container.get("tray",0)))
 	if retrieve:
 		var record:Dictionary=placement._find(bin,item)
-		if record.is_empty():return
+		if record.is_empty() or record.group not in ["",compartment]:return
 		bin.erase(record)
+		record.group=""
 		record.id=placement._next_id("i",r.layout)
 		r.layout.append(record)
 		var found=false
@@ -1259,7 +1261,7 @@ func _inventory(owner:String,item:String,retrieve:bool):
 		record.id=placement._next_id("bin",bin)
 		record.support="floor"
 		record.y=.045
-		record.group=""
+		record.group=compartment
 		bin.append(record)
 	if bin.is_empty():r.storage.erase(owner)
 	else:r.storage[owner]=bin

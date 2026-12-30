@@ -83,7 +83,7 @@ static func entries()->Dictionary:
 				result[id]={"id":id,"name":label,"category":category,"size":Vector2(w,d+travel),"travel":travel,"height":h,"mount":mount,
 					"surface_height":h if flat else 0.0,"surface_size":Vector2(w,d)*(.66 if kind in ["round","plate","circle"] else .9) if flat else Vector2.ZERO,
 					"surface_offset":Vector2(0,-travel*.5),"interactive":action,"thumbnail_color":tint,"thumbnail_key":id,
-					"thumbnail_path":"","blocks_walk":kind not in ["path","rug","circle","pond"],"blocks_navigation":kind not in ["path","rug","circle","pond"],"kind":kind,"shape":shape,"collection":THEMES[theme],"hue":HUES[theme],
+					"thumbnail_path":"","blocks_walk":kind not in ["path","rug","circle","pond"],"blocks_navigation":kind not in ["path","rug","circle","pond"],"kind":kind,"shape":shape,"trays":shape+2 if kind=="chest" else 1,"collection":THEMES[theme],"hue":HUES[theme],
 					"material":material_family(kind)}
 	return result
 

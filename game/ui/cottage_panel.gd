@@ -231,9 +231,19 @@ func storage(r:Dictionary):
 		var spec=Catalog.get_def(owner.catalog)
 		if spec.interactive!="drawer" or not owner.state:continue
 		title(spec.name,list)
+		var tray=int(owner.get("tray",0))
+		if spec.get("trays",1)>1:
+			var drawers=line()
+			for i in int(spec.trays):
+				button(drawers,str(i+1),func():
+					var next=plan.duplicate(true)
+					for obj in next.rooms[next.active].layout:
+						if obj.id==owner.id:obj.tray=i
+					submit(next,next.active),tray==i)
 		if picked.get("count")==1 and picked.id!=owner.id:
 			button(list,"Store "+picked.name,func():inventory.emit(owner.id,picked.id,false))
 		for item in r.storage.get(owner.id,[]):
+			if item.group not in ["","tray_"+str(tray)]:continue
 			button(list,"Retrieve "+Catalog.get_def(item.catalog).name,func():inventory.emit(owner.id,item.id,true))
 
 signal palette_requested(index:int,whole:bool)

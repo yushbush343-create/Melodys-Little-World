@@ -7,13 +7,17 @@ const PRESETS=[
 	["Ivory marble","f3eadf",.21,.04],["Blush marble","e3b8b7",.23,.04],["Wicker","d6ab80",.92,0.],["Rattan","f1ca8d",.86,0.],
 	["Cotton","ffecea",.94,0.],["Linen","e9dece",.97,0.],["Plum velvet","bd8cb1",.76,.08],["Blue velvet","8daed7",.73,.08],
 	["Lace","fff5df",.96,0.],["Rose knit","ec9eae",.99,0.],["Sage knit","c0d6bb",.99,0.],["Pearl","faf2ff",.19,.28]]
-const KEYS=["locked","mirror","finish"]
+const KEYS=["locked","mirror","finish","tray"]
 
 static func read(src:Dictionary,dst:Dictionary)->bool:
 	for key in KEYS:
 		if not src.has(key):continue
 		var v:Variant=src[key]
-		if key=="finish":
+		if key=="tray":
+			var def=preload("res://scene/catalog.gd").get_def(src.catalog)
+			if not (v is int or v is float) or v<0 or v>=def.get("trays",1) or v!=floor(v):return false
+			if v!=0:dst[key]=int(v)
+		elif key=="finish":
 			if not (v is int or v is float) or v<0 or v>=PRESETS.size() or v!=floor(v):return false
 			if v!=0:dst[key]=int(v)
 		else:

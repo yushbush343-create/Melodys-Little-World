@@ -158,7 +158,7 @@ func _validated(data: Variant) -> Dictionary:
 	var ids: Dictionary = {}
 	var items: Array = []
 	for value in layout:
-		if not value is Dictionary or value.size()!=11+int(value.has("part_colors"))+int(value.has("patterns"))+int(value.has("stickers"))+int(value.has("mirror"))+int(value.has("locked"))+int(value.has("finish")):
+		if not value is Dictionary or value.size()!=11+int(value.has("part_colors"))+int(value.has("patterns"))+int(value.has("stickers"))+int(value.has("mirror"))+int(value.has("locked"))+int(value.has("finish"))+int(value.has("tray")):
 			return {}
 		var id: Variant = value.get("id")
 		var sku: Variant = value.get("catalog")
@@ -244,7 +244,8 @@ func _validated(data: Variant) -> Dictionary:
 			if r.storage.size()>MAX_ITEMS:return {}
 			var containers={}
 			for item in (items if i==h.active else r.layout):
-				if Catalog.get_def(item.catalog).get("interactive")=="drawer":containers[item.id]=true
+				var definition=Catalog.get_def(item.catalog)
+				if definition.get("interactive")=="drawer":containers[item.id]=definition.get("trays",1)
 			for owner in r.storage:
 				if not containers.has(owner):return {}
 				if not _slug(owner) or not r.storage[owner] is Array or r.storage[owner].size()>12:return {}
@@ -254,6 +255,10 @@ func _validated(data: Variant) -> Dictionary:
 				if verified.is_empty():return {}
 				for obj in verified.layout:
 					var spec=Catalog.get_def(obj.catalog)
+					var compartment=false
+					for tray in int(containers[owner]):
+						if obj.group=="tray_"+str(tray):compartment=true
+					if not compartment and obj.group!="":return {}
 					if spec.get("mount")!="table" or spec.get("interactive")=="drawer" or obj.support!="floor":return {}
 				r.storage[owner]=verified.layout
 		canonical.cottage=h

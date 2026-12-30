@@ -184,7 +184,7 @@ func _canonical(input:Array,fix_y:bool)->Dictionary:
 		if not value is Dictionary:
 			_fail("Invalid layout record"); return {}
 		var r:Dictionary=value
-		if r.size()!=11+int(r.has("part_colors"))+int(r.has("patterns"))+int(r.has("stickers"))+int(r.has("mirror"))+int(r.has("locked"))+int(r.has("finish")):
+		if r.size()!=11+int(r.has("part_colors"))+int(r.has("patterns"))+int(r.has("stickers"))+int(r.has("mirror"))+int(r.has("locked"))+int(r.has("finish"))+int(r.has("tray")):
 			_fail("Unknown layout fields");return {}
 		for key in ["id","catalog","support","group"]:
 			if not _ident(r.get(key),key=="group"):
@@ -341,6 +341,8 @@ func _make(r:Dictionary,style:String)->Node3D:
 		if r.has("stickers") and not SurfaceStickers.attach(prop,r.catalog,r.stickers):
 			prop.free()
 			return null
+		if r.state and Catalog.get_def(r.catalog).get("trays",1)>1:
+			_extend_tray(prop,r)
 	return prop
 
 var protected_ids:Array=[]
@@ -366,7 +368,7 @@ func _commit(input:Array,fix_y:bool,style:String,record_history:bool)->bool:
 	var staged:Dictionary={}
 	for r in rows:
 		var prev:=_find(_layout,r.id)
-		if not _nodes.has(r.id) or prev.get("finish",0)!=r.get("finish",0) or prev.get("catalog")!=r.catalog or prev.get("variant")!=r.variant or style!=_style or prev.get("state")!=r.state or prev.get("part_colors",{})!=r.get("part_colors",{}) or prev.get("patterns",{})!=r.get("patterns",{}) or prev.get("stickers",[])!=r.get("stickers",[]):
+		if not _nodes.has(r.id) or prev.get("tray",0)!=r.get("tray",0) or prev.get("finish",0)!=r.get("finish",0) or prev.get("catalog")!=r.catalog or prev.get("variant")!=r.variant or style!=_style or prev.get("state")!=r.state or prev.get("part_colors",{})!=r.get("part_colors",{}) or prev.get("patterns",{})!=r.get("patterns",{}) or prev.get("stickers",[])!=r.get("stickers",[]):
 			var node:=_make(r,style)
 			if not node:
 				for v in staged.values(): v.free()
@@ -820,6 +822,10 @@ func add_sticker_from_ray(camera:Camera3D,screen:Vector2,kind:String,color:Strin
 		if other==id:continue
 		var blocker:Dictionary=SurfaceStickers.hit_ray(_nodes[other],origin,direction,float(picked.distance)-EPS)
 		if not blocker.is_empty():return _fail("Another belonging covers that spot")
+	if picked.section=="Drawer" and r.state:
+		var def=Catalog.get_def(r.catalog)
+		if def.get("trays",1)>1 and int(picked.p[1]*def.trays/def.height)==r.get("tray",0):
+			picked.p[2]-=.19
 	records.append({"id":_next_sticker_id(records),"kind":kind,"color":color,"size":size,"angle":angle,
 		"section":picked.section,"p":picked.p,"n":picked.n})
 	return _save_stickers(rows,r,records)
@@ -989,3 +995,26 @@ func apply_palette(palette:Array,whole:bool)->bool:
 			if part.id!="bulb":colors[part.id]=palette[colors.size()%palette.size()]
 		item.part_colors=colors
 	return _edit(rows)
+
+
+# Chest faces and their trays occupy disjoint height bands. Copy the instance
+# mesh so a second chest with the same SKU remains closed and independently dyed.
+func _extend_tray(prop:Node3D,row:Dictionary):
+	var drawer:MeshInstance3D=prop.get_node("Drawer")
+	var spec=Catalog.get_def(row.catalog)
+	var step:float=spec.height/spec.trays
+	var selected=int(row.get("tray",0))
+	var arrays=drawer.mesh.surface_get_arrays(0)
+	var vertices:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+	for i in vertices.size():
+		if int(vertices[i].y/step)==selected:vertices[i].z+=.19
+	arrays[Mesh.ARRAY_VERTEX]=vertices
+	var mesh=ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	drawer.mesh=mesh
+	drawer.position.z=0
+	for patch in drawer.get_children():
+		if not patch.has_meta(SurfaceStickers.MARK):continue
+		for sticker in row.get("stickers",[]):
+			if sticker.id==patch.get_meta(SurfaceStickers.MARK) and int(sticker.p[1]/step)==selected:
+				patch.position.z+=.19

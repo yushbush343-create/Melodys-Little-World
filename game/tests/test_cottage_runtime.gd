@@ -33,6 +33,20 @@ func run():
 	game._inventory("starter_1",stored[0].id,true)
 	assert(p.get_layout().size()==6)
 	assert(game.cottage.rooms[1].storage.is_empty())
+	var chest=rows[0].duplicate(true)
+	chest.merge({"id":"chest","catalog":"home_nightstand_1","x":-1,"z":0,"state":true,"tray":2},true)
+	var placed=p.get_layout()
+	placed.append(chest)
+	assert(p.replace_layout(placed))
+	var cup_id=placed[5].id
+	game._inventory("chest",cup_id,false)
+	assert(game._load_room(false))
+	assert(game.cottage.rooms[1].storage.chest[0].group=="tray_2")
+	var data=H.pack(game._capture_state())
+	data.rooms[1].layout.back().tray=0
+	game._commit_plan(data,1)
+	game._inventory("chest",game.cottage.rooms[1].storage.chest[0].id,true)
+	assert(game.cottage.rooms[1].storage.chest.size()==1)
 	print("COTTAGE RUNTIME PASS")
 	game.queue_free()
 	await process_frame
