@@ -16,6 +16,15 @@ func fixture(mesh:Mesh,sku:String)->Node3D:
  var sec:=MeshInstance3D.new();sec.name="Body";sec.mesh=mesh
  item.add_child(sec);return item
 func _run()->void:
+ var sku_old="home_farm_sink_0"
+ var old=Catalog.create(sku_old,0,"plush",false,{},{},true)
+ root.add_child(old)
+ var pin=record(S.hit_ray(old,Vector3(.21,.32,2),Vector3.FORWARD))
+ old.free()
+ var fresh=Catalog.create(sku_old)
+ ck(not S.attach(fresh,sku_old,[pin]),"fixture requires previous sink surface")
+ fresh.free()
+ ck(S.valid_anchors(sku_old,[pin]),"previous cottage sink decal remains valid")
  var t:=Time.get_ticks_msec()
  var box:=BoxMesh.new();box.size=Vector3(.47,.42,.24)
  var item:=fixture(box,"ribbon_stool");root.add_child(item)

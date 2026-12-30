@@ -212,6 +212,13 @@ static func _primitive(kind: String) -> Mesh:
 		return _primitives[kind]
 	var mesh: Mesh
 	match kind:
+		"seed":
+			var seed=SphereMesh.new()
+			seed.radius=.5
+			seed.height=1.
+			seed.radial_segments=10
+			seed.rings=4
+			mesh=seed
 		"ball":
 			var sphere := SphereMesh.new()
 			sphere.radius=.5
@@ -673,8 +680,8 @@ static func _tiny_bloom(b:Builder,p:Vector3,r:float,petals:Color,center:Color,fr
 			_tiny_bead(b,p+Vector3(cos(ang)*r*.47,0,sin(ang)*r*.47),Vector3(r*.82,r*.18,r*.54),petals,Vector3(0,-ang,0))
 	_tiny_bead(b,p,Vector3(r*.52,r*.52,r*.22) if front else Vector3(r*.52,r*.22,r*.52),center)
 
-static func _template(id:String,variant:int,_style:String)->Dictionary:
-	var key:="%s/%s"%[id,variant]
+static func _template(id:String,variant:int,_style:String,original:=false)->Dictionary:
+	var key:="%s/%s"%[id,variant] + ("/original" if original else "")
 	if _templates.has(key):
 		return _templates[key]
 	var colors: Array = PALETTES[variant]
@@ -1766,7 +1773,9 @@ static func _template(id:String,variant:int,_style:String)->Dictionary:
 		_:
 			if not extras.has(id):return {}
 			var def:Dictionary=extras[id]
-			CottageCatalog.new().bake(def,b,move,bulb,_primitive,colors)
+			var baker=CottageCatalog.new()
+			baker.original=original
+			baker.bake(def,b,move,bulb,_primitive,colors)
 			light_pos=Vector3(0,def.height*.64,0)
 	var lift:=-minf(b.get_bottom(),minf(move.get_bottom(),bulb.get_bottom()))
 	b.shift_y(lift)
@@ -1877,8 +1886,8 @@ static func _colored_mesh(mesh:ArrayMesh,regions:PackedByteArray,specs:Array,var
 	if result.get_surface_count()!=1 or result.surface_get_format(0)!=format:return null
 	return result
 
-static func _mesh_set(id:String,variant:int,style:String,part_colors:Dictionary)->Dictionary:
-	var template:=_template(id,variant,style)
+static func _mesh_set(id:String,variant:int,style:String,part_colors:Dictionary,original:=false)->Dictionary:
+	var template:=_template(id,variant,style,original)
 	if template.is_empty() or template.body==null:return {}
 	var specs:Array=_specs(id)
 	var result:=template.duplicate()
@@ -1926,16 +1935,17 @@ static func _mesh_node(label:String,mesh:Mesh,style:String)->MeshInstance3D:
 	node.material_override=_material(style)
 	return node
 
-static func create(id:String,variant:int=0,style:String="plush",state:bool=false,part_colors:Dictionary={},patterns:Dictionary={})->Node3D:
+static func create(id:String,variant:int=0,style:String="plush",state:bool=false,part_colors:Dictionary={},patterns:Dictionary={},original:=false)->Node3D:
 	var def:=get_def(id)
 	if def.is_empty() or variant<0 or variant>=PALETTES.size() or not style in STYLES or not is_valid_part_colors(id,part_colors):
 		return null
 	if not patterns.is_empty() and not FabricPatterns.is_valid(id,patterns):return null
 	var clean:=validate_part_colors(id,part_colors)
-	var template:=_mesh_set(id,variant,style,clean)
+	var template:=_mesh_set(id,variant,style,clean,original)
 	if template.is_empty() or template.body==null:return null
 	var root:=Node3D.new()
 	root.name=id
+	if original:root.set_meta("original_mesh",true)
 	root.set_meta("catalog_id",id)
 	root.set_meta("variant",variant)
 	root.set_meta("style",style)
@@ -2009,7 +2019,7 @@ static func apply_state(node:Node3D,id:String,state:bool)->bool:
 static func _apply_appearance(node:Node3D,id:String,variant:int,style:String,part_colors:Dictionary)->bool:
 	if not is_instance_valid(node) or node.get_meta("catalog_id","")!=id or variant<0 or variant>=PALETTES.size() or not style in STYLES or not is_valid_part_colors(id,part_colors):return false
 	var clean:=validate_part_colors(id,part_colors)
-	var template:=_mesh_set(id,variant,style,clean)
+	var template:=_mesh_set(id,variant,style,clean,node.get_meta("original_mesh",false))
 	if template.is_empty():return false
 	var parts:Dictionary={}
 	for label in ["Body","Drawer","Bulb"]:
@@ -2046,7 +2056,7 @@ static func apply_patterns(node:Node3D,id:String,patterns:Dictionary)->bool:
 	var designs:=FabricPatterns.canonical(id,patterns)
 	var variant:int=node.get_meta("variant",0)
 	var style:String=node.get_meta("style","plush")
-	var t:=_template(id,variant,style)
+	var t:=_template(id,variant,style,node.get_meta("original_mesh",false))
 	if t.is_empty():return false
 	var atlas:ImageTexture
 	var repeats:=Vector4.ONE

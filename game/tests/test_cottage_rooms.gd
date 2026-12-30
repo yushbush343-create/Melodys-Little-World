@@ -13,6 +13,8 @@ func _initialize():
 	assert(H.valid(h))
 	for i in h.rooms.size():
 		var s=H.unpack({},h,i)
+		assert(s.layout.size()>=12)
+		p.doorways=H.thresholds(h,i)
 		assert(p.replace_layout(s.layout),h.rooms[i].kind+" "+p.last_error)
 		assert(H.pack(s).rooms==h.rooms and s.cottage.active==i)
 	room.free()

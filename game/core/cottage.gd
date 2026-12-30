@@ -46,26 +46,15 @@ static func valid(h:Variant)->bool:
 	return cells.is_empty()
 
 # Local coordinates keep existing furniture transforms intact across plan edits.
-const PRESETS={
-	"Bedroom":["sleigh_bed","wardrobe","nightstand","dressing_table","ottoman"],
-	"Kitchen":["farm_sink","refrigerator","range_oven","island","breakfast_stool"],
-	"Tea nook":["tea_table","china_hutch","bistro_chair","serving_cart","bistro_chair"],
-	"Bathroom":["soaking_tub","linen_cabinet","washstand","laundry_hamper","bath_mat"],
-	"Nursery":["cot","changing_station","stacking_tower","toy_chest","nursery_rocker"],
-	"Hobby room":["craft_desk","easel","art_trolley","studio_bench","yarn_basket"],
-	"Porch":["swing_bench","shoe_rack","boot_basket","porch_rocker","welcome_mat"],
-	"Garden":["gazebo","bird_fountain","flower_bed","garden_bridge","topiary"]
-}
-const SPOTS=[Vector2(-1.99,-1.19),Vector2(2.52,-1.65),Vector2(1.10,-1.65),Vector2(-1.99,1.45),Vector2(2.6,1.73)]
+const Arrangements=preload("res://scene/cottage_arrangements.gd")
 static func furnished(kind:String,x:int,z:int)->Dictionary:
 	var r=room(kind,x,z)
 	var theme=TYPES.find(kind)
-	r.back=theme*3
-	r.left=theme*3
-	r.floor=theme*2
-	for i in SPOTS.size():
-		r.layout.append({"id":"starter_"+str(i),"catalog":"home_"+PRESETS[kind][i]+"_"+str((i+theme)%4),
-			"x":-1.72 if i==0 else SPOTS[i].x,"y":.045,"z":SPOTS[i].y,"yaw":0,"scale":.79 if kind=="Garden" and i==0 else (.68 if i==2 else 1),"variant":theme%4,"support":"floor","group":"","state":false})
+	r.back=[0,13,20,15,22,8,1,4][theme]
+	r.left=[10,3,0,5,2,18,1,4][theme]
+	r.floor=[0,15,6,17,4,2,1,10][theme]
+	r.door=r.back%10
+	r.layout=Arrangements.new().furnish(kind)
 	return r
 
 static func complete()->Dictionary:

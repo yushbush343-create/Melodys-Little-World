@@ -328,8 +328,8 @@ func _canonical(input:Array,fix_y:bool)->Dictionary:
 				_fail("Two items would overlap");return {}
 	return {"rows":rows,"blocks":blocks}
 
-func _make(r:Dictionary,style:String)->Node3D:
-	var prop:Node3D=Catalog.create(r.catalog,r.variant,style,r.state,r.get("part_colors",{}),r.get("patterns",{}))
+func _make(r:Dictionary,style:String,original:=false)->Node3D:
+	var prop:Node3D=Catalog.create(r.catalog,r.variant,style,r.state,r.get("part_colors",{}),r.get("patterns",{}),original)
 	if prop:
 		Finish.apply(prop,r.get("finish",0))
 		prop.name="Item_"+r.id
@@ -340,6 +340,7 @@ func _make(r:Dictionary,style:String)->Node3D:
 		# is not in the live tree yet, so failure cannot partially publish an edit.
 		if r.has("stickers") and not SurfaceStickers.attach(prop,r.catalog,r.stickers):
 			prop.free()
+			if not original and str(r.catalog).begins_with("home_"):return _make(r,style,true)
 			return null
 		if r.state and Catalog.get_def(r.catalog).get("trays",1)>1:
 			_extend_tray(prop,r)

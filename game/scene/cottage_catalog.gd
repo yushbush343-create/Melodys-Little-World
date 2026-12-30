@@ -98,8 +98,12 @@ var primitive:Callable
 var colors:Array
 var shape:int
 
+# Older saves can pin decals to the exact triangles of the first cottage release.
+var original:=false
+
 func part(x,y,z,w,h,d,slot:=0,mesh:="box",target=null,rotation:=Vector3.ZERO):
 	var batch=body if target==null else target
+	if not original and mesh=="ball" and maxf(w,maxf(h,d))<.39:mesh="seed"
 	batch.use_part(["body","trim","wood","metal","bulb"][slot])
 	batch.add(primitive.call(mesh),Vector3(x,y,z)*scale3+offset,Vector3(w,h,d)*scale3,colors[slot],rotation)
 
@@ -227,13 +231,21 @@ func bake(def:Dictionary,b,m,l,source:Callable,palette:Array):
 					for x in [-.46,.46]:part(x,.7,0,.05,.56,.05,3,"disk")
 					part(0,.96,0,1,.08,1,1)
 		"fridge","cabinet","oven","chest","basket","shelf":
-			part(0,.5,-.46,.98,1,.08,2)
-			for x in [-.46,.46]:part(x,.5,0,.08,1,.86,0)
-			for i in n+1:part(0,.04+.92*i/n,0,1,.08,.90,1)
+			if original:
+				part(0,.5,-.46,.98,1,.08,2)
+				for x in [-.46,.46]:part(x,.5,0,.08,1,.86,0)
+				for i in n+1:part(0,.04+.92*i/n,0,1,.08,.90,1)
+			else:
+				part(0,.5,-.46,.976,.965,.08,2)
+				for x in [-.46,.46]:part(x,.5,0,.08,.954,.86,0)
+				for i in n+1:part(0,.04+.92*i/n,0,1 if i in [0,n] else .874,.08,.90,1)
 			if k!="shelf":
 				for i in n:
 					var y=(i+.5)/n
-					part(0,y,.41,.91,.94/n,.08,0,"box",moving)
+					if original:
+						part(0,y,.41,.91,.94/n,.08,0,"box",moving)
+					else:
+						part(0,y,.424,.914,.91/n,.054,0,"box",moving)
 					part(0,y,.47,.32,.042,.06,3,rim,moving)
 					part(0,y,.03,.85,.03,.78,2,"box",moving)
 				if k=="oven":
@@ -245,19 +257,39 @@ func bake(def:Dictionary,b,m,l,source:Callable,palette:Array):
 		"tub","sink","pond","plate","rug","circle","path","pillow":
 			var form="disk" if k in ["circle","plate","pond","tub"] else ("ball" if k=="pillow" else "box")
 			var y=.7 if k=="sink" else 1.0
+			if not original and k in ["pond","sink","tub"]:colors[1]=Color("#83d5db")
 			if k=="sink":
 				legs(.65)
 				part(0,.81,-.4,.08,.38,.09,3)
 				part(0,.96,-.28,.08,.08,.28,3)
-			part(0,y*.47,0,1,y*.94,1,0,form)
-			part(0,y*.92,0,.87,y*.16,.83,1,form)
+			if original:
+				part(0,y*.47,0,1,y*.94,1,0,form)
+				part(0,y*.92,0,.87,y*.16,.83,1,form)
+			else:
+				if k=="sink":
+					part(0,.305,0,.961,.59,.94,0)
+					for side in [-1,1]:
+						part(.231*side,.316,.454,.431,.46,.043,1)
+						part(.231*side,.312,.455,.364,.372,.039,0)
+						part(.094*side,.423,.485,.069,.056,.03,3,"ball")
+						part(.401*side,.585,0,.146,.113,.99,1)
+					part(0,.603,0,1,.086,.975,2)
+				else:
+					part(0,y*.463,0,1,y*.926,1,0,form)
+				part(0,y*.905,0,.87,y*.119,.83,1,form)
 			for i in n:
 				var pos=(i+.5)/n*.66-.33
-				part(pos,y*.98,0,.54/n,.04,.48 if k!="path" else .73,3 if k=="path" else 0,form)
+				if original:
+					part(pos,y*.98,0,.54/n,.04,.48 if k!="path" else .73,3 if k=="path" else 0,form)
+				else:
+					part(pos,y*.963,0,.54/n,.04,.48 if k!="path" else .73,3 if k=="path" else 0,form)
 			if k in ["rug","circle","pond","path","plate"]:
 				for i in n:
 					var x=(i+.5)/n*.62-.31
-					part(x,.985,0,.41/n,.03,.48 if shape%2 else .2,3,"disk" if shape>=2 else "box")
+					if original:
+						part(x,.985,0,.41/n,.03,.48 if shape%2 else .2,3,"disk" if shape>=2 else "box")
+					else:
+						part(x,.966,0,.41/n,.03,.48 if shape%2 else .2,3,"disk" if shape>=2 else "box")
 		"cup","jar","bottle","pot","cake","plant","tower","fountain":
 			var v=.46 if k in ["plant","fountain","tower"] else .76
 			part(0,v*.5,0,.66,v,.84,0,"pot" if k=="plant" else "disk")
@@ -301,16 +333,24 @@ func bake(def:Dictionary,b,m,l,source:Callable,palette:Array):
 			part(0,.68,0,.64,.28,.64,4,"ball",bulb)
 		"gazebo","arch","bridge","fence","ladder","easel":
 			var span=.42 if k!="fence" else .04
+			var post=.77 if not original and k in ["gazebo","arch"] else .94
 			for x in [-.44,.44]:
-				for z in [-span,span]:part(x,.47,z,.1,.94,.11,2,rim)
-			if k in ["gazebo","arch"]:
+				for z in [-span,span]:part(x,post*.5,z,.1,post,.11,2,rim)
+			if original and k in ["gazebo","arch"]:
 				part(0,.88,0,1,.24,1,0,"cone" if k=="gazebo" else "box")
+			elif k=="gazebo":
+				part(0,.852,0,1,.248,1,0,"cone")
+				part(0,.968,0,.076,.064,.076,3,"ball")
+			elif k=="arch":
+				for i in 15:
+					var t=PI*i/14
+					part(.426*cos(t),.73+.209*sin(t),0,.139,.111,.929,0,"ball")
 			if k=="bridge":part(0,.12,0,1,.24,1,2)
 			if k=="easel":part(0,.61,.31,.82,.68,.12,1)
 			if k in ["fence","bridge"]:
 				for i in n+3:part((i+.5)/(n+3)-.5,.5,span,.085,1,.11,0)
 				part(0,.63,span,1,.1,.14,1)
-			else:
+			elif original or k in ["ladder","easel"]:
 				for i in n:part(0,.1+i*.72/n,-span,.96,.07,.12,1)
 		"mirror","clock","frame","rail","book":
 			if k=="book":
@@ -337,7 +377,10 @@ func bake(def:Dictionary,b,m,l,source:Callable,palette:Array):
 			if "rocker" in def.id:
 				for x in [-.39,.39]:part(x,.058,0,.11,.105,1,2,"ball")
 		"cabinet":
-			part(0,.5,.47,.028,.95,.04,1,"box",moving)
+			if original:
+				part(0,.5,.47,.028,.95,.04,1,"box",moving)
+			else:
+				part(0,.5,.464,.028,.95,.04,1,"box",moving)
 			for x in [-.08,.08]:part(x,.5,.467,.052,.19,.062,3,"disk",moving)
 		"fridge":
 			part(0,.72,.452,.89,.025,.042,1,"box",moving)
@@ -345,7 +388,10 @@ func bake(def:Dictionary,b,m,l,source:Callable,palette:Array):
 		"oven":
 			for i in 4:part(i*.19-.29,.85,.465,.087,.079,.06,2,"ball",moving)
 		"tub":
-			part(0,.965,0,.76,.067,.69,3,"disk")
+			if original:
+				part(0,.965,0,.76,.067,.69,3,"disk")
+			else:
+				part(0,.964,0,.76,.039,.69,1,"disk")
 			for i in n:part(i*.11-.24,.971,.12,.1,.056,.18,1,"ball")
 		"lamp","lantern":
 			for i in n+2:
@@ -356,7 +402,7 @@ func bake(def:Dictionary,b,m,l,source:Callable,palette:Array):
 				part(x,.09,0,.12,.18,.94,1)
 				for i in n+1:part(x,.40,(i+.5)*.8/(n+1)-.4,.07,.52,.052,3)
 				part(x,.68,0,.1,.06,.93,1)
-			part(0,.76,.42,.96,.055,.11,2)
+			if original or k=="gazebo":part(0,.76,.42,.96,.055,.11,2)
 		"bridge":
 			for i in n+4:
 				part((i+.5)/(n+4)-.5,.29,0,.92/(n+4),.1,.94,1)
@@ -378,6 +424,8 @@ func bake(def:Dictionary,b,m,l,source:Callable,palette:Array):
 			part(0,.29,0,.97,.15,.97,1,"pot")
 			part(0,.94,0,.22,.12,.22,3,"ball")
 
+
+	if not original:preload("res://scene/cottage_stitch.gd").new().garnishes(def,self)
 
 static func material_family(kind:String)->String:
 	if kind in ["bed","canopy","pillow","rug","circle","curtain","bear","seat"]:return "Fabric"

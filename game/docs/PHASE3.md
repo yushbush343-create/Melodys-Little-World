@@ -6,6 +6,12 @@ Open **Room → Worlds**, enter a new name, cycle the bedroom template button to
 
 Open **Room → Arrange room → Tools → Cottage map, finishes & storage**. Select a room on the map and tap **Enter**. In play mode you can also tap a visible opening to visit a neighbor. The game saves before switching rooms. Use **Done** to close the panel.
 
+## Furnished rooms
+
+Each starter layout has 12 to 16 editable pieces. Look for the strawberry above the bedroom quilt, the teapot in the tea nook and the bear in the nursery. The wall emblems, curtains and garden borders belong to the room itself. You can rearrange the furniture and small props separately.
+
+Existing saves keep their furniture positions. Create a new cottage or add a furnished room to see the new arrangements. If a saved sticker needs an older surface, the game loads the earlier shape for that piece.
+
 ## Building
 
 - Select a map cell, a compass direction and a room type. Choose empty or furnished and check the starter pieces before adding the room. The same type can appear more than once.

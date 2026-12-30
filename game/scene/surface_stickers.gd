@@ -205,10 +205,10 @@ static func _anchor(mesh:Mesh,p:Vector3,n:Vector3)->Dictionary:
 
 ## For disk recovery only: a plausible but empty interior point must not hide
 ## a good backup. Appearance/patterns change materials, never base topology.
-static func valid_anchors(sku:String,stickers:Variant) -> bool:
+static func valid_anchors(sku:String,stickers:Variant,original:=false) -> bool:
  if not is_valid(sku,stickers): return false
  if stickers.is_empty(): return true
- var item:=Catalog.create(sku)
+ var item:=Catalog.create(sku,0,"plush",false,{},{},original)
  if item==null: return false
  var ok:=true
  for r in stickers:
@@ -217,6 +217,7 @@ static func valid_anchors(sku:String,stickers:Variant) -> bool:
    ok=false
    break
  item.free()
+ if not ok and not original and sku.begins_with("home_"):return valid_anchors(sku,stickers,true)
  return ok
 
 static func _leader(parent:Array[int],index:int)->int:

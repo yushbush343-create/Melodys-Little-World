@@ -276,7 +276,7 @@ func starter_preview():
 		title("Empty room   ·   ready to decorate",row)
 		return
 	var sample=H.furnished(H.TYPES[kind],0,0)
-	for item in sample.layout:
+	for item in sample.layout.slice(0,5):
 		if not _sample_cache.has(item.catalog):
 			_sample_cache[item.catalog]=ImageTexture.create_from_image(preload("res://ui/cottage_preview.gd").render(item.catalog))
 		var icon=TextureRect.new()

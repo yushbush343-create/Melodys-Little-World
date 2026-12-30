@@ -36,7 +36,7 @@ func run():
 	assert(is_equal_approx(p.footprint.size.x,7.6))
 	assert(game.room.walk_size==Vector2i(37,27))
 	panel.cycle("floor")
-	assert(game.cottage.rooms[1].floor==3)
+	assert(game.cottage.rooms[1].floor==16)
 	panel.change("remove")
 	assert(game.cottage.rooms.size()==2)
 	panel.change("remove")
