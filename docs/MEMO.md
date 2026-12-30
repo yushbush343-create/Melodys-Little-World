@@ -98,3 +98,7 @@ All 60 revised private designs supersede earlier 20+40 for future integration. O
 ## 2026-12-30 — Reference plush atelier (+20)
 
 Twenty additional reference-inspired plush costume assets IDs 61–80 completed. Prior collector 60 unchanged. Exact standing rig/rest geometry, 8,545,456 dressed triangles across 20 (4,716,736 added), six linked plush-pile channels per model, 19 separate optional prop exports, 140 real clips including 20 newly authored signature performances, 171,120 native motion checks passed. [Plush atelier QA](REFERENCE-PLUSH-ATELIER-QA.md). Total inventory now 80 designs; private source and animated packs. Actual game integration and Android testing still open.
+
+## 2026-12-30 — Owner visual correction
+
+Owner rejected previous 61–80 technical pass as bland and not resembling the reference; first hat floating concern. All 61–80 prior draft artifacts preserved privately, not approved/final. New owner master prompt demands individual photo-accurate sculpt, fabrics, detailed layered clothing, props, personality, full 360-degree proof and three benchmark models 61/73/75 before mass production. The existing approved 60 remain unchanged. Actual photo-accurate correction underway; no deployment.

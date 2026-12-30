@@ -131,3 +131,7 @@ No live code, build or test claims without evidence. Keep plan, memo, design and
 ## Reference plush atelier (2026-12-30)
 - [x] Build and verify twenty additional reference-inspired private models IDs 61–80 with individually tailored costumes, plush materials, separate optional props and new signature motions. [Plush atelier QA](REFERENCE-PLUSH-ATELIER-QA.md).
 - [ ] Integrate all 80 current models (collector IDs 1–60 plus plush atelier IDs 61–80) with optional equipment, wardrobe, all-camera animation/emote controls, autonomy and appearance persistence into private QA22B game. Build and verify Android APK/device.
+
+### Reference reconstruction visual gate (supersedes draft acceptance)
+- [ ] Correct and individually review actual hero 61 (chef), 73 (royal), 75 (fairy) against owner reference; verify actual attachment contact and neutral floor.
+- [ ] After three representative designs meet the visual benchmark, remake all other 17 with individual anatomy, garments, eyes/expressions and props; real front/three-quarter/side/rear renders, closeups, comparison, turntables, animation and separate master/mobile versions. Prior 61–80 technically verified outputs are rejected visual drafts, not integrated.

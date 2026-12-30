@@ -1,4 +1,6 @@
-# Reference plush atelier — models 61–80 (2026-12-30)
+# Reference plush atelier — models 61–80: technical draft (2026-12-30)
+
+**Owner visual review: rejected.** The first project-compatible outputs below passed technical checks but did not match the provided plush reference closely enough. Do not integrate or treat them as approved art. Full reference reconstruction in progress under updated owner master prompt: establish 61, 73 and 75 as three individually sculpted, clothed, posed, reference-accurate visual benchmarks, then continue the other 17 with real corrective cycles. Previous 60 accepted models unchanged.
 
 The owner supplied a 20-character photographic-style design board and requested the next twenty actual personal character models, polished and more detailed. The four rows were interpreted as one new reference-inspired outfit each. Existing collection IDs 1–60 remain unchanged; this extends the inventory to 80. The reference itself and all art remain private; this report is not a commercial character license or app release.
 
