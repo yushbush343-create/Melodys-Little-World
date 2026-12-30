@@ -34,6 +34,319 @@
           "bytes": 5273106
         }
       ]
+    },
+    {
+      "path": "assets/characters/Melody-Reference-Plush-66-70-animated.zip",
+      "bytes": 44048521,
+      "sha256": "53586d08270045cd2b7419c3abe1d9c004693fa76ad2e1eb71027fdc4b335cbf",
+      "parts": [
+        {
+          "sha": "bb7c7d1b2a655b8b1e6f40de6f64779e9cb17acb",
+          "bytes": 6000000
+        },
+        {
+          "sha": "9da35c16c38cc8d8eae515d67d2f4f955420e452",
+          "bytes": 6000000
+        },
+        {
+          "sha": "415431353411fd31d605b778d42b2675e4941cd3",
+          "bytes": 6000000
+        },
+        {
+          "sha": "97c9ffbe0d540f6c8b5ff8c4d5d840a908c237c7",
+          "bytes": 6000000
+        },
+        {
+          "sha": "b3bf03783c7c20d5f643ce6c9aa917b6075768f8",
+          "bytes": 6000000
+        },
+        {
+          "sha": "c4da1e046a528a993f07b470f1eda1093bd4093f",
+          "bytes": 6000000
+        },
+        {
+          "sha": "d584ac7f303d273a681b988805867f4adfd50ef4",
+          "bytes": 6000000
+        },
+        {
+          "sha": "d8ffa71a27edae2380eaaffc4a9629a5f2fcc7bc",
+          "bytes": 2048521
+        }
+      ]
+    },
+    {
+      "path": "assets/characters/Melody-Reference-Plush-71-75-animated-prop-refinement.zip",
+      "bytes": 46841780,
+      "sha256": "95ddfd936094748451119d16dccb31fb09db677dbf9a580f3aeb994a6f55c46d",
+      "parts": [
+        {
+          "sha": "a319a698b40f7453b24a07e9b38ef8715d21b1cc",
+          "bytes": 6000000
+        },
+        {
+          "sha": "477795bdb5725b14404e9b155432b58ab10d7c64",
+          "bytes": 6000000
+        },
+        {
+          "sha": "e98e2e55c3b783ec9aba750b0b0e895276e12e90",
+          "bytes": 6000000
+        },
+        {
+          "sha": "e6d5eeb96ee481fd8d3316c1448cee37e1da975d",
+          "bytes": 6000000
+        },
+        {
+          "sha": "ca527d1e566d8da1bc8c03cbcba72f65164a17f8",
+          "bytes": 6000000
+        },
+        {
+          "sha": "40a7656083866a0b8835ffd161b8a1a14b6b2965",
+          "bytes": 6000000
+        },
+        {
+          "sha": "1bc18176a1a9e06a5528d5f6de3af57f984fc907",
+          "bytes": 6000000
+        },
+        {
+          "sha": "bfd3fa155e34d47d26072ebb8d515aa2f47f8abd",
+          "bytes": 4841780
+        }
+      ]
+    },
+    {
+      "path": "assets/characters/Melody-Reference-Plush-76-80-animated.zip",
+      "bytes": 63171521,
+      "sha256": "80b3cb34e9b9abbacd98c8b5c18d2a4fa1316f1a2a62f4db9e4532dd000d83ac",
+      "parts": [
+        {
+          "sha": "1c2ce532ac80324a90da8819f534a871c476fd13",
+          "bytes": 6000000
+        },
+        {
+          "sha": "261595ec139c2a3cb2d132ff192a535fa33e6ec7",
+          "bytes": 6000000
+        },
+        {
+          "sha": "ecabcc910c20f44d3aee33de73c1cb82b7a72cf7",
+          "bytes": 6000000
+        },
+        {
+          "sha": "ee3a3e8f1aa9bd36e489ed1557fd7f962d4042c8",
+          "bytes": 6000000
+        },
+        {
+          "sha": "e21c8eec39b4f2cb136af77408a3415ab1910493",
+          "bytes": 6000000
+        },
+        {
+          "sha": "edb4cee174c6e5c094a901619d6da56b86b741e1",
+          "bytes": 6000000
+        },
+        {
+          "sha": "3ad13ec3f5b1074f5a0d89f0c79f1591a5010c28",
+          "bytes": 6000000
+        },
+        {
+          "sha": "798d10a555953a96834c3323402ca86342c8338b",
+          "bytes": 6000000
+        },
+        {
+          "sha": "e353ad113ad5bd2e033603f60faafd14529993ff",
+          "bytes": 6000000
+        },
+        {
+          "sha": "713dc4e555c212a60461d9e335f4330e129d4b04",
+          "bytes": 6000000
+        },
+        {
+          "sha": "647ca6f77fa0b0330eaeb920b221d00a120d7159",
+          "bytes": 3171521
+        }
+      ]
+    },
+    {
+      "path": "assets/characters/Melody-Reference-Plush-61-65-editable-Blender.zip",
+      "bytes": 51682140,
+      "sha256": "4a8ff4134c6b582b23f3251c7eba13f34e015f8322550218a05e3d79861f2dab",
+      "parts": [
+        {
+          "sha": "06dd5b548d36b29989e3fe086fc71e72d17484e7",
+          "bytes": 6000000
+        },
+        {
+          "sha": "a48aec6b709749df12e88f8f1d03904fe6293355",
+          "bytes": 6000000
+        },
+        {
+          "sha": "1760013f75e51cec73e82459f3c9a94602884d2a",
+          "bytes": 6000000
+        },
+        {
+          "sha": "84c5d13c840c24b8f87e21fecebee056828703c1",
+          "bytes": 6000000
+        },
+        {
+          "sha": "c0a29e1f9d55a5935e9f518220808c2661343cd1",
+          "bytes": 6000000
+        },
+        {
+          "sha": "29ab3cdfdbd325bcceb6c0d2b4be14463b91a24e",
+          "bytes": 6000000
+        },
+        {
+          "sha": "0914dd979772f5143b4b22bf60d5f3b0852a584d",
+          "bytes": 6000000
+        },
+        {
+          "sha": "37b1c536573b6bc60a3e6c8f681781e6c97dac19",
+          "bytes": 6000000
+        },
+        {
+          "sha": "df08d74af8e4888173bd7d340663ae2ad1b98134",
+          "bytes": 3682140
+        }
+      ]
+    },
+    {
+      "path": "assets/characters/Melody-Reference-Plush-66-70-editable-Blender.zip",
+      "bytes": 49062856,
+      "sha256": "2fe1e2b86e3d5f71034f02ea396d266f24ccef3b5948cac6859272b02f704223",
+      "parts": [
+        {
+          "sha": "d61fc4ee30538ce85603bb5343686f22fa562b47",
+          "bytes": 6000000
+        },
+        {
+          "sha": "3074c518688dfaae4d90bf727f45017cb3ff0e76",
+          "bytes": 6000000
+        },
+        {
+          "sha": "db2e0a117415be8eb0daeb69092943d298877e33",
+          "bytes": 6000000
+        },
+        {
+          "sha": "dff222beb4a66d340960b5764a33b2f14caca3f2",
+          "bytes": 6000000
+        },
+        {
+          "sha": "0095ae701b57ae7eb9e2ec86666dc1aed16b6422",
+          "bytes": 6000000
+        },
+        {
+          "sha": "0e73aca5a1469a3c7f42ba3dff8a2f818ec0d3d8",
+          "bytes": 6000000
+        },
+        {
+          "sha": "a36d43d8c2f11ac0c3022411b0407dfc790426e1",
+          "bytes": 6000000
+        },
+        {
+          "sha": "69aef29ac0cf523d5c9b9f6c46b9640cd5bab552",
+          "bytes": 6000000
+        },
+        {
+          "sha": "1380cb01e7c87fd21c2fa5b7a51da9d09ef032b8",
+          "bytes": 1062856
+        }
+      ]
+    },
+    {
+      "path": "assets/characters/Melody-Reference-Plush-71-75-editable-Blender-prop-refinement.zip",
+      "bytes": 53217846,
+      "sha256": "68683a634d27d130f48c383614b9f6bd8b521aaa2557ddcb46feaded0343f56b",
+      "parts": [
+        {
+          "sha": "978a67b8ff3a4ff1b7c247768b1b7a154d6fa821",
+          "bytes": 6000000
+        },
+        {
+          "sha": "17867e560466ac7ca24ef2b6e187af3a462ae4c5",
+          "bytes": 6000000
+        },
+        {
+          "sha": "2f13cca286a460fe8f191846218000edd71a2592",
+          "bytes": 6000000
+        },
+        {
+          "sha": "ad5801354f096acd3b8cede3761e860061cf2ac9",
+          "bytes": 6000000
+        },
+        {
+          "sha": "1a901e14fae1025ea6c826fe4470371c9c554b39",
+          "bytes": 6000000
+        },
+        {
+          "sha": "0678570030e43ee6404bccdf97bfe0215915dcaf",
+          "bytes": 6000000
+        },
+        {
+          "sha": "756718a14be33c0be7fc9ccb43ff9f40e41a66e0",
+          "bytes": 6000000
+        },
+        {
+          "sha": "359f2e95b876a2a47d7251cef07717b6e7483c46",
+          "bytes": 6000000
+        },
+        {
+          "sha": "c7512a738fe7b8baca421729cda98958b7e7a684",
+          "bytes": 5217846
+        }
+      ]
+    },
+    {
+      "path": "assets/characters/Melody-Reference-Plush-76-80-editable-Blender.zip",
+      "bytes": 67261071,
+      "sha256": "d0c10af208a9f34d204b311bc7b0216ae7410b31bcbd6b336d24c7c614cb304a",
+      "parts": [
+        {
+          "sha": "9778182640599f17628c4ffe1e23755aecd925ec",
+          "bytes": 6000000
+        },
+        {
+          "sha": "13b216a581e0b5ed13b57b6ebcb4170699f74776",
+          "bytes": 6000000
+        },
+        {
+          "sha": "5337334b054d19706e52612907376646428c7a75",
+          "bytes": 6000000
+        },
+        {
+          "sha": "37823cad5063e7baaca832eb9c39e769168e480b",
+          "bytes": 6000000
+        },
+        {
+          "sha": "e6e11b990d7ac3b346f9ae7dc5eb924ef8a4f41e",
+          "bytes": 6000000
+        },
+        {
+          "sha": "d34b2903d51331c0fbf751ede37c265e4bedafa9",
+          "bytes": 6000000
+        },
+        {
+          "sha": "4690f753499ce0d0cb710523334870ca64d0d030",
+          "bytes": 6000000
+        },
+        {
+          "sha": "36038b18a59a91bb392678e6a141288167672954",
+          "bytes": 6000000
+        },
+        {
+          "sha": "3812d287b99dab8a84a48349a43428173875b101",
+          "bytes": 6000000
+        },
+        {
+          "sha": "656f89f09ef4150170905331e85ac6bcef5e3143",
+          "bytes": 6000000
+        },
+        {
+          "sha": "07f861ddfe35d5a586ecc9a75902150283a79f9c",
+          "bytes": 6000000
+        },
+        {
+          "sha": "502485030cf1ca74ed470e58996dffeee6ef069c",
+          "bytes": 1261071
+        }
+      ]
     }
   ]
 }
