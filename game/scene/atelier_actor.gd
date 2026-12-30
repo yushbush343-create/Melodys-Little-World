@@ -6,6 +6,7 @@ const INDEX := preload("res://assets/atelier/index.json")
 const Gaits := preload("res://scene/atelier_gaits.gd")
 const Moves := preload("res://scene/atelier_moves.gd")
 const Props := preload("res://scene/atelier_props.gd")
+const Designs := preload("res://scene/atelier_designs.gd")
 const HEIGHT_SCALE := .94 # 1.35 m authored body -> the hero's 1.27 m envelope.
 const BLEND := .18
 # The authored walk eases in and out of rest; only this span repeats exactly.
@@ -15,9 +16,11 @@ const WALK_CYCLE := 78./60.
 const WALK_METRES := .238
 # Her short standing legs would sprint at the seated hero's pace.
 const PACE := .58
-# Pieces any model can borrow: spot -> id -> [name, donor model, donor slots].
-# scripts/make_atelier_shared.gd copies them out of the donor models.
-const SHARED := {
+# Everything any model can wear: spot -> id -> row. A row is [name, donor model,
+# donor slots] for borrowed pieces and [name, colours] for the handmade ones.
+# scripts/make_atelier_shared.gd copies or sews them into assets/atelier/shared.
+static var SHARED := Designs.add_to(BORROWED)
+const BORROWED := {
 	"shared_hat":{
 		"frog":["Frog rain hat","atelier_05",["rainhat"]],
 		"witch":["Witch hat","atelier_12",["headwear"]],
@@ -72,8 +75,11 @@ const SHARED := {
 	"hold_left":Props.HELD,
 }
 const SHARED_LABELS := {"shared_hat":"Shared hat","shared_back":"Shared back piece","shared_dress":"Shared dress","shared_shoes":"Shared shoes","hold_right":"Right paw","hold_left":"Left paw"}
+# Sizes grow from here, in the joint's own space.
+const GROW := {"hat_size":Vector3(0,.2,0),"halo_size":Vector3(0,.42,-.03),"back_size":Vector3.ZERO,"clip_size":Vector3(-.20,.17,.17)}
 # Joints a borrowed piece may hang from.
-const BONES := {"shared_hat":["Head"],"shared_back":["Back"],"shared_dress":["Body","Arm_L","Arm_R"],"shared_shoes":["Foot_L","Foot_R","Shin_L","Shin_R"]}
+const BONES := {"shared_hat":["Head"],"shared_back":["Back"],"shared_dress":["Body","Arm_L","Arm_R"],"shared_shoes":["Foot_L","Foot_R","Shin_L","Shin_R"],
+	"shared_halo":["Head"],"shared_clip":["Head"],"shared_face":["Head"],"shared_eyes":["Eye_L","Eye_R"],"shared_neck":["Body"],"shared_wrist":["Forearm_L","Forearm_R"]}
 # Bare body parts that say how much to stretch a borrowed piece.
 const BARE := {"Head":"Hood_and_inset_ivory_mask","Body":"Plump_ivory_belly","Arm_L":"Ivory_upper_arm_L","Arm_R":"Ivory_upper_arm_R","Foot_L":"Flat_standing_foot_L","Foot_R":"Flat_standing_foot_R"}
 # Pieces pinned to the body that fill the space a shared back piece needs.
@@ -98,6 +104,10 @@ var _slots:Dictionary={}
 var _dyes:Dictionary={}
 var _shared:Dictionary={}
 var _state:Dictionary={}
+var _swings:Array[Node3D]=[]
+var _drift:=0.
+var _lamp:OmniLight3D
+var _grown:Dictionary={}
 
 static func find_entry(id:Variant)->Dictionary:
 	for row:Dictionary in INDEX.data:
@@ -158,8 +168,12 @@ static func canonical_state(raw:Dictionary)->Dictionary:
 static func shared_dye(part:String)->Array:
 	var at:=part.split("/",true,2)
 	if at.size()<3 or not SHARED.has(at[0]) or not SHARED[at[0]].has(at[1]):return []
-	if not BONES.has(at[0]):return [at[2],at[2].capitalize(),Props.COLORS[at[1]][at[2]]] if Props.COLORS[at[1]].has(at[2]) else []
-	for row in find_entry(SHARED[at[0]][at[1]][1]).dyes:
+	var made:Array=SHARED[at[0]][at[1]]
+	if Designs.TUNE.has(at[0]):return []
+	if made.size()==1 or made[1] is Dictionary:
+		var colors:Dictionary=Props.COLORS[at[1]] if made.size()==1 else made[1]
+		return [at[2],at[2].capitalize(),colors[at[2]]] if colors.has(at[2]) else []
+	for row in find_entry(made[1]).dyes:
 		if row[0]==at[2]:return row
 	return []
 
@@ -199,7 +213,9 @@ func apply(state:Dictionary)->void:
 	var removed:Array=_state.get("removed",[])
 	for slot in _slots:
 		for mesh in _slots[slot]:mesh.visible=slot not in removed and not _covered(slot,mesh)
-	for spot in SHARED:_wear_shared(spot,_state.get("shared",{}).get(spot,""))
+	for spot in SHARED:
+		if not Designs.TUNE.has(spot):_wear_shared(spot,_state.get("shared",{}).get(spot,""))
+	_fit_to_outfit()
 	var colors:Dictionary=_state.get("dyes",{})
 	for part in _dyes:_paint(_dyes[part],colors.get(part,""))
 	for spot in _shared:
@@ -212,6 +228,7 @@ func _paint(refs:Array,color:String)->void:
 		if not color.is_empty() and dyed==null:
 			dyed=ref[2].duplicate()
 			dyed.albedo_color=Color(Color(color),ref[2].albedo_color.a)
+			if dyed.emission_enabled and dyed.resource_name.begins_with("Glow"):dyed.emission=Color(color)
 		ref[0].set_surface_override_material(ref[1],dyed)
 
 func _shared_parts(spot:String)->Dictionary:
@@ -229,9 +246,10 @@ func _covered(slot:String,mesh:Node)->bool:
 	if worn.has("shared_back") and (slot in BACK_SLOTS or _model.find_child("Back",true,false).is_ancestor_of(mesh)):return true
 	var joint:=str(mesh.get_parent().name)
 	if worn.has("shared_dress") and joint in ["Body","Arm_L","Arm_R","Leg_L","Leg_R"] or worn.has("shared_shoes") and joint in BONES.shared_shoes:return true
+	if worn.has("shared_face") and "eyewear" in slot:return true
 	return worn.has("shared_hat") and _model.find_child("Head",true,false).is_ancestor_of(mesh) and not FACE_SLOTS.any(func(word):return word in slot)
 
-static func shared_path(spot:String,id:String)->String:return DIR+"shared/%s_%s.scn"%[spot,id]
+static func shared_path(spot:String,id:String)->String:return DIR+"shared/%s_%s.scn"%["patch" if Designs.PLACES.has(spot) else spot,id]
 
 # Maps a unit box to a bare body part, so a piece cut for one model fits another.
 # A dress keeps its height: every model's legs start at the same place.
@@ -242,6 +260,14 @@ static func fit(bone:Node)->Transform3D:
 		box.position.y=0.
 		box.size.y=1.
 	return Transform3D(Basis.from_scale(box.size),box.position)
+
+# Every sewn or borrowed piece there is, for tools and tests.
+static func warm_paths()->Array:
+	var out:={}
+	for spot in SHARED:
+		if BONES.has(spot) or spot=="shared_aura" or Designs.PLACES.has(spot):
+			for id in SHARED[spot]:out[shared_path(spot,id)]=true
+	return out.keys()
 
 func _wear_shared(spot:String,id:String)->void:
 	if _shared.has(spot):
@@ -259,17 +285,177 @@ func _wear_shared(spot:String,id:String)->void:
 			bone.add_child(copy)
 			nodes.append(copy)
 		piece.free()
+	elif spot=="shared_aura" or Designs.PLACES.has(spot):
+		var piece:Node3D=load(shared_path(spot,id)).instantiate()
+		var motes:=piece.get_children()
+		var kinds:=motes.size()-1
+		var on:Node3D=_model if spot=="shared_aura" else _model.find_child(Designs.PLACES[spot][1],true,false)
+		for i in (int(Designs.AURA[id][3]*Designs.TUNE.aura_amount[1].many[1]) if spot=="shared_aura" else 1):
+			nodes.append(motes[i%maxi(1,kinds)].duplicate())
+		if spot=="shared_aura":nodes.append(motes[kinds].duplicate())
+		for node in nodes:on.add_child(node)
+		piece.free()
 	else:
 		nodes.append(Props.build(id))
 		_moves.nodes.Body.add_child(nodes[0])
 	_shared[spot]={"id":id,"nodes":nodes}
 
+func _tuned(slot:String,normal:=1.)->float:
+	var choice:String=_state.get("shared",{}).get(slot,"")
+	return Designs.TUNE[slot][1][choice][1] if not choice.is_empty() else normal
+
+# Sizes, patches and necklaces, once everything she wears is on.
+func _fit_to_outfit()->void:
+	_swings.clear()
+	for spot in _shared:
+		for node in _shared[spot].nodes:
+			for label in ["flap_*","spin","float"]:_swings.append_array(node.find_children(label,"Node3D",true,false))
+	for slot in GROW:
+		var spot:String=Designs.TUNE[slot][2][0]
+		if _shared.has(spot):
+			for node:Node3D in _shared[spot].nodes:
+				var grow:=Basis.from_scale(Vector3.ONE*_tuned(slot))
+				node.transform=Transform3D(grow,GROW[slot]-grow*GROW[slot])*fit(node.get_parent())
+	for slot in ["eye_size","ear_size"]:
+		for joint in (["Eye_L","Eye_R"] if slot=="eye_size" else ["Ear_L","Ear_R"]):
+			for mesh in _model.find_child(joint,true,false).get_children():
+				if not mesh is MeshInstance3D and not _is_shared(mesh,"shared_eyes"):continue
+				if not _grown.has(mesh):_grown[mesh]=mesh.transform
+				mesh.transform=Transform3D(Basis.from_scale(Vector3.ONE*_tuned(slot)),Vector3.ZERO)*_grown[mesh]
+	if _shared.has("shared_neck"):
+		var node:Node3D=_shared.shared_neck.nodes[0]
+		node.hide()
+		var hit:=_touch("Body",Vector3(0,.145,1),Vector3(0,0,-1))
+		node.show()
+		# Only its front moves out to clear a collar or bib.
+		var room:=clampf(hit.origin.z+.012-.150,0.,.09)
+		node.transform=Transform3D(Basis.from_scale(Vector3(1,1,1.+room/.30)),Vector3(0,0,room*.5))*fit(node.get_parent())
+	for spot in Designs.PLACES:
+		if not _shared.has(spot):continue
+		var place:Array=Designs.PLACES[spot]
+		var node:Node3D=_shared[spot].nodes[0]
+		node.hide()
+		var at:=_touch(place[1],place[2],place[3])
+		node.show()
+		node.transform=at*Transform3D(Basis(Vector3.BACK,deg_to_rad(_tuned("patch_tilt",0.))).scaled(Vector3.ONE*place[4]*_tuned("patch_size")),Vector3.ZERO)
+	if _lamp:_lamp.hide()
+	if _shared.has("shared_aura"):
+		if _lamp==null:
+			_lamp=OmniLight3D.new()
+			_lamp.position=Vector3(0,.5,-.35)
+			_lamp.omni_range=1.9
+			_model.add_child(_lamp)
+		var glow:=_tuned("aura_glow")
+		_lamp.visible=glow>0.
+		_lamp.light_energy=.45*glow
+		_lamp.light_color=Color(_state.get("dyes",{}).get("shared_aura/%s/Glow light"%_shared.shared_aura.id,Designs.AURA[_shared.shared_aura.id][1]["Glow light"]))
+		var halo:Node3D=_shared.shared_aura.nodes[-1]
+		halo.visible=glow>0.
+		halo.position=Vector3(0,.62,0)
+		halo.scale=Vector3.ONE*(.65+.35*glow)
+
+func _is_shared(node:Node,spot:String)->bool:return _shared.has(spot) and node in _shared[spot].nodes
+
+# Where a line toward this joint first meets what she shows there, facing out.
+func _touch(joint:String,from:Vector3,toward:Vector3)->Transform3D:
+	var bone:Node3D=_model.find_child(joint,true,false)
+	var meshes:=bone.find_children("*","MeshInstance3D",true,false).filter(func(m):
+		if not m.is_visible_in_tree():return false
+		# Faces and ears take a sticker on the hood itself, not on a hat or glasses.
+		if joint=="Head":return str(m.name)==BARE.Head
+		if joint.begins_with("Ear"):return str(m.name).begins_with("Padded_ear") or m.get_meta("extras",{}).get("wardrobe_slot","").begins_with("ear_facing")
+		return true)
+	var starts:=[from]
+	if joint.begins_with("Ear"):
+		# Every ear is folded its own way: aim at its middle, then around it.
+		var pad:MeshInstance3D=meshes.filter(func(m):return str(m.name).begins_with("Padded_ear"))[0]
+		var box:=pad.transform*pad.get_aabb()
+		starts=[Vector2(.5,.62),Vector2(.4,.62),Vector2(.6,.62),Vector2(.5,.45),Vector2(.35,.4),Vector2(.65,.4),Vector2(.5,.8)].map(func(q):return Vector3(box.position.x+box.size.x*q.x,box.position.y+box.size.y*q.y,1.))
+	var best:=Transform3D(Basis.looking_at(toward),from+toward*.85)
+	for start in starts:
+		var near:=INF
+		for mesh:MeshInstance3D in meshes:
+			var at:=mesh.transform
+			var up:=mesh.get_parent()
+			while up!=bone:
+				at=up.transform*at
+				up=up.get_parent()
+			var back:=at.affine_inverse()
+			if mesh.get_aabb().intersects_ray(back*start,back.basis*toward)==null:continue
+			var hit:=mesh.mesh.generate_triangle_mesh().intersect_ray(back*start,(back.basis*toward).normalized())
+			if hit.is_empty():continue
+			var p:Vector3=at*hit.position
+			if start.distance_to(p)>=near:continue
+			near=start.distance_to(p)
+			var out:Vector3=(back.basis.transposed()*hit.normal).normalized()
+			if out.dot(toward)>0.:out=-out
+			best=Transform3D(Basis.looking_at(-(out-toward)),p-toward*(.005 if joint=="Head" else 0.))
+		if near<INF:break
+	return best
+
+# Wings flap, halos turn and the aura drifts around her.
+func _sway(dt:float,speed:float,still:bool)->void:
+	for node in _swings:
+		if node.name.begins_with("flap"):
+			var small:=str(node.get_parent().name).begins_with("Mote")
+			var beat:=sin(_clock*(11. if small else 2.3+2.*minf(speed,1.5)))
+			node.rotation.y=(1. if node.name.ends_with("l") else -1.)*((.55+.55*beat) if small else (.10+.20*beat))
+		elif node.name=="spin":node.rotation.y=_clock*.5
+		else:node.rotation.z=.05*sin(_clock*1.4)
+	if not _shared.has("shared_aura"):return
+	_drift+=0. if still else dt*_tuned("aura_speed")
+	var motes:Array=_shared.shared_aura.nodes
+	var row:Array=Designs.AURA[_shared.shared_aura.id]
+	var count:=int(row[3]*_tuned("aura_amount"))
+	for i in motes.size()-1:
+		motes[i].visible=i<count
+		if i<count:motes[i].transform=_mote(row[2],i,count,_drift,_tuned("aura_size"))
+	motes[-1].scale=Vector3.ONE*(.65+.35*_tuned("aura_glow"))*(1.+.04*sin(_drift*1.6))
+
+static func _mote(style:String,i:int,count:int,t:float,size:float)->Transform3D:
+	var k:=fposmod(i*.618034,1.)
+	var a:=TAU*i/count
+	var r:=.60+.08*sin(i*2.4)
+	var y:=0.
+	var spin:=Vector3(.2*sin(t+i),.7*sin(t*.8+i*1.7),.25*sin(t*.9+i*2.3))
+	var fade:=1.
+	match style:
+		"orbit":
+			# A tilted ring: low in front, high behind, clear of her face.
+			a+=t*.45
+			y=.72-.46*cos(a)+.10*sin(i*2.7)+.03*sin(t*1.7+i)
+		"rings":
+			var turn:=1. if i%2==0 else -1.
+			a=turn*(a+t*.5)
+			r=.52+.10*(i%2)
+			y=.70-.44*cos(a)+turn*.30*sin(a)
+		"drift":
+			a+=.35*sin(t*.35+i*2.1)
+			y=.12+1.25*k+.09*sin(t*.7+i*1.3)
+			fade=.55+.45*sin(t*1.9+i*2.6)
+		"flutter":
+			a+=t*.38+.3*sin(t*.9+i)
+			y=.25+1.0*k+.10*sin(t*1.5+i*2.)
+			spin=Vector3(-.5,a+PI*.5,.2*sin(t*2.+i))
+		"fall","rise","spiral":
+			var f:=fposmod(k+t*(.11 if style=="fall" else .10),1.)
+			if style=="spiral":f=fposmod(float(i)/count+t*.07,1.)
+			y=lerpf(1.55,.03,f) if style=="fall" else lerpf(.05,1.5,f)
+			a=a+.4*sin(t*.6+i*1.9) if style!="spiral" else f*TAU*2.+t*.5
+			fade=smoothstep(0.,.12,f)*smoothstep(1.,.88,f)
+			if style=="fall":spin=Vector3(t*.8+i,t*.6+i*2.,.5*sin(t+i))
+	# Nothing big floats in front of her face.
+	if cos(a)>0. and y>.38 and y<1.2:fade*=1.-.85*smoothstep(.55,.85,cos(a))
+	return Transform3D(Basis.from_euler(spin).scaled_local(Vector3.ONE*maxf(.02,fade)*size*(.8+.4*k)),Vector3(sin(a)*r,y,cos(a)*r))
+
 func get_options()->Array[Dictionary]:
 	var out:Array[Dictionary]=[]
 	for spot in SHARED:
-		var choices:=[{"id":"original","name":"Her own" if BONES.has(spot) else "Empty"}]
+		var tune:Array=Designs.TUNE.get(spot,[])
+		if tune.size()>0 and not tune[2].is_empty() and not tune[2].any(func(s):return _shared.has(s)):continue
+		var choices:=[{"id":"original","name":"Normal" if tune.size()>0 else "Her own" if BORROWED.has(spot) and BONES.has(spot) else "Empty" if BORROWED.has(spot) else "None"}]
 		for id in SHARED[spot]:choices.append({"id":id,"name":SHARED[spot][id][0]})
-		out.append({"slot":spot,"label":SHARED_LABELS[spot],"choices":choices})
+		out.append({"slot":spot,"label":_label(spot),"choices":choices})
 	for slot in entry.slots:
 		out.append({"slot":slot[0],"label":slot[1],"choices":[{"id":"original","name":"On"},{"id":"off","name":"Off"}]})
 	return out
@@ -282,8 +468,12 @@ func get_color_parts()->Array[Dictionary]:
 	for spot in _shared:
 		for part in _shared_parts(spot):
 			var dye:=shared_dye(part)
-			out.append({"id":part,"name":dye[1],"default":dye[2],"group":SHARED_LABELS[spot]})
+			out.append({"id":part,"name":dye[1],"default":dye[2],"group":_label(spot)})
 	return out
+
+static func _label(spot:String)->String:
+	if Designs.TUNE.has(spot):return Designs.TUNE[spot][0]
+	return Designs.PLACES[spot][0] if Designs.PLACES.has(spot) else Designs.LABELS.get(spot,SHARED_LABELS.get(spot,spot))
 
 func get_wardrobe_state()->Dictionary:
 	var choices:Dictionary=_state.get("shared",{}).duplicate()
@@ -361,6 +551,7 @@ func animate(clip:String,dt:float,speed:float,eyes_closed:float,time:=0.,mood:="
 		for label in _moves.nodes:_moves.nodes[label].transform=_from[label].interpolate_with(_moves.nodes[label].transform,smoothstep(0.,1.,_blend))
 	for side in carried:carried[side].nodes[0].transform=_moves.held(side,Props.PLACE[carried[side].id])
 	_stage(clip,options,time,still)
+	_sway(dt,speed,still)
 
 func _play(clip:String,dt:float,speed:float,again:bool)->void:
 	if again or not _player.is_playing() and clip in ["idle","walk"]:

@@ -76,6 +76,28 @@ metadata/extras = {
 }
 metadata/_gltf_primary_texture_coord = 0
 
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2ipos"]
+resource_name = "Glow light"
+transparency = 1
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(1, 0.76862746, 0.84705883, 0.6)
+billboard_mode = 1
+billboard_keep_scale = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ulq7b"]
+resource_name = "Fluff clouds"
+cull_mode = 2
+rim_enabled = true
+rim = 0.12
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_nheg5"]
+resource_name = "Glass wings"
+transparency = 1
+cull_mode = 2
+albedo_color = Color(0.654902, 0.76862746, 1, 0.62)
+roughness = 0.08
+
 [resource]
 _surfaces = [{
 "aabb": AABB(0, 0, 0, 0.001, 0.001, 1e-05),
@@ -136,6 +158,33 @@ _surfaces = [{
 "attribute_data": PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63),
 "format": 34359738391,
 "material": SubResource("StandardMaterial3D_sfrvx"),
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 3,
+"vertex_data": PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 111, 18, 131, 58, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 111, 18, 131, 58, 0, 0, 0, 0, 255, 127, 255, 127, 255, 255, 255, 191, 255, 127, 255, 127, 255, 255, 255, 191, 255, 127, 255, 127, 255, 255, 255, 191)
+}, {
+"aabb": AABB(0, 0, 0, 0.001, 0.001, 1e-05),
+"attribute_data": PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63),
+"format": 34359738391,
+"material": SubResource("StandardMaterial3D_2ipos"),
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 3,
+"vertex_data": PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 111, 18, 131, 58, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 111, 18, 131, 58, 0, 0, 0, 0, 255, 127, 255, 127, 255, 255, 255, 191, 255, 127, 255, 127, 255, 255, 255, 191, 255, 127, 255, 127, 255, 255, 255, 191)
+}, {
+"aabb": AABB(0, 0, 0, 0.001, 0.001, 1e-05),
+"attribute_data": PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63),
+"format": 34359738391,
+"material": SubResource("StandardMaterial3D_ulq7b"),
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 3,
+"vertex_data": PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 111, 18, 131, 58, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 111, 18, 131, 58, 0, 0, 0, 0, 255, 127, 255, 127, 255, 255, 255, 191, 255, 127, 255, 127, 255, 255, 255, 191, 255, 127, 255, 127, 255, 255, 255, 191)
+}, {
+"aabb": AABB(0, 0, 0, 0.001, 0.001, 1e-05),
+"attribute_data": PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63),
+"format": 34359738391,
+"material": SubResource("StandardMaterial3D_nheg5"),
 "primitive": 3,
 "uv_scale": Vector4(0, 0, 0, 0),
 "vertex_count": 3,

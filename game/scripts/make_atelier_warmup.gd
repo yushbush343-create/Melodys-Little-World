@@ -5,9 +5,8 @@ const Atelier=preload("res://scene/atelier_actor.gd")
 func _initialize()->void:
 	var out:=ArrayMesh.new()
 	var seen:={}
-	for file in DirAccess.get_files_at("res://assets/atelier"):
-		if not file.ends_with(".glb"):continue
-		var model:Node=load("res://assets/atelier/"+file).instantiate()
+	for path:String in Atelier.get_presets().map(func(row):return Atelier.path_for(row.id))+Atelier.warm_paths():
+		var model:Node=load(path).instantiate()
 		for mesh in model.find_children("*","MeshInstance3D",true,false):
 			for i in mesh.mesh.get_surface_count():
 				var kind:=Atelier.shader_kind(mesh.mesh.surface_get_material(i))

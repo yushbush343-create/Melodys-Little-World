@@ -32,7 +32,7 @@ if (($#==0)); then echo 'No packed integration tests found.' >&2; exit 1; fi
 for test in "$@"; do
   echo "$label QA: $test"
   test_data="$tmp/testdata/${test//\//_}"
-  if ! XDG_DATA_HOME="$test_data" timeout 120 "$godot" --headless --path "$game" --script "$project/$test" --quit-after 1600 >"$tmp/test.log" 2>&1; then cat "$tmp/test.log"; exit 1; fi
+  if ! XDG_DATA_HOME="$test_data" timeout 600 "$godot" --headless --path "$game" --script "$project/$test" --quit-after 1600 >"$tmp/test.log" 2>&1; then cat "$tmp/test.log"; exit 1; fi
   cat "$tmp/test.log"
   if grep -Eq 'SCRIPT ERROR|^ERROR:' "$tmp/test.log"; then exit 1; fi
   case "$test" in

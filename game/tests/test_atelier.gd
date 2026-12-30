@@ -39,7 +39,7 @@ func check_shared_dyes(game:Node,actor:Atelier)->void:
 		var design:=actor.get_state()
 		design.get_or_add("dyes",{})[row.id]="#123456"
 		ok(Atelier.is_valid_state(design),"%s may dye %s"%[actor.entry.id,row.id])
-	ok(spots.size()==Atelier.SHARED.size(),actor.entry.id+" every borrowed piece has colours")
+	ok(spots.size()==Atelier.SHARED.size()-Atelier.Designs.TUNE.size(),actor.entry.id+" every borrowed piece has colours")
 	var id:String=parts[0].id
 	var ref:Array=actor._shared_parts(id.get_slice("/",0))[id][0]
 	game._wardrobe_color(id,"#123456")
@@ -73,16 +73,55 @@ func check_moves(actor:Atelier,smooth:bool)->void:
 			ok(actor._moves.nodes.values().all(func(n):return n.transform.is_finite()) and actor._mood==mood,"%s %s %s"%[id,mood,clip])
 	actor.animate("idle",.5,0.,0.)
 	actor.animate("idle",.5,0.,0.,.5)
+# Glow, sizes and moving pieces, on whichever model is on stage.
+func check_designs(game:Node,actor:Atelier)->void:
+	var offered:=func()->Array:return actor.get_options().map(func(row):return row.slot)
+	ok("aura_glow" not in offered.call() and "eye_size" in offered.call(),"tuning is offered only for what she wears")
+	for id in Atelier.Designs.AURA:
+		game._wardrobe_choice("shared_aura",id)
+		var motes:Array=actor._shared.shared_aura.nodes.slice(0,-1)
+		var seen:int=motes.filter(func(m):return m.visible).size()
+		for i in 40:
+			actor.animate("idle",.1,0.,0.)
+			for mote in motes:
+				if not mote.visible or not mote.transform.is_finite():continue
+				var p:Vector3=mote.position
+				ok(not (p.z>.52 and p.y>.4 and p.y<1.18) or mote.scale.x<.45,id+" keeps her face clear")
+		game._wardrobe_choice("aura_amount","many")
+		actor.animate("idle",.1,0.,0.)
+		ok(motes.filter(func(m):return m.visible).size()>maxi(seen,Atelier.Designs.AURA[id][3]),id+" can have more motes")
+		var before:Array=motes.map(func(m):return m.transform)
+		actor.animate("idle",.5,0.,0.,0.,"",true)
+		ok(motes.map(func(m):return m.transform)==before,id+" rests under reduced motion")
+		game._wardrobe_choice("aura_glow","off")
+		ok(not actor._lamp.visible and not actor._shared.shared_aura.nodes[-1].visible,id+" glow can be turned off")
+		game._wardrobe_choice("aura_glow","original")
+		game._wardrobe_choice("aura_amount","original")
+	game._wardrobe_color("shared_aura/hearts/Glow hearts","#123456")
+	game._wardrobe_choice("shared_aura","hearts")
+	var ref:Array=actor._shared_parts("shared_aura")["shared_aura/hearts/Glow hearts"][0]
+	ok(ref[0].get_active_material(ref[1]).emission.to_html(false)=="123456","a dyed glow shines in its new colour")
+	game._wardrobe_choice("shared_aura","original")
+	ok(not actor._lamp.visible,"no aura, no light")
+	var eye:MeshInstance3D=actor.find_child("Oval_embroidery_L",true,false)
+	var plain:=eye.transform
+	game._wardrobe_choice("eye_size","huge")
+	game._wardrobe_choice("eye_size","huge")
+	ok(is_equal_approx(eye.transform.basis.get_scale().x,plain.basis.get_scale().x*1.28),"eye size does not pile up")
+	game._wardrobe_choice("eye_size","original")
+	ok(eye.transform.is_equal_approx(plain),"eye size goes back")
+	for bad in [{"shared_aura":"nope"},{"eye_size":"giant"},{"patch_nose":"heart"}]:ok(not Atelier.is_valid_state({"model":actor.entry.id,"shared":bad}),"refuses %s"%bad)
+
 func check_warmup()->void:
 	var warm:ArrayMesh=load("res://scene/atelier_warmup.tres")
 	var kinds:={}
 	for i in warm.get_surface_count():kinds[Atelier.shader_kind(warm.surface_get_material(i))]=true
-	for row in Atelier.get_presets():
-		var model:Node=load(Atelier.path_for(row.id)).instantiate()
+	for path:String in Atelier.get_presets().map(func(row):return Atelier.path_for(row.id))+Atelier.warm_paths():
+		var model:Node=load(path).instantiate()
 		var missing:=0
 		for mesh in model.find_children("*","MeshInstance3D",true,false):
 			for i in mesh.mesh.get_surface_count():missing+=int(not kinds.has(Atelier.shader_kind(mesh.mesh.surface_get_material(i))))
-		ok(missing==0,row.id+" shaders are all warmed")
+		ok(missing==0,path+" shaders are all warmed")
 		model.free()
 func run()->void:
 	check_warmup()
@@ -101,6 +140,7 @@ func run()->void:
 			ok(false,id+" load")
 			continue
 		check_feet(actor)
+		if id=="atelier_21":check_designs(game,actor)
 		ok(not room.get_character_model().visible,id+" hides hero")
 		ok(actor._slots.size()==row.slots.size(),id+" slots")
 		for slot in row.slots:ok(actor._slots.has(slot[0]),id+" slot "+slot[0])
@@ -119,8 +159,14 @@ func run()->void:
 		# Borrow every shared piece; her own steps aside and returns.
 		var before:Array=actor._slots.values().map(func(list):return list.map(func(m):return m.visible))
 		for spot in Atelier.SHARED:
-			for piece in Atelier.SHARED[spot]:
+			var pieces:Array=Atelier.SHARED[spot].keys()
+			# Patches share one set, so each model tries a different one per place.
+			if Atelier.Designs.PLACES.has(spot):pieces=[pieces[(int(id.right(2))+Atelier.Designs.PATCHES.find(spot)*2)%pieces.size()]]
+			for piece in pieces:
 				game._wardrobe_choice(spot,piece)
+				if Atelier.Designs.TUNE.has(spot):
+					ok(actor.get_wardrobe_state().choices[spot]==piece,id+" tunes "+spot)
+					continue
 				var worn:Dictionary=actor._shared.get(spot,{"nodes":[]})
 				ok(not worn.nodes.is_empty() and worn.nodes.all(func(n):return n.is_inside_tree() and n.get_child_count()>0) and actor.get_wardrobe_state().choices[spot]==piece,id+" wears "+piece)
 		var bone:Node=actor.find_child("Back",true,false)
@@ -128,6 +174,9 @@ func run()->void:
 			for mesh in list:
 				if mesh.visible and (bone.is_ancestor_of(mesh) or mesh.get_parent().name in ["Body","Arm_L","Leg_R","Foot_L"]):ok(false,id+" own piece still shows under a borrowed one")
 		check_shared_dyes(game,actor)
+		for spot in Atelier.Designs.PLACES:
+			var place:Array=Atelier.Designs.PLACES[spot]
+			ok(not actor._shared[spot].nodes[0].position.is_equal_approx(place[2]+place[3]*.85),id+" "+spot+" lies on cloth")
 		ok(Collection.canonical_state(JSON.parse_string(JSON.stringify(room.get_character_design())))==room.get_character_design(),id+" shared save round trip")
 		for spot in Atelier.SHARED:game._wardrobe_choice(spot,"original")
 		ok(actor._shared.is_empty() and not room.get_character_design().has("shared"),id+" gives shared pieces back")
