@@ -2,7 +2,7 @@
 
 ## Migration status (2026-12-30)
 
-38 original files verified by Git blob hash and committed to `branch1`. The remaining rows are still candidates, not confirmed uploaded. Direct Git transfer remains unavailable for large archives.
+48 original files verified by Git blob hash and committed to `branch1`. The remaining rows are still candidates, not confirmed uploaded. Large archives can now be transferred via the verified GitHub Actions reassembly workflow. The 61–80 model archive set is complete; older archives and other rows remain pending.
 
 - [x] `docs/My-Melody-61-80-Master-Prompt.md`
 - [x] `qa/Melody-Reference-Plush-61-80-ARCHIVE-SHA256.json`
@@ -42,6 +42,19 @@
 - [x] `references/Refined-Lookbook-3.jpg`
 - [x] `references/Refined-Lookbook-2.jpg`
 - [x] `references/Refined-Lookbook-1.jpg`
+
+## Verified second batch (10 files)
+
+- [x] `assets/characters/Melody-Reference-Plush-66-70-animated.zip` — 44048521 bytes
+- [x] `assets/characters/Melody-Reference-Plush-71-75-animated-prop-refinement.zip` — 46841780 bytes
+- [x] `assets/characters/Melody-Reference-Plush-76-80-animated.zip` — 63171521 bytes
+- [x] `assets/characters/Melody-Reference-Plush-61-65-editable-Blender.zip` — 51682140 bytes
+- [x] `assets/characters/Melody-Reference-Plush-66-70-editable-Blender.zip` — 49062856 bytes
+- [x] `assets/characters/Melody-Reference-Plush-71-75-editable-Blender-prop-refinement.zip` — 53217846 bytes
+- [x] `assets/characters/Melody-Reference-Plush-76-80-editable-Blender.zip` — 67261071 bytes
+- [x] `assets/characters/Melody-Reference-Plush-61-65-animated.zip` — 41273106 bytes
+- [x] `assets/characters/My-Melody.glb` — 2218540 bytes
+- [x] `qa/Melody-Fluid-Motion-Source-and-QA.zip` — 89941 bytes
 
 ## Original inventory
 
