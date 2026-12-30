@@ -1,0 +1,13 @@
+# Collector edition: all 60 designs upgraded — 2026-12-30
+
+Owner requested a further creative redesign of all sixty designs, allowing modest size variation and selective recoloring. This pass deliberately preserves existing scale, anatomy, prior wardrobe geometry, transforms and animations, adding individual signature pieces and coordinated local palette changes. The result is private personal fan art; the public repo contains documentation only.
+
+## Verified asset gate
+- 60/60 revised assets and editable Blender sources; 18,974,306 prior indexed triangles, 4,279 previous named mesh streams and 5,539 previous hierarchy nodes retained; 2,817,770 additional triangles, total 21,792,076 (across separate assets, not one game scene); individual dressed count 216,936–523,068. Distinct added-geometry fingerprint for every design. No automatic scale/LOD or geometry reduction. Empty grips by default; zero degenerate/opposed normals.
+- Character-specific additions include sculpted storybook mantle, pastry wreaths, butterfly/swan wings, miniature satchels, observatory and garden packs, festival fans, feather crowns, felt and pixel/voxel style pieces. New wardrobe meshes separately slot-marked, with named dye surfaces.
+- 420 embedded clip instances (7/model, including 60 individually distinct existing signatures). 25,200 previous transform/time channels retained byte-identically. Actual Godot 60 Hz imports: 25,620 native sampled poses and 513,360 duration/pivot/reset checks, all pass. 76,440 interpolated walk/bow ground samples; range −0.094/+0.208 mm and exact neutral ground delta. These are preserved clips, not new animation choreography.
+- 6,460 reversible dye-surface checks and 2,735 hide/restore checks in the native path. Independent Blender reopen/geometry validation, 180 final source-hash-linked views, 54 representative before views, all 180 distinct pixel hashes; nine negative controls rejected. All 60 final static exports recover byte-exactly from animated archives and private workshop evidence.
+- Six animated and six editable packs plus private workshop; all 13 archived, streamed back and SHA-256 checked.
+
+## Scope
+No public character artwork, model files, generators or APK. Existing game code remains QA2.1, private QA22B is unreleased. Next integrate the *collector edition* asset inventory, all sixty IDs, independently customizable wardrobe and dyes, existing and expanded animation/emote controls, autonomous flags and durable appearance saves into the actual game while preserving the original hero and prior user saves. Graphics presets must not reduce original character triangles. No new APK, device test, FPS claim or completed game UI yet.

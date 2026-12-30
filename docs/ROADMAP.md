@@ -121,3 +121,8 @@ No live code, build or test claims without evidence. Keep plan, memo, design and
 ## Creative revision (2026-12-30)
 - [x] Rework every added forty look's actual character palettes, visible face/hood/ear details and media treatment, exact fixed-size anatomy; native import, animation/dye, source and archive checks. Owner approved creative direction. [Creative art revision QA](CREATIVE-60-COLLECTION-REVISION-QA.md).
 - [ ] Integrate exact revised 40 + prior 20 Atelier II into the Android game and full customization / animation menu persistence. Do not use superseded first-pass 40.
+
+
+## Collector edition (2026-12-30)
+- [x] Upgrade all sixty with individually distinct signature geometry, coordinated palettes and independently removable parts; preserve previous geometry and motion, verify native import and archived editable sources. [Collector QA](COLLECTOR-60-UPGRADE-QA.md).
+- [ ] Integrate only these superseding collector assets into actual private QA22B-based game with all customization, wardrobe, animation, autonomy and save contracts; retain earlier saves and original hero, then build/test the APK and verify on Android hardware.
