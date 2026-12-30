@@ -71,8 +71,10 @@ The complete [approved research and development plan](CHARACTER-COLLECTION-PLAN.
 
 - [x] Research and owner approval of final twenty-model specification (2026-12-30).
 - [x] Build two contrasting actual models (Almond Bakery and Ribbon Ballet), neutral grayscale uncostumed/empty-hand front/side/back, full outfits and distinct grounded standing poses: [prototype technical gate](PROTOTYPE-GATE-REPORT.md).
-- [ ] Owner visual acceptance of prototype art direction before scaling the remaining eighteen models.
-- [ ] Author all twenty actual distinct full-detail My Melody model sculpts, individually editable ears/face/body/limbs/materials, preserve original exact model and disable automatic character LOD.
+- [x] Owner rejected both earlier prototypes and approved one reference-based canonical standing plush base for all twenty designs. Prior prototypes are superseded.
+- [x] Author and independently verify the twenty actual private reference-based plush model assets, six embedded clips each, empty hands and individually modeled stands and wardrobes: [new art QA](STANDING-PLUSH-COLLECTION-QA.md).
+- [ ] Full collection visual acceptance and in-game integration; retain all prior art privately for recovery.
+- [ ] Complete full in-game morphological editing of the twenty authored distinct full-detail shared-base models (ears, face, body, limbs, materials), preserve original exact model and disable automatic character LOD. Standalone model-specific dye and detachable wardrobe and prototype morphology checks passed; production UI is still open.
 - [ ] Modular 20+ curated outfit sets, 120+ independently customizable wearable options, 40+ optional held props, 12+ wings, 10+ halos/headrings and 15+ auras, not palette swaps; default empty hands, real grip/cloth fit and effects quality toggles.
 - [ ] 26+ reusable idle/non-emote animations, 45+ distinct emotes, moods, walk/run/sneak/skip/jump, individual default standing pose, correct prop/hand/foot contact; actual in-room Animate menu independent of camera, optional independent random idle/emote/movement in autonomous mode.
 - [ ] Private actual-render model catalog, complete body/wardrobe/props/effects customization, separate reusable local named looks, per-world persistence and rollback, backward readers; no internet/purchase requirements.
