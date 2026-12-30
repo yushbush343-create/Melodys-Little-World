@@ -111,3 +111,8 @@ No live code, build or test claims without evidence. Keep plan, memo, design and
 ## Atelier II + motion gate (2026-12-30)
 - [x] Further seven-wave refinement of all twenty approved models, actual detailed new geometry and tailored fit, independently verified 60 Hz clip choreography, 173,964 native checks and 120/120 common-clock improvements. [Atelier II QA](ATELIER-II-FLUID-MOTION-QA.md).
 - [ ] Integrate approved polished GLBs and preview adapter into the actual Android game and complete the full wardrobe/appearance/Animate menu/behavior and persistence roadmap. Physical device gate open.
+
+
+## Expanded collection (2026-12-30)
+- [x] Add 40 new actual fixed-base designs (IDs 21–60) in two groups: 20 couture and 20 distinct authored visual styles. All native model/geometry/animation checks, source and private delivery verified. [Expanded-60 collection QA](EXPANDED-60-MODEL-COLLECTION-QA.md).
+- [ ] Update actual private game model selector, appearance and wardrobe state/contracts for all 60 assets (20 prior Atelier II + 40 fixed-body additions), 60 Hz playback, manual menu in every camera, independent autonomous flags, named saves. Keep earlier worlds and original hero. Broader emote/wardrobe/prop/morph targets and exact signed Android regressions/device tests still open.
