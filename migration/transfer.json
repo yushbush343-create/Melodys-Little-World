@@ -1,187 +1,145 @@
 {
   "files": [
     {
-      "path": "builds/android/Melodys-Little-World-Personal-QA21.apk",
-      "bytes": 34894768,
-      "sha256": "86f094751505d1597b25617a5c732e37fbee6bca5d3a6d6fbc04204547ab3913",
+      "path": "source/Melodys-Little-World-Bakery-and-Ballet-Private-Prototype-Source.zip",
+      "bytes": 19321740,
+      "sha256": "04f937b35a07bdc80da768623dba9c9d14185e869ffd6ad32e9384d1b1b457e0",
       "parts": [
         {
           "bytes": 8000000,
-          "sha": "16eabafc1592b1f087d0d6548c1f3132f25bfbfc"
+          "sha": "8bd84e32733f3df65cd8e394d250c62ea640f9da"
         },
         {
           "bytes": 8000000,
-          "sha": "a081a7f3394cef65b2e9c5bd4b4565e2f553d9af"
+          "sha": "841e83c02346a9f8811e2f328b1b2a57d0eabd6c"
         },
         {
-          "bytes": 8000000,
-          "sha": "e0939ec5c0e11808cee1946fd1d0b035d9635214"
-        },
-        {
-          "bytes": 8000000,
-          "sha": "96f95579fbe9be9f195447df4537fb5254e95d4e"
-        },
-        {
-          "bytes": 2894768,
-          "sha": "da327d786ba152259a39ebdab9acc8b237ec7194"
+          "bytes": 3321740,
+          "sha": "6e03c6931cba1d95e50c33c7effb544a229c4265"
         }
       ]
     },
     {
-      "path": "builds/android/Melodys-Little-World-Personal-QA2.apk",
-      "bytes": 34824105,
-      "sha256": "449b54e2dea702a76c18f71b2ef36224675862a2777579cb3aa5cbe7575331b9",
+      "path": "assets/characters/Melodys-Little-World-QA22B-Unreleased-Private-Checkpoint.zip",
+      "bytes": 8699360,
+      "sha256": "fe4b716c511c4e35200faf07d6c8ae87e47d5176cb09f248047ff780316c7e15",
       "parts": [
         {
           "bytes": 8000000,
-          "sha": "afcf54749dbcbd63b6fd64f5375ab460e63c6eaf"
+          "sha": "caa4e9b553db77f6a6a25f1ca9b07839c85c90a0"
         },
         {
-          "bytes": 8000000,
-          "sha": "a081a7f3394cef65b2e9c5bd4b4565e2f553d9af"
-        },
-        {
-          "bytes": 8000000,
-          "sha": "e0939ec5c0e11808cee1946fd1d0b035d9635214"
-        },
-        {
-          "bytes": 8000000,
-          "sha": "985cc5347207ac346548241e9069aae12c1b4c34"
-        },
-        {
-          "bytes": 2824105,
-          "sha": "f6ad603c1d4ee9d7409de6d20585781468fe4512"
+          "bytes": 699360,
+          "sha": "3ea06ffa16ff808b299e63650ad321f384e45360"
         }
       ]
     },
     {
-      "path": "builds/android/Melodys-Little-World-Personal-QA11.apk",
-      "bytes": 34458522,
-      "sha256": "504d26a605822640d1c913c3a660ab2c71d2a5af8670c88f6e0fd4d6a8d8c7d1",
+      "path": "source/Melodys-Little-World-Personal-QA21-Private-Source.zip",
+      "bytes": 8608196,
+      "sha256": "40fc357fb61e9f7b71a768539e1e153e2a0b58d2abc9941b5152a518ff66c286",
       "parts": [
         {
           "bytes": 8000000,
-          "sha": "c12d0e1508da28e8d965394d45aa8312320aea06"
+          "sha": "e5787521eda144b0087e3373b4f3b8f168b7a4da"
         },
         {
-          "bytes": 8000000,
-          "sha": "a081a7f3394cef65b2e9c5bd4b4565e2f553d9af"
-        },
-        {
-          "bytes": 8000000,
-          "sha": "e0939ec5c0e11808cee1946fd1d0b035d9635214"
-        },
-        {
-          "bytes": 8000000,
-          "sha": "97bcc65e32f035b8ffc74b77cb52daede6b342dd"
-        },
-        {
-          "bytes": 2458522,
-          "sha": "ce1df87ee474791d248a89c93553756557ea8508"
+          "bytes": 608196,
+          "sha": "7401ccadba66063ea04c8f22a30d7974e91c03c5"
         }
       ]
     },
     {
-      "path": "builds/android/Melodys-Little-World-Personal-QA1.apk",
-      "bytes": 34413264,
-      "sha256": "a8786e381550b3119e8e4e6863379ef81b0a0cd6f584be01fe81e155ea99da79",
+      "path": "source/Melodys-Little-World-Personal-QA2-Private-Source.zip",
+      "bytes": 8536532,
+      "sha256": "c27d95729b44a06dd08271241bdfa1e07cb27a057460f68f43baba832553dfd8",
       "parts": [
         {
           "bytes": 8000000,
-          "sha": "0750249da9ce84466749e28e06a18700d29e2f40"
+          "sha": "921b749194c4b777939153da5725adc6487d2039"
         },
         {
-          "bytes": 8000000,
-          "sha": "a081a7f3394cef65b2e9c5bd4b4565e2f553d9af"
-        },
-        {
-          "bytes": 8000000,
-          "sha": "e0939ec5c0e11808cee1946fd1d0b035d9635214"
-        },
-        {
-          "bytes": 8000000,
-          "sha": "bde14779a2c2f8cd42fce7dbc60c1b90e7aeb08c"
-        },
-        {
-          "bytes": 2413264,
-          "sha": "11441be406f37af616d899d6e76c612d138d025e"
+          "bytes": 536532,
+          "sha": "0009742fe4bc8bbc196e76e3145d6277807c74fb"
         }
       ]
     },
     {
-      "path": "builds/android/Melodys-Little-World-Personal-QA01.apk",
-      "bytes": 33318167,
-      "sha256": "7bdf39c4305ecea2bf46e1fa874534ebd8b5e10c9a1921f1fff0db33619c0489",
+      "path": "source/Melodys-Little-World-Personal-QA11-Private-Source.zip",
+      "bytes": 8092237,
+      "sha256": "58c61253c8f1b3e57098c317552ed8b2de434b61d702f3ec56f4626ebbf9ccc9",
       "parts": [
         {
           "bytes": 8000000,
-          "sha": "c7c944697287a7cac0ef653cdb3fedecb5e6f3d9"
+          "sha": "65d05af1964142fd2db51b561b2b84a8e31be13b"
         },
         {
-          "bytes": 8000000,
-          "sha": "a081a7f3394cef65b2e9c5bd4b4565e2f553d9af"
-        },
-        {
-          "bytes": 8000000,
-          "sha": "e0939ec5c0e11808cee1946fd1d0b035d9635214"
-        },
-        {
-          "bytes": 8000000,
-          "sha": "15e5eb7f5ce37a99db278316d2350ab24b1d020e"
-        },
-        {
-          "bytes": 1318167,
-          "sha": "1b8ec556d0aca01e1d00092b01d94867633f5812"
+          "bytes": 92237,
+          "sha": "f58823f681c759f7640a083d56250e37115be690"
         }
       ]
     },
     {
-      "path": "builds/android/Melodys-Little-World-Personal-QA0.apk",
-      "bytes": 34233453,
-      "sha256": "617c7598efa07397bbc4b71d06be21a043241256fea29e4e4651c9eae92005fe",
+      "path": "source/Melodys-Little-World-Personal-QA1-Private-Source.zip",
+      "bytes": 8038012,
+      "sha256": "7150f177b820f41e5476168a694308508fa15a6fb28dbde317daf95980c64275",
       "parts": [
         {
           "bytes": 8000000,
-          "sha": "cbba31a1a3ae968e91efd7ea7d0e72992ce52697"
+          "sha": "588cb2ec5e34f9f5fc64b419ac15bc699601851f"
         },
         {
-          "bytes": 8000000,
-          "sha": "a081a7f3394cef65b2e9c5bd4b4565e2f553d9af"
-        },
-        {
-          "bytes": 8000000,
-          "sha": "e0939ec5c0e11808cee1946fd1d0b035d9635214"
-        },
-        {
-          "bytes": 8000000,
-          "sha": "85c1b2b9a27df3b9a1fa2225efbb137c5b79a416"
-        },
-        {
-          "bytes": 2233453,
-          "sha": "b354e6a027dc8e181b8a53d43c4b25ed5987f962"
+          "bytes": 38012,
+          "sha": "0893141580fb1801153f37404c697bff78d85e1e"
         }
       ]
     },
     {
-      "path": "builds/android/Melodys-Little-World-QA0.apk",
-      "bytes": 29744520,
-      "sha256": "c6b83c43a42504a1e5a5f37b6b4a9b794d2849279fcddbc4808d979d1a4158bd",
+      "path": "assets/characters/My-Melody-V4.glb",
+      "bytes": 16167920,
+      "sha256": "da5ea0d42b23b13b4d02260bd9d6094d997fcce0e1ad93a2ecb059060659994a",
       "parts": [
         {
           "bytes": 8000000,
-          "sha": "3983369a8262b7852c175efe0e3b0dbb3874d2dc"
+          "sha": "98f05529653031d92b43e5378c12f8f57c3226c0"
         },
         {
           "bytes": 8000000,
-          "sha": "a081a7f3394cef65b2e9c5bd4b4565e2f553d9af"
+          "sha": "97976e6f4b4ce1af2c27b839ad356749008b7cbb"
         },
+        {
+          "bytes": 167920,
+          "sha": "6ceb0a315bebd8135ac723be882a52a260548a3a"
+        }
+      ]
+    },
+    {
+      "path": "assets/sculta/My-Melody-V4.scultaproject",
+      "bytes": 14927005,
+      "sha256": "ead7b64a1a0cb1f42925a629cd18d61cd1632a89c7fe6ab527dd2b78e3d2a124",
+      "parts": [
         {
           "bytes": 8000000,
-          "sha": "e0939ec5c0e11808cee1946fd1d0b035d9635214"
+          "sha": "0af6ff0f9f9377480f7b59d4e1ed54124867d12c"
         },
         {
-          "bytes": 5744520,
-          "sha": "c9946088374a23ef5e3e8aa233d2532b28fc6764"
+          "bytes": 6927005,
+          "sha": "bf9e4f5e88d434a560016c82368a84f477ad6246"
+        }
+      ]
+    },
+    {
+      "path": "assets/sculta/My-Melody-V3.scultaproject",
+      "bytes": 9276247,
+      "sha256": "3c985b68e709b51407fcc9e18a74fdf8415a87207a4cec61c83b1322fe02489a",
+      "parts": [
+        {
+          "bytes": 8000000,
+          "sha": "58bb687e493aca6c677c153a07f4c5501c6f06ce"
+        },
+        {
+          "bytes": 1276247,
+          "sha": "f59ef824181ba64e91ef73a91eec659d987f3a3f"
         }
       ]
     }
