@@ -63,7 +63,19 @@ Gate: Phase 1 software verified; owner reports QA1 works. QA1.1 physical accepta
 - [x] QA2.1 signed native source 19,092 and packed APK 19,091 assertions, 7,970 simulation steps each, zero failures. Actual UI surface painting and sticker render proof.
 - [ ] Physical QA2.1 phone acceptance: touch/IME/accessibility, sustained FPS, memory, thermal and camera comfort. The owner reports earlier QA1 works; QA2.1 has not been physically verified.
 
-Phase 2 software scope complete; Phase 3 room templates next. See [Phase 2.1 detailed roadmap](../game/docs/ROADMAP-PHASE2.1.md), [fabric QA](../game/docs/FABRIC-PRINTS-QA21.md), [sticker QA](../game/docs/FURNITURE-STICKERS-QA21.md) and [QA2.1 report](../game/docs/QA-PHASE2.1.md).
+Phase 2 software scope complete; the owner-approved character collection refinement below comes before Phase 3 room templates. See [Phase 2.1 detailed roadmap](../game/docs/ROADMAP-PHASE2.1.md), [fabric QA](../game/docs/FABRIC-PRINTS-QA21.md), [sticker QA](../game/docs/FURNITURE-STICKERS-QA21.md) and [QA2.1 report](../game/docs/QA-PHASE2.1.md).
+
+## Phase 2.3 — 20-model character collection redesign (approved plan)
+
+The complete [approved research and development plan](CHARACTER-COLLECTION-PLAN.md) defines 20 distinct model briefs, actual mesh design, customization, outfit/prop/fantasy accessories, animation, UI, local saves, seven waves, and acceptance criteria. Development status is planned unless separately verified.
+
+- [x] Research and owner approval of final twenty-model specification (2026-12-30).
+- [ ] Build two strongly contrasting fully modeled prototypes (Almond Bakery and Ribbon Ballet), neutral grayscale uncostumed/empty-hand front/side, complete outfit and differing grounded standing poses. User visual review before scaling the collection.
+- [ ] Author all twenty actual distinct full-detail My Melody model sculpts, individually editable ears/face/body/limbs/materials, preserve original exact model and disable automatic character LOD.
+- [ ] Modular 20+ curated outfit sets, 120+ independently customizable wearable options, 40+ optional held props, 12+ wings, 10+ halos/headrings and 15+ auras, not palette swaps; default empty hands, real grip/cloth fit and effects quality toggles.
+- [ ] 26+ reusable idle/non-emote animations, 45+ distinct emotes, moods, walk/run/sneak/skip/jump, individual default standing pose, correct prop/hand/foot contact; actual in-room Animate menu independent of camera, optional independent random idle/emote/movement in autonomous mode.
+- [ ] Private actual-render model catalog, complete body/wardrobe/props/effects customization, separate reusable local named looks, per-world persistence and rollback, backward readers; no internet/purchase requirements.
+- [ ] Perform all twenty neutral and fully styled front/side/back review, actual animation and cloth/prop fit matrix, full frozen source and exact signed Android package regressions, public code/docs only and private deliverables. Physical phone test remains open.
 
 ## Phase 3 — All room templates and cottage
 - [ ] Kitchen, tea nook, bathroom, nursery, hobby room, porch and garden.
