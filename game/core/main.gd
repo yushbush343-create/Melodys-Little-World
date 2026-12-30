@@ -294,7 +294,7 @@ func _finish_loading_model()->void:
 		return
 	_pending_model=""
 	if scene!=null and _atelier_requested(_atelier_looks.get(id,{"model":id})):
-		room.set_character_idle(Motion.DEFAULT_IDLE)
+		if not room.get_idle_options().any(func(row):return row.id==room.get_character_performance().idle):room.set_character_idle(Motion.DEFAULT_IDLE)
 		hud.notify_status("Now wearing: "+str(Atelier.find_entry(id).name))
 	else:hud.notify_status("That look could not be loaded; previous look kept")
 

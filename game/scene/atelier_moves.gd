@@ -1,0 +1,274 @@
+extends RefCounted
+## Emotes, idles and moods for the standing Collector rig, worked out per frame
+## instead of baked: paws and feet are aimed at targets, so contact holds on all
+## sixty bodies, and no model waits for clips to be built.
+##
+## Pose fields. Paw targets L, R: metres from the hips, x pointing away from
+## her middle. fL, fR: foot moved from its planted spot. s: hips shifted.
+## b, h, e, eL, eR, w: degrees for body, head, both ears, one ear, back piece;
+## ear z opens outward. air: whole body off the floor. eyes: 1 shut, below 0
+## wide. kL, kR: one eye shut. m: smile size, below 0 turned into a frown.
+const Props := preload("res://scene/atelier_props.gd")
+const UP := Vector3(.32,.27,.07)
+const OUT := Vector3(.35,.13,.06)
+const FWD := Vector3(.13,.12,.21)
+const CHEEK := Vector3(.18,.18,.21)
+const MOUTH := Vector3(.05,.16,.21)
+const HEART := Vector3(.045,.11,.19)
+const BELLY := Vector3(.07,.03,.18)
+const HIP := Vector3(.215,.01,.06)
+const BEHIND := Vector3(.10,.02,-.15)
+const HOLD := Vector3(.25,.06,.17)
+const HANDS2 := Vector3(.08,.07,.20)
+const FACE := "Single_U_embroidered_smile"
+
+# id: [name, description, seconds, [[time, pose]...], options]
+# options: osc {field: [amount, whole swings per clip]}, prop, hand (R, L, or
+# 2 for both paws), tilt {time: degrees} for the prop, fx [shape, colour, style].
+const EMOTES := {
+	"cheer":["Little hooray","Two joyful bounces with both paws up.",2.6,[[.35,{"s":Vector3(0,-.03,0),"L":HIP,"R":HIP}],[.7,{"air":.09,"L":UP,"R":UP,"h":Vector3(-9,0,0),"e":Vector3(0,0,10),"m":1.}],[1.05,{"s":Vector3(0,-.03,0),"L":UP,"R":UP,"m":1.}],[1.4,{"air":.09,"L":UP,"R":UP,"h":Vector3(-9,0,0),"e":Vector3(0,0,10),"m":1.}],[1.75,{"s":Vector3(0,-.025,0),"L":UP,"R":UP,"m":1.}],[2.1,{"L":UP,"R":UP,"m":1.}]],{"fx":["a","#F6CF6B","pop"]}],
+	"twirl":["Happy twirl","Turns once on her toes with her paws out.",2.6,[[.35,{"s":Vector3(0,-.02,0),"b":Vector3(0,-22,0),"L":OUT,"R":OUT}],[2.0,{"s":Vector3(0,-.012,0),"b":Vector3(0,372,0),"L":OUT,"R":OUT,"h":Vector3(-5,0,4),"e":Vector3(-6,0,14),"m":.8}],[2.25,{"b":Vector3(0,360,0),"m":.8}]],{}],
+	"giggle":["Giggle","A little shoulder laugh behind one paw.",2.5,[[.3,{"R":MOUTH,"L":BELLY,"h":Vector3(9,0,5),"eyes":1.,"m":.8}],[2.1,{"R":MOUTH,"L":BELLY,"h":Vector3(9,0,-5),"eyes":1.,"m":.8}]],{"osc":{"s":[Vector3(0,-.009,0),7],"h":[Vector3(3,0,0),7]}}],
+	"curtsy":["Little curtsy","Holds her skirt, dips and tucks one foot behind.",2.8,[[.6,{"L":Vector3(.27,0,.08),"R":Vector3(.27,0,.08)}],[1.3,{"L":Vector3(.30,.04,.06),"R":Vector3(.30,.04,.06),"s":Vector3(0,-.045,0),"b":Vector3(6,0,0),"h":Vector3(12,0,6),"fR":Vector3(-.03,.02,-.06),"eyes":.9,"m":.5}],[1.8,{"L":Vector3(.30,.04,.06),"R":Vector3(.30,.04,.06),"s":Vector3(0,-.045,0),"b":Vector3(6,0,0),"h":Vector3(12,0,6),"fR":Vector3(-.03,.02,-.06),"eyes":.9,"m":.5}],[2.4,{"m":.5}]],{}],
+	"heart_hands":["Heart paws","Brings both paws together and sends little hearts.",3.0,[[.5,{"L":HEART,"R":HEART,"h":Vector3(3,0,8),"m":.9}],[1.4,{"L":HEART,"R":HEART,"h":Vector3(3,0,-8),"eyes":.9,"m":.9}],[2.4,{"L":HEART+Vector3(0,.02,.02),"R":HEART+Vector3(0,.02,.02),"h":Vector3(0,0,7),"m":.9}]],{"fx":["h","#EF8FA8","rise"]}],
+	"shy_blush":["Hide a blush","Covers her cheeks, then peeps out.",3.2,[[.5,{"L":CHEEK,"R":CHEEK,"h":Vector3(13,-12,0),"eyes":1.,"e":Vector3(8,0,-6)}],[1.6,{"L":CHEEK,"R":CHEEK,"h":Vector3(13,12,0),"eyes":1.,"e":Vector3(8,0,-6)}],[2.1,{"L":CHEEK,"R":CHEEK,"h":Vector3(6,-8,6),"kL":1.,"e":Vector3(4,0,0),"m":.4}],[2.7,{"L":CHEEK,"R":CHEEK,"h":Vector3(6,-8,6),"kL":1.,"m":.4}]],{"osc":{"b":[Vector3(0,5,0),3]}}],
+	"surprised":["Oh!","Jumps back with wide eyes and tall ears.",1.9,[[.12,{"s":Vector3(0,-.02,0)}],[.32,{"air":.05,"L":OUT+Vector3(0,.06,0),"R":OUT+Vector3(0,.06,0),"h":Vector3(-12,0,0),"e":Vector3(-9,0,-8),"eyes":-1.,"m":-.3}],[.55,{"L":CHEEK,"R":CHEEK,"h":Vector3(-6,0,0),"e":Vector3(-9,0,-8),"eyes":-1.,"m":-.3}],[1.5,{"L":CHEEK,"R":CHEEK,"h":Vector3(-3,0,0),"e":Vector3(-7,0,-6),"eyes":-1.}]],{}],
+	"pout":["Pout","Paws on hips, turns away with a stomp.",2.9,[[.4,{"L":HIP,"R":HIP,"h":Vector3(5,24,-5),"eyes":.45,"m":-1.,"e":Vector3(10,0,6)}],[1.0,{"L":HIP,"R":HIP,"h":Vector3(5,24,-5),"eyes":.45,"m":-1.,"e":Vector3(10,0,6),"fR":Vector3(0,.045,.01)}],[1.18,{"L":HIP,"R":HIP,"s":Vector3(0,-.012,0),"h":Vector3(9,24,-5),"eyes":.9,"m":-1.,"e":Vector3(12,0,6)}],[2.4,{"L":HIP,"R":HIP,"h":Vector3(5,26,-5),"eyes":.45,"m":-1.,"e":Vector3(10,0,6)}]],{}],
+	"sniffle":["Sniffle","Rubs one eye with a soft paw.",3.0,[[.6,{"R":CHEEK,"h":Vector3(15,0,5),"eyes":.9,"m":-1.,"e":Vector3(14,0,14)}],[2.5,{"R":CHEEK,"h":Vector3(15,0,5),"eyes":.9,"m":-1.,"e":Vector3(14,0,14)}]],{"osc":{"R":[Vector3(.018,.01,0),4],"s":[Vector3(0,-.006,0),4]}}],
+	"sleepy_yawn":["Big yawn","A long stretch, then a paw to her mouth.",3.6,[[.8,{"L":UP,"R":UP,"h":Vector3(-13,0,0),"eyes":1.,"e":Vector3(8,0,8)}],[1.5,{"L":UP,"R":UP,"h":Vector3(-14,0,3),"eyes":1.,"e":Vector3(10,0,10)}],[2.2,{"R":MOUTH,"h":Vector3(9,0,6),"eyes":1.,"e":Vector3(12,0,12)}],[3.0,{"R":MOUTH,"s":Vector3(0,-.012,0),"h":Vector3(14,0,8),"eyes":.8,"e":Vector3(12,0,12)}]],{}],
+	"ear_shake":["Ear fluff","A quick head shake that fluffs both ears.",2.0,[[.3,{"s":Vector3(0,-.015,0),"h":Vector3(9,0,0),"eyes":1.,"L":HIP,"R":HIP}],[1.4,{"s":Vector3(0,-.015,0),"h":Vector3(6,0,0),"eyes":1.,"L":HIP,"R":HIP}],[1.7,{"h":Vector3(-4,0,0),"m":.6}]],{"osc":{"h":[Vector3(0,13,7),5],"eL":[Vector3(12,0,15),5],"eR":[Vector3(-12,0,15),5]}}],
+	"curious":["What's that?","Leans in and looks to one side, one ear up.",2.8,[[.5,{"b":Vector3(7,0,0),"h":Vector3(2,24,10),"eL":Vector3(-8,0,-8),"eR":Vector3(10,0,10),"R":CHEEK,"eyes":-.6}],[1.3,{"b":Vector3(7,0,0),"h":Vector3(2,24,10),"eL":Vector3(-8,0,-8),"eR":Vector3(10,0,10),"R":CHEEK,"eyes":-.6}],[1.9,{"b":Vector3(7,0,0),"h":Vector3(2,-22,-10),"eL":Vector3(10,0,10),"eR":Vector3(-8,0,-8),"R":CHEEK,"eyes":-.6}],[2.4,{"b":Vector3(5,0,0),"h":Vector3(2,-22,-10),"eR":Vector3(-8,0,-8)}]],{}],
+	"stretch":["Morning stretch","Reaches up, then leans to each side.",3.5,[[.7,{"L":UP,"R":UP,"h":Vector3(-9,0,0),"eyes":1.}],[1.4,{"L":UP,"R":UP,"b":Vector3(0,0,9),"h":Vector3(-3,0,6),"eyes":1.}],[2.2,{"L":UP,"R":UP,"b":Vector3(0,0,-9),"h":Vector3(-3,0,-6),"eyes":1.}],[2.9,{"L":OUT,"R":OUT,"m":.6}]],{}],
+	"hop":["Bunny hop","Crouches with paws tucked and springs up.",1.8,[[.4,{"s":Vector3(0,-.055,0),"L":FWD,"R":FWD,"h":Vector3(6,0,0),"e":Vector3(8,0,0)}],[.8,{"air":.15,"L":FWD,"R":FWD,"h":Vector3(-7,0,0),"e":Vector3(16,0,8),"fL":Vector3(0,.03,-.02),"fR":Vector3(0,.03,-.02),"m":.7}],[1.15,{"s":Vector3(0,-.05,0),"L":FWD,"R":FWD,"h":Vector3(7,0,0),"e":Vector3(-9,0,0),"m":.7}],[1.5,{"m":.5}]],{}],
+	"dance":["Gentle dance","Steps side to side with swinging paws.",4.0,[[.5,{"s":Vector3(.03,-.012,0),"b":Vector3(0,8,-4),"h":Vector3(0,0,7),"L":HIP,"R":UP,"fL":Vector3(0,.03,0),"m":.8}],[1.0,{"s":Vector3(-.03,-.012,0),"b":Vector3(0,-8,4),"h":Vector3(0,0,-7),"L":UP,"R":HIP,"fR":Vector3(0,.03,0),"m":.8}],[1.5,{"s":Vector3(.03,-.012,0),"b":Vector3(0,8,-4),"h":Vector3(0,0,7),"L":HIP,"R":UP,"fL":Vector3(0,.03,0),"m":.8}],[2.0,{"s":Vector3(-.03,-.012,0),"b":Vector3(0,-8,4),"h":Vector3(0,0,-7),"L":UP,"R":HIP,"fR":Vector3(0,.03,0),"m":.8}],[2.5,{"s":Vector3(0,-.03,0),"L":HEART,"R":HEART,"eyes":1.,"m":.8}],[3.0,{"air":.04,"L":UP,"R":UP,"h":Vector3(-7,0,0),"m":1.}],[3.5,{"L":OUT,"R":OUT,"h":Vector3(0,0,6),"m":1.}]],{"fx":["s","#B79BD9","rise"]}],
+	"clap":["Tiny applause","Taps her paws together, delighted.",2.5,[[.3,{"L":HEART+Vector3(.035,0,0),"R":HEART+Vector3(.035,0,0),"h":Vector3(-3,0,0),"m":.9}],[2.1,{"L":HEART+Vector3(.035,0,0),"R":HEART+Vector3(.035,0,0),"h":Vector3(-3,0,0),"m":.9}]],{"osc":{"L":[Vector3(.035,0,0),6],"R":[Vector3(.035,0,0),6],"h":[Vector3(0,0,5),2],"s":[Vector3(0,-.006,0),6]}}],
+	"sip_tea":["Sip of tea","Lifts a warm cup for two sips.",4.3,[[.6,{"L":HANDS2,"R":HANDS2,"h":Vector3(4,0,0)}],[1.2,{"L":MOUTH,"R":MOUTH,"h":Vector3(12,0,0),"eyes":1.}],[1.9,{"L":HANDS2,"R":HANDS2,"m":.6}],[2.6,{"L":MOUTH,"R":MOUTH,"h":Vector3(12,0,0),"eyes":1.}],[3.4,{"L":HANDS2,"R":HANDS2,"h":Vector3(-3,0,6),"eyes":.8,"m":.9}]],{"prop":"tea","hand":"2"}],
+	"berry_bite":["Cookie nibble","Three happy little bites.",3.6,[[.5,{"R":FWD}],[1.0,{"R":MOUTH,"h":Vector3(12,0,0),"eyes":.8}],[2.6,{"R":MOUTH,"h":Vector3(12,0,0),"eyes":.8,"m":.5}],[3.0,{"R":FWD,"h":Vector3(-3,0,7),"m":1.}]],{"prop":"cookie","hand":"R","osc":{"h":[Vector3(4,0,0),6]}}],
+	"hug_teddy":["Hug a teddy","Squeezes a little bear and sways.",4.0,[[.6,{"L":HANDS2,"R":HANDS2,"m":.6}],[1.2,{"L":HEART,"R":HEART,"h":Vector3(13,0,8),"eyes":1.,"m":.8}],[2.2,{"L":HEART,"R":HEART,"b":Vector3(0,0,5),"h":Vector3(13,0,8),"eyes":1.,"m":.8}],[3.2,{"L":HEART,"R":HEART,"b":Vector3(0,0,-5),"h":Vector3(13,0,-8),"eyes":1.,"m":.8}]],{"prop":"teddy","hand":"2"}],
+	"read_letter":["Read a letter","Reads line by line, then holds it close.",4.4,[[.6,{"L":HANDS2,"R":HANDS2,"h":Vector3(14,-9,0)}],[1.4,{"L":HANDS2,"R":HANDS2,"h":Vector3(14,9,0)}],[1.6,{"L":HANDS2,"R":HANDS2,"h":Vector3(17,-9,0)}],[2.6,{"L":HANDS2,"R":HANDS2,"h":Vector3(17,9,0),"m":.6}],[3.2,{"L":HEART,"R":HEART,"h":Vector3(-6,0,8),"eyes":1.,"m":1.}],[3.9,{"L":HEART,"R":HEART,"h":Vector3(-6,0,-6),"eyes":1.,"m":1.}]],{"prop":"letter","hand":"2","tilt":-30.}],
+	"blow_kiss":["Send a kiss","Paw to her mouth, then sends the kiss out.",2.8,[[.6,{"R":MOUTH,"h":Vector3(8,0,0),"eyes":1.}],[1.1,{"R":MOUTH,"h":Vector3(9,0,0),"eyes":1.}],[1.5,{"R":Vector3(.20,.15,.20),"h":Vector3(-6,0,8),"kL":1.,"m":1.}],[2.3,{"R":OUT,"h":Vector3(-4,0,8),"m":1.}]],{"fx":["h","#E27D95","away"]}],
+	"play_ball":["Play with ball","Tosses a soft ball and catches it.",3.6,[[.5,{"L":HANDS2,"R":HANDS2}],[.9,{"L":BELLY,"R":BELLY,"s":Vector3(0,-.025,0)}],[1.15,{"L":FWD,"R":FWD,"h":Vector3(-14,0,0),"eyes":-.5}],[1.75,{"L":HANDS2,"R":HANDS2,"s":Vector3(0,-.015,0),"h":Vector3(6,0,0),"m":.8}],[2.05,{"L":BELLY,"R":BELLY,"s":Vector3(0,-.025,0)}],[2.3,{"L":FWD,"R":FWD,"h":Vector3(-14,0,0),"eyes":-.5}],[2.9,{"L":HANDS2,"R":HANDS2,"h":Vector3(4,0,6),"m":1.}]],{"prop":"ball","hand":"2","toss":[[1.05,1.75],[2.2,2.9]]}],
+	"hands_on_hips":["Proud pose","Paws on hips, chin up, one foot forward.",2.8,[[.5,{"L":HIP,"R":HIP,"h":Vector3(-10,0,6),"fR":Vector3(.02,0,.05),"s":Vector3(-.01,-.008,0),"m":.9}],[1.5,{"L":HIP,"R":HIP,"h":Vector3(-10,14,6),"fR":Vector3(.02,0,.05),"s":Vector3(-.01,-.008,0),"eyes":.9,"m":.9}],[2.3,{"L":HIP,"R":HIP,"h":Vector3(-10,-10,-4),"fR":Vector3(.02,0,.05),"s":Vector3(-.01,-.008,0),"m":.9}]],{}],
+	"blow_bubbles":["Blow bubbles","Puffs a stream of little bubbles.",3.8,[[.6,{"R":MOUTH+Vector3(.02,0,.01),"h":Vector3(-4,0,0)}],[1.2,{"R":MOUTH+Vector3(.02,0,.01),"h":Vector3(8,0,0),"eyes":.8}],[2.2,{"R":MOUTH+Vector3(.02,0,.01),"h":Vector3(8,0,0),"eyes":.8}],[3.1,{"R":Vector3(.24,.08,.17),"h":Vector3(-13,0,7),"eyes":-.5,"m":1.}]],{"prop":"bubble_wand","hand":"R","fx":["s","#BFE3F2","rise"]}],
+	"smell_flower":["Smell a flower","Leans over a daisy and breathes in.",3.6,[[.6,{"L":HANDS2,"R":HANDS2,"m":.4}],[1.3,{"L":HEART,"R":HEART,"b":Vector3(6,0,0),"h":Vector3(15,0,0),"eyes":1.}],[2.2,{"L":HEART,"R":HEART,"b":Vector3(3,0,0),"h":Vector3(6,0,0),"eyes":1.,"m":.6}],[3.0,{"L":HANDS2,"R":HANDS2,"h":Vector3(-7,0,8),"eyes":.9,"m":1.}]],{"prop":"flower","hand":"2"}],
+	"give_gift":["Give a gift","Takes a present from behind and holds it out.",3.4,[[.5,{"L":BEHIND,"R":BEHIND,"h":Vector3(3,0,8),"m":.5}],[1.0,{"L":BEHIND,"R":BEHIND,"h":Vector3(3,0,-8),"m":.5}],[1.7,{"L":FWD,"R":FWD,"b":Vector3(7,0,0),"h":Vector3(0,0,6),"m":1.}],[2.8,{"L":FWD,"R":FWD,"b":Vector3(7,0,0),"h":Vector3(-4,0,-6),"eyes":.8,"m":1.}]],{"prop":"gift","hand":"2","show":1.1}],
+	"stir_bowl":["Stir the batter","Mixes a bowl, then checks it.",4.0,[[.5,{"L":HANDS2,"R":HANDS2+Vector3(0,.05,0),"h":Vector3(12,0,0)}],[2.9,{"L":HANDS2,"R":HANDS2+Vector3(0,.05,0),"h":Vector3(12,0,0),"m":.4}],[3.4,{"L":HANDS2,"R":HANDS2,"h":Vector3(-5,0,8),"m":1.}]],{"prop":"bowl","hand":"L","osc":{"R":[Vector3(.03,.012,0),6],"h":[Vector3(0,0,4),3]}}],
+	"wink":["Sparkling wink","One bright wink and a head tilt.",1.9,[[.35,{"h":Vector3(0,-8,-8),"R":HIP}],[.7,{"h":Vector3(0,-10,12),"kR":1.,"R":CHEEK+Vector3(.05,0,0),"m":1.,"eL":Vector3(0,0,-8)}],[1.4,{"h":Vector3(0,-10,12),"kR":1.,"R":CHEEK+Vector3(.05,0,0),"m":1.,"eL":Vector3(0,0,-8)}]],{"fx":["a","#F6CF6B","away"]}],
+	"nose_boop":["Nose boop","Reaches out and boops the air.",2.3,[[.5,{"R":HIP,"h":Vector3(4,0,-7)}],[.9,{"R":FWD+Vector3(-.05,.04,0),"b":Vector3(8,0,0),"h":Vector3(-3,0,5),"m":.8}],[1.05,{"R":FWD+Vector3(-.05,.02,-.05),"b":Vector3(4,0,0),"h":Vector3(-3,0,5),"m":.8}],[1.2,{"R":FWD+Vector3(-.05,.04,0),"b":Vector3(8,0,0),"h":Vector3(-3,0,5),"eyes":1.,"m":1.}],[1.8,{"R":MOUTH,"h":Vector3(6,0,6),"eyes":1.,"m":1.}]],{}],
+	"peekaboo":["Peekaboo","Hides behind her paws and pops out.",3.0,[[.45,{"L":MOUTH+Vector3(.05,.02,0),"R":MOUTH+Vector3(.05,.02,0),"s":Vector3(0,-.035,0),"h":Vector3(20,0,0),"eyes":1.,"e":Vector3(14,0,0)}],[1.3,{"L":MOUTH+Vector3(.05,.02,0),"R":MOUTH+Vector3(.05,.02,0),"s":Vector3(0,-.04,0),"h":Vector3(20,0,0),"eyes":1.,"e":Vector3(14,0,0)}],[1.55,{"L":OUT+Vector3(0,.07,0),"R":OUT+Vector3(0,.07,0),"air":.03,"h":Vector3(-9,0,0),"eyes":-1.,"m":1.,"e":Vector3(-8,0,6)}],[2.4,{"L":OUT+Vector3(0,.07,0),"R":OUT+Vector3(0,.07,0),"h":Vector3(-6,0,7),"m":1.}]],{}],
+	"salute":["Playful salute","Stands tall with a paw by her brow.",2.2,[[.4,{"R":Vector3(.33,.25,.12),"h":Vector3(-7,0,0),"e":Vector3(-6,0,-6)}],[1.4,{"R":Vector3(.33,.25,.12),"h":Vector3(-7,0,0),"e":Vector3(-6,0,-6),"m":.5}],[1.65,{"R":OUT+Vector3(0,.05,.08),"h":Vector3(-3,0,5),"kL":1.,"m":1.}]],{}],
+	"ta_da":["Ta-da!","A big reveal with one foot out.",2.6,[[.45,{"L":HEART,"R":HEART,"s":Vector3(0,-.035,0),"h":Vector3(12,0,0),"eyes":1.}],[.8,{"L":UP,"R":UP,"h":Vector3(-11,0,0),"fR":Vector3(.045,0,.03),"m":1.,"e":Vector3(-5,0,9)}],[2.0,{"L":UP,"R":UP,"h":Vector3(-9,0,7),"fR":Vector3(.045,0,.03),"m":1.,"e":Vector3(-5,0,9)}]],{"fx":["a","#F6CF6B","pop"]}],
+	"oops":["Oops","Paw to her mouth and a guilty look away.",2.4,[[.3,{"R":MOUTH,"h":Vector3(3,0,0),"eyes":-1.}],[.9,{"R":MOUTH,"h":Vector3(9,-20,6),"eyes":-.6,"e":Vector3(10,0,10)}],[1.9,{"R":MOUTH,"L":BEHIND,"h":Vector3(11,16,-5),"eyes":.3,"m":-.4,"e":Vector3(12,0,12)}]],{}],
+	"think":["Hmm...","Taps her chin and gets an idea.",3.4,[[.5,{"R":CHEEK+Vector3(-.09,-.03,0),"L":BELLY,"h":Vector3(-7,14,8),"eyes":.3}],[2.3,{"R":CHEEK+Vector3(-.09,-.03,0),"L":BELLY,"h":Vector3(-7,-12,8),"eyes":.3}],[2.6,{"R":UP,"h":Vector3(-7,0,0),"eyes":-1.,"m":1.,"e":Vector3(-8,0,-6)}],[3.0,{"R":UP,"h":Vector3(-7,0,0),"eyes":-.5,"m":1.,"e":Vector3(-8,0,-6)}]],{"osc":{"R":[Vector3(0,.012,0),8]}}],
+	"offer_flower":["Offer a flower","Bows a little and holds out a daisy.",3.0,[[.5,{"R":BEHIND,"L":HIP,"h":Vector3(4,0,-8),"m":.5}],[1.2,{"R":FWD,"L":BEHIND,"b":Vector3(10,0,0),"h":Vector3(-6,0,6),"m":.8}],[2.4,{"R":FWD+Vector3(0,.02,0),"L":BEHIND,"b":Vector3(10,0,0),"h":Vector3(-4,0,-5),"eyes":.9,"m":.8}]],{"prop":"flower","hand":"R","show":.7}],
+	"paper_plane":["Paper plane","Aims, throws and watches it fly.",3.2,[[.6,{"R":Vector3(.30,.22,.12),"L":HIP,"h":Vector3(-3,0,0)}],[1.0,{"R":Vector3(.27,.22,-.08),"L":HIP,"b":Vector3(-4,14,0),"h":Vector3(-3,-10,0)}],[1.35,{"R":FWD+Vector3(.05,.05,0),"L":HIP,"b":Vector3(6,-10,0),"h":Vector3(-6,8,0),"m":.8}],[2.7,{"R":OUT,"h":Vector3(-13,0,5),"eyes":-.5,"m":1.}]],{"prop":"plane","hand":"R","fly":1.35}],
+	"open_gift":["Unwrap a gift","Shakes the box, opens it and gasps.",3.8,[[.5,{"L":HANDS2,"R":HANDS2,"h":Vector3(8,0,0)}],[1.5,{"L":HANDS2,"R":HANDS2,"h":Vector3(8,0,8)}],[2.0,{"L":HANDS2,"R":HANDS2+Vector3(0,.05,0),"h":Vector3(13,0,0)}],[2.4,{"L":HANDS2,"R":OUT+Vector3(0,.05,0),"h":Vector3(6,0,0),"eyes":-1.,"m":1.,"e":Vector3(-8,0,0)}],[3.3,{"L":HANDS2,"R":CHEEK,"h":Vector3(-5,0,8),"eyes":1.,"m":1.}]],{"prop":"gift","hand":"L","fx":["a","#F6CF6B","late"]}],
+	"umbrella_pop":["Umbrella pop","Opens an umbrella and peeks up.",3.2,[[.5,{"R":BELLY,"h":Vector3(9,0,0)}],[.95,{"R":Vector3(.26,.12,.16),"s":Vector3(0,-.02,0),"h":Vector3(0,0,-6),"eyes":1.}],[1.4,{"R":Vector3(.26,.12,.16),"L":OUT,"h":Vector3(-12,-14,5),"m":.9}],[2.7,{"R":Vector3(.26,.12,.16),"L":OUT,"h":Vector3(-12,10,-5),"m":.9}]],{"prop":"umbrella","hand":"R","show":.75,"tilt":4.,"lean":-30.}],
+	"drumroll":["Toy drumroll","Fast little taps on a toy drum.",3.2,[[.5,{"L":HANDS2+Vector3(.02,.02,-.01),"R":HANDS2+Vector3(.02,.02,-.01),"h":Vector3(9,0,0)}],[2.4,{"L":HANDS2+Vector3(.02,.02,-.01),"R":HANDS2+Vector3(.02,.02,-.01),"h":Vector3(6,0,0),"m":.6}],[2.8,{"L":UP,"R":UP,"h":Vector3(-9,0,0),"m":1.}]],{"prop":"drum","hand":"B","osc":{"L":[Vector3(0,.018,0),12],"R":[Vector3(0,-.018,0),12],"h":[Vector3(0,0,4),4]}}],
+	"magic_wand":["Magic wand","Draws a circle and casts a sparkle.",3.2,[[.5,{"R":HOLD,"L":HIP}],[.9,{"R":Vector3(.31,.23,.12),"L":HIP,"h":Vector3(-6,14,0)}],[1.2,{"R":Vector3(.20,.15,.20),"L":HIP,"h":Vector3(0,0,0)}],[1.5,{"R":Vector3(.30,.06,.14),"L":HIP,"h":Vector3(5,12,0)}],[1.9,{"R":FWD+Vector3(.02,.05,0),"L":OUT,"b":Vector3(5,0,0),"h":Vector3(-4,0,5),"eyes":-.5,"m":1.}],[2.7,{"R":FWD+Vector3(.02,.05,0),"L":OUT,"h":Vector3(-4,0,5),"m":1.}]],{"prop":"wand","hand":"R","fx":["a","#F6CF6B","late"]}],
+	"confetti_pop":["Confetti pop","Pulls a party popper, then cheers.",3.0,[[.6,{"L":HANDS2,"R":HANDS2,"h":Vector3(5,0,0),"eyes":.9}],[1.0,{"L":HANDS2,"R":HANDS2+Vector3(0,-.04,0),"s":Vector3(0,-.02,0),"eyes":1.}],[1.3,{"L":HANDS2+Vector3(0,.05,0),"R":OUT,"air":.03,"h":Vector3(-11,0,0),"m":1.,"e":Vector3(-6,0,6)}],[2.4,{"L":HANDS2+Vector3(0,.05,0),"R":UP,"h":Vector3(-9,0,6),"m":1.}]],{"prop":"popper","hand":"L","fx":["b","","late"]}],
+	"catch_snow":["Catch a snowflake","Holds out her paws and looks up.",3.8,[[.7,{"L":FWD,"R":FWD,"h":Vector3(-15,0,0),"eyes":-.4}],[2.0,{"L":FWD,"R":FWD,"h":Vector3(-15,10,0),"m":.6}],[2.5,{"L":HANDS2,"R":HANDS2,"h":Vector3(14,0,0)}],[3.2,{"L":HANDS2,"R":HANDS2,"h":Vector3(10,0,7),"eyes":.8,"m":1.}]],{"fx":["a","#EAF6FF","fall"]}],
+	"take_photo":["Say cheese","Lifts a toy camera and snaps.",3.0,[[.6,{"L":HANDS2+Vector3(0,.02,0),"R":HANDS2+Vector3(0,.02,0)}],[1.1,{"L":MOUTH+Vector3(.04,0,0),"R":MOUTH+Vector3(.04,0,0),"h":Vector3(6,0,5),"kL":1.}],[1.7,{"L":MOUTH+Vector3(.04,0,0),"R":MOUTH+Vector3(.04,-.01,0),"h":Vector3(6,0,5),"kL":1.}],[2.4,{"L":HANDS2,"R":HANDS2,"h":Vector3(-4,0,-6),"m":1.}]],{"prop":"camera","hand":"2"}],
+	"nod_yes":["Yes, yes!","Three eager nods.",2.0,[[.3,{"L":HANDS2,"R":HANDS2,"m":.8}],[1.6,{"L":HANDS2,"R":HANDS2,"m":.8}]],{"osc":{"h":[Vector3(13,0,0),3],"e":[Vector3(-9,0,0),3]}}],
+	"shake_no":["No, no","Shakes her head and waves it off.",2.2,[[.3,{"L":FWD,"R":FWD,"eyes":.8}],[1.8,{"L":FWD,"R":FWD,"eyes":.8}]],{"osc":{"h":[Vector3(0,19,0),3],"L":[Vector3(.05,0,0),3],"R":[Vector3(-.05,0,0),3],"e":[Vector3(0,0,7),6]}}],
+}
+# Looped; the first pose returns after the last. "upright" is each model's own clip.
+const IDLES := {
+	"sleepy":["Drowsy","Nods off, then lifts her head again.",7.0,[[0.,{"eyes":.55,"h":Vector3(5,0,0),"e":Vector3(8,0,8)}],[3.2,{"eyes":1.,"s":Vector3(0,-.012,0),"h":Vector3(21,0,7),"e":Vector3(15,0,14)}],[4.2,{"eyes":1.,"s":Vector3(0,-.012,0),"h":Vector3(22,0,7),"e":Vector3(15,0,14)}],[4.7,{"eyes":0.,"h":Vector3(-3,0,0),"e":Vector3(2,0,2)}]],{}],
+	"ear_twitch":["Listening ears","Flicks one ear, then the other.",4.6,[[0.,{}],[.8,{"eL":Vector3(12,0,12),"h":Vector3(0,0,4)}],[1.0,{"eL":Vector3(-5,0,-4),"h":Vector3(0,0,4)}],[1.2,{"eL":Vector3(12,0,12)}],[1.6,{}],[2.9,{"eR":Vector3(12,0,12),"h":Vector3(0,0,-4)}],[3.1,{"eR":Vector3(-5,0,-4),"h":Vector3(0,0,-4)}],[3.3,{"eR":Vector3(12,0,12)}],[3.7,{}]],{}],
+	"look_around":["Look around","Looks left, up, then right.",6.4,[[0.,{}],[1.0,{"h":Vector3(0,-30,0),"b":Vector3(0,-6,0)}],[1.9,{"h":Vector3(0,-30,0),"b":Vector3(0,-6,0)}],[2.8,{"h":Vector3(-16,0,0),"e":Vector3(6,0,0)}],[3.6,{"h":Vector3(-16,0,0),"e":Vector3(6,0,0)}],[4.5,{"h":Vector3(0,30,0),"b":Vector3(0,6,0)}],[5.4,{"h":Vector3(0,30,0),"b":Vector3(0,6,0)}]],{}],
+	"paw_groom":["Paw grooming","Tidies one paw, then the other.",5.2,[[0.,{}],[.7,{"R":MOUTH,"h":Vector3(12,8,5),"eyes":.7}],[2.0,{"R":MOUTH,"h":Vector3(12,8,5),"eyes":.7}],[2.6,{}],[3.3,{"L":MOUTH,"h":Vector3(12,-8,-5),"eyes":.7}],[4.6,{"L":MOUTH,"h":Vector3(12,-8,-5),"eyes":.7}]],{"osc":{"h":[Vector3(3,0,0),8]}}],
+	"shy":["Shy stand","Paws together, toes in, glancing away.",5.6,[[0.,{"L":BELLY,"R":BELLY,"h":Vector3(9,16,4),"e":Vector3(7,0,7)}],[2.0,{"L":BELLY,"R":BELLY,"h":Vector3(9,16,4),"s":Vector3(.012,0,0),"e":Vector3(7,0,7)}],[2.8,{"L":BELLY,"R":BELLY,"h":Vector3(3,-4,-3),"m":.4}],[3.8,{"L":BELLY,"R":BELLY,"h":Vector3(10,-14,-4),"s":Vector3(-.012,0,0),"e":Vector3(7,0,7),"eyes":.6}]],{}],
+	"daydream":["Daydream","Looks up at a cloud only she can see.",7.2,[[0.,{"L":HEART,"R":HEART,"h":Vector3(-13,10,7),"eyes":.25,"m":.6}],[3.6,{"L":HEART,"R":HEART,"h":Vector3(-13,-10,-7),"eyes":.25,"m":.6}]],{"osc":{"e":[Vector3(3,0,3),2]}}],
+	"toe_tap":["Toe tapping","Taps one foot, waiting patiently.",3.6,[[0.,{"L":HIP,"R":HIP,"s":Vector3(-.012,-.006,0)}],[1.8,{"L":HIP,"R":HIP,"s":Vector3(-.012,-.006,0),"h":Vector3(0,14,6)}]],{"osc":{"fR":[Vector3(0,.018,0),6]}}],
+	"tummy_breathe":["Soft tummy breaths","Long slow breaths, paws on her tummy.",5.8,[[0.,{"L":BELLY,"R":BELLY,"h":Vector3(5,0,0),"eyes":.7,"m":.3}],[2.6,{"L":BELLY+Vector3(.012,.012,.012),"R":BELLY+Vector3(.012,.012,.012),"h":Vector3(-4,0,0),"eyes":1.,"e":Vector3(5,0,4),"m":.3}]],{}],
+	"cuddle":["Self hug","Wraps herself up and rocks.",5.1,[[0.,{"L":HEART+Vector3(-.03,0,-.01),"R":HEART+Vector3(-.03,-.02,0),"b":Vector3(0,0,4),"h":Vector3(9,0,7),"eyes":1.,"m":.7}],[2.55,{"L":HEART+Vector3(-.03,0,-.01),"R":HEART+Vector3(-.03,-.02,0),"b":Vector3(0,0,-4),"h":Vector3(9,0,-7),"eyes":1.,"m":.7}]],{}],
+	"listening":["Attentive","Tilts her head with a paw by one ear.",5.0,[[0.,{"R":Vector3(.33,.25,.10),"h":Vector3(0,-9,12),"eR":Vector3(-7,0,-6)}],[2.0,{"R":Vector3(.33,.25,.10),"h":Vector3(3,-12,14),"eR":Vector3(-9,0,-8),"eyes":.5}],[3.6,{"R":Vector3(.33,.25,.10),"h":Vector3(-4,-6,9),"eyes":-.4,"eL":Vector3(-7,0,-6)}]],{}],
+	"gentle_sway":["Gentle sway","Sways as if to a slow song.",4.8,[[0.,{"s":Vector3(.02,-.004,0),"b":Vector3(0,4,-3),"h":Vector3(0,0,-5),"m":.4}],[2.4,{"s":Vector3(-.02,-.004,0),"b":Vector3(0,-4,3),"h":Vector3(0,0,5),"m":.4}]],{"osc":{"L":[Vector3.ZERO,1]}}],
+	"weight_shift":["Relaxed weight shift","Leans on one leg, then the other.",6.6,[[0.,{"s":Vector3(.028,-.010,0),"fL":Vector3(.01,.008,.02),"h":Vector3(0,8,3)}],[2.4,{"s":Vector3(.028,-.010,0),"fL":Vector3(.01,.008,.02),"h":Vector3(3,-4,3)}],[3.3,{"s":Vector3(-.028,-.010,0),"fR":Vector3(.01,.008,.02),"h":Vector3(0,-8,-3)}],[5.7,{"s":Vector3(-.028,-.010,0),"fR":Vector3(.01,.008,.02),"h":Vector3(3,4,-3)}]],{}],
+	"hands_behind":["Paws behind her back","Rocks with her paws tucked behind.",5.0,[[0.,{"L":BEHIND,"R":BEHIND,"b":Vector3(0,9,0),"h":Vector3(-3,-6,5),"m":.5}],[2.5,{"L":BEHIND,"R":BEHIND,"b":Vector3(0,-9,0),"h":Vector3(-3,6,-5),"m":.5}]],{}],
+	"shoulder_roll":["Shoulder roll","Rolls both shoulders loose.",4.4,[[0.,{}],[.8,{"L":Vector3(.27,.09,.10),"R":Vector3(.27,.09,.10),"h":Vector3(5,0,0)}],[1.6,{"L":Vector3(.30,.12,-.05),"R":Vector3(.30,.12,-.05),"h":Vector3(-6,0,0),"eyes":1.}],[2.4,{"L":Vector3(.26,.02,-.08),"R":Vector3(.26,.02,-.08),"h":Vector3(-3,0,6),"eyes":1.}],[3.4,{"h":Vector3(0,0,-4),"m":.5}]],{}],
+	"heel_rock":["Heel rocking","Rocks forward and back on her feet.",4.0,[[0.,{"L":HIP,"R":HIP,"b":Vector3(5,0,0),"s":Vector3(0,-.004,.018),"h":Vector3(-4,0,0)}],[2.0,{"L":HIP,"R":HIP,"b":Vector3(-4,0,0),"s":Vector3(0,-.004,-.016),"h":Vector3(5,0,0),"m":.5}]],{}],
+	"wing_flutter":["Wing flutter","Her back piece flutters and settles.",4.8,[[0.,{}],[.6,{"h":Vector3(-5,0,0),"L":OUT+Vector3(-.03,-.05,0),"R":OUT+Vector3(-.03,-.05,0)}],[2.0,{"h":Vector3(-5,0,0),"L":OUT+Vector3(-.03,-.05,0),"R":OUT+Vector3(-.03,-.05,0),"m":.6}],[2.8,{}]],{"osc":{"w":[Vector3(9,0,5),16]}}],
+	"crafting":["Knitting","Clicks her needles over a little scarf.",5.0,[[0.,{"L":HANDS2,"R":HANDS2,"h":Vector3(14,-4,0)}],[2.5,{"L":HANDS2,"R":HANDS2,"h":Vector3(14,5,3),"m":.4}]],{"prop":"yarn","hand":"2","osc":{"L":[Vector3(.008,.010,0),10],"R":[Vector3(.008,-.010,0),10]}}],
+	"frosting":["Decorating a cake","Adds icing in small careful dots.",5.4,[[0.,{"L":HANDS2,"R":HANDS2+Vector3(0,.06,0),"h":Vector3(14,0,0)}],[1.8,{"L":HANDS2,"R":HANDS2+Vector3(-.03,.06,0),"h":Vector3(15,-6,4)}],[3.6,{"L":HANDS2,"R":HANDS2+Vector3(.03,.07,0),"h":Vector3(12,6,-4),"m":.6}]],{"prop":"cake","hand":"L","osc":{"R":[Vector3(0,.012,0),8]}}],
+	"watering":["Watering plants","Tips a little can over the flowers.",5.6,[[0.,{"R":FWD,"L":HIP,"h":Vector3(9,8,0)}],[1.4,{"R":FWD+Vector3(0,.03,0),"L":HIP,"b":Vector3(6,0,0),"h":Vector3(13,10,0)}],[3.4,{"R":FWD+Vector3(-.05,.03,0),"L":HIP,"b":Vector3(6,0,0),"h":Vector3(13,-4,0),"m":.6}],[4.4,{"R":FWD,"L":HIP,"h":Vector3(0,0,6),"m":.6}]],{"prop":"watering_can","hand":"R","tilt":24.,"fx":["s","#9CC7DD","pour"]}],
+	"folding":["Folding paper","Folds a paper bird, one crease at a time.",5.2,[[0.,{"L":HANDS2,"R":HANDS2,"h":Vector3(15,0,0)}],[1.3,{"L":HANDS2,"R":HANDS2+Vector3(-.04,.02,0),"h":Vector3(16,5,0)}],[2.6,{"L":HANDS2,"R":HANDS2,"h":Vector3(15,0,4)}],[3.9,{"L":HANDS2+Vector3(-.04,.02,0),"R":HANDS2,"h":Vector3(16,-5,0),"m":.5}]],{"prop":"paper","hand":"2"}],
+	"reading":["Reading","Follows the story from page to page.",6.4,[[0.,{"L":HANDS2,"R":HANDS2,"h":Vector3(15,-9,0)}],[2.6,{"L":HANDS2,"R":HANDS2,"h":Vector3(16,9,0)}],[3.2,{"L":HANDS2,"R":HANDS2,"h":Vector3(17,-9,0),"m":.6}],[5.6,{"L":HANDS2,"R":HANDS2,"h":Vector3(18,9,3),"m":.6}]],{"prop":"book","hand":"2","tilt":-28.}],
+	"hood_adjust":["Hood adjusting","Pats her hood neat on both sides.",4.8,[[0.,{}],[.9,{"L":Vector3(.32,.26,.10),"R":Vector3(.32,.26,.10),"h":Vector3(8,0,0),"eyes":.6}],[1.9,{"L":Vector3(.32,.26,.10),"R":Vector3(.32,.26,.10),"h":Vector3(6,0,8),"eyes":.6}],[2.9,{"L":Vector3(.32,.26,.10),"R":Vector3(.32,.26,.10),"h":Vector3(6,0,-8),"eyes":.6}],[3.8,{"m":.8}]],{"osc":{"L":[Vector3(.012,0,0),8],"R":[Vector3(.012,0,0),8]}}],
+	"humming":["Humming a tune","Bobs along, notes drifting up.",4.8,[[0.,{"h":Vector3(0,0,8),"s":Vector3(.01,0,0),"eyes":1.,"m":.7}],[2.4,{"h":Vector3(0,0,-8),"s":Vector3(-.01,0,0),"eyes":1.,"m":.7}]],{"osc":{"s":[Vector3(0,-.008,0),8],"e":[Vector3(4,0,0),4]},"fx":["s","#B79BD9","rise"]}],
+	"tiptoe_peek":["Peeking","Leans out to one side for a better look.",5.6,[[0.,{}],[1.1,{"s":Vector3(.03,-.012,0),"b":Vector3(5,0,-9),"h":Vector3(-4,16,-7),"R":CHEEK,"eyes":-.6}],[2.4,{"s":Vector3(.03,-.012,0),"b":Vector3(5,0,-9),"h":Vector3(-4,22,-7),"R":CHEEK,"eyes":-.6}],[3.3,{}],[4.4,{"h":Vector3(0,0,6),"m":.6}]],{}],
+	"stretching":["Slow stretch","Reaches up, holds it and lets go.",6.0,[[0.,{}],[1.4,{"L":UP,"R":UP,"h":Vector3(-9,0,0),"eyes":1.}],[2.8,{"L":UP,"R":UP,"b":Vector3(0,0,5),"h":Vector3(-10,0,4),"eyes":1.}],[4.0,{"L":OUT,"R":OUT,"h":Vector3(3,0,0)}],[5.0,{"m":.6}]],{}],
+}
+# Laid over whatever she is doing. Paws only move while she stands idle.
+const MOODS := {
+	"happy":{"m":1.,"h":Vector3(-3,0,0),"e":Vector3(-4,0,-3),"osc":{"h":[Vector3(0,0,3),.45],"e":[Vector3(2,0,3),.9]}},
+	"sad":{"m":-1.,"eyes":.4,"h":Vector3(13,0,4),"e":Vector3(16,0,18),"osc":{"h":[Vector3(1.5,0,0),.2]}},
+	"excited":{"m":1.2,"eyes":-1.,"h":Vector3(-5,0,0),"e":Vector3(-8,0,-7),"L":HEART+Vector3(.03,0,0),"R":HEART+Vector3(.03,0,0),"osc":{"h":[Vector3(2,0,2),1.8],"e":[Vector3(3,0,6),3.6]}},
+	"curious":{"eyes":-.6,"h":Vector3(0,7,10),"eL":Vector3(-7,0,-7),"eR":Vector3(9,0,10),"osc":{"h":[Vector3(0,5,0),.25]}},
+	"shy":{"m":.3,"eyes":.3,"h":Vector3(9,15,4),"e":Vector3(8,0,9),"L":BELLY,"R":BELLY,"osc":{"h":[Vector3(0,3,0),.3]}},
+	"sleepy":{"eyes":.68,"h":Vector3(10,0,6),"e":Vector3(13,0,14),"osc":{"h":[Vector3(5,0,0),.18]}},
+	"grumpy":{"m":-1.,"eyes":.5,"h":Vector3(7,-13,0),"e":Vector3(12,0,5),"L":HIP,"R":HIP,"osc":{"e":[Vector3(3,0,0),.5]}},
+	"calm":{"m":.4,"eyes":.5,"h":Vector3(3,0,0),"e":Vector3(6,0,6),"osc":{"h":[Vector3(1.5,0,1.5),.15]}},
+}
+
+var nodes:Dictionary={}
+var rest:Dictionary={}
+
+static func row(clip:String)->Array:return EMOTES[clip] if EMOTES.has(clip) else IDLES.get(clip.trim_prefix("idle_"),[]) if clip.begins_with("idle_") else []
+
+func setup(body:Node3D)->void:
+	nodes["Body"]=body
+	for label in ["Head","Back","Hat"]:nodes[label]=body.find_child(label,true,false)
+	for s in ["L","R"]:
+		for label in ["Arm_","Forearm_","Grip_","Ear_","Eye_","Leg_","Shin_","Foot_"]:nodes[label+s]=body.find_child(label+s,true,false)
+	nodes["Smile"]=nodes.Head.get_node(FACE)
+	for label in nodes:rest[label]=nodes[label].transform
+
+static func pose(clip:String,time:float)->Dictionary:
+	var move:=row(clip)
+	var length:float=move[2]
+	var loops:=clip.begins_with("idle_")
+	time=fposmod(time,length) if loops else clampf(time,0.,length)
+	var keys:Array=move[3]
+	var a:=[0.,{}]
+	var b:=[length,keys[0][1] if loops else {}]
+	for key in keys:
+		if key[0]<=time:a=key
+		elif key[0]<b[0]:b=key
+	if not loops and b[0]==length and a[1].has("b"):
+		# A finished full turn settles forward instead of unwinding.
+		a=[a[0],a[1].duplicate()]
+		a[1].b.y=wrapf(a[1].b.y,-180.,180.)
+	var out:=blend(a[1],b[1],smoothstep(a[0],b[0],time))
+	var fade:=1. if loops else smoothstep(0.,.25,time)*smoothstep(0.,.3,length-time)
+	var osc:Dictionary=move[4].get("osc",{})
+	for field in osc:
+		if field in ["L","R"] and not out.has(field):continue
+		out[field]=out.get(field,Vector3.ZERO)+osc[field][0]*sin(TAU*osc[field][1]*time/length)*fade
+		if field in ["fL","fR"]:out[field].y=maxf(0.,out[field].y)
+	return out
+
+# A paw named in only one of the two poses fades between its target and rest.
+static func blend(a:Dictionary,b:Dictionary,k:float)->Dictionary:
+	var out:={}
+	for from in [a,b]:
+		for field in from:
+			if out.has(field) or field=="osc":continue
+			if field in ["L","R","wL","wR"]:
+				if a.has(field) and b.has(field):out[field]=a[field].lerp(b[field],k) if a[field] is Vector3 else lerpf(a[field],b[field],k)
+				else:out[field]=from[field]
+				if field in ["L","R"]:out["w"+field]=lerpf(a.get("w"+field,1.) if a.has(field) else 0.,b.get("w"+field,1.) if b.has(field) else 0.,k)
+				continue
+			var zero:Variant=Vector3.ZERO if from[field] is Vector3 else 0.
+			out[field]=lerp(a.get(field,zero),b.get(field,zero),k)
+	return out
+
+func solve(p:Dictionary)->void:
+	for label in nodes:nodes[label].transform=rest[label]
+	var b:Vector3=p.get("b",Vector3.ZERO)
+	var body:Transform3D=rest.Body
+	body.basis=Basis.from_euler(b*PI/180.)
+	body.origin+=p.get("s",Vector3.ZERO)+Vector3.UP*p.get("air",0.)
+	nodes.Body.transform=body
+	nodes.Back.basis=rest.Back.basis*Basis.from_euler(p.get("w",Vector3.ZERO)*PI/180.)
+	var turn:=Basis(Vector3.UP,deg_to_rad(b.y))
+	for s in ["L","R"]:
+		var foot:Vector3=rest["Body"].origin+rest["Leg_"+s].origin+rest["Shin_"+s].origin+rest["Foot_"+s].origin
+		var move:Vector3=p.get("f"+s,Vector3.ZERO)
+		if s=="L":move.x*=-1.
+		foot=turn*(foot+move)+Vector3.UP*p.get("air",0.)
+		var hip:Vector3=body.affine_inverse()*foot-rest["Leg_"+s].origin
+		var q:=_reach(rest["Shin_"+s].origin,rest["Foot_"+s].origin,hip,Vector3.BACK)
+		nodes["Leg_"+s].quaternion=q[0]
+		nodes["Shin_"+s].quaternion=q[1]
+		nodes["Foot_"+s].quaternion=(body.basis.get_rotation_quaternion()*q[0]*q[1]).inverse()*turn.get_rotation_quaternion()*Quaternion(Vector3.RIGHT,move.y*4.)
+
+## Adds head, ears, eyes and mouth on top of the pose the nodes already hold.
+func face(p:Dictionary)->void:
+	_turn("Head",p.get("h",Vector3.ZERO))
+	for s in ["L","R"]:
+		var ear:Vector3=p.get("e",Vector3.ZERO)+p.get("e"+s,Vector3.ZERO)
+		if s=="R":ear.z*=-1.
+		_turn("Ear_"+s,ear*Vector3(-1,1,1))
+		var shut:float=maxf(p.get("eyes",0.),p.get("k"+s,0.))
+		nodes["Eye_"+s].scale.y*=1.-.91*shut if shut>=0. else 1.-.16*shut
+	nodes.Smile.transform=rest.Smile
+	var m:float=p.get("m",0.)
+	if m!=0.:
+		var mesh:MeshInstance3D=nodes.Smile
+		var middle:=mesh.get_aabb().get_center()
+		var grow:=Vector3(1.+.25*absf(m),1.+(.9 if m>0. else .3)*absf(m),1.)
+		var shape:=Basis(Vector3.BACK,PI if m<-.5 else 0.)*Basis.from_scale(grow)
+		mesh.transform=mesh.transform*Transform3D(shape,middle-shape*middle)
+
+func _turn(label:String,degrees:Vector3)->void:
+	nodes[label].quaternion*=Quaternion.from_euler(degrees*PI/180.)
+
+## Moves one paw toward a spot, blending from the arm's current pose.
+func aim_paw(s:String,target:Vector3,weight:float)->void:
+	if weight<=0.:return
+	if s=="L":target.x*=-1.
+	var out:=-1. if s=="L" else 1.
+	var arm:Node3D=nodes["Arm_"+s]
+	var fore:Node3D=nodes["Forearm_"+s]
+	var q:=_reach(rest["Forearm_"+s].origin,rest["Grip_"+s].origin,target-rest["Arm_"+s].origin,Vector3(out*.6,-.8,-.35))
+	arm.quaternion=arm.quaternion.slerp(q[0],weight)
+	fore.quaternion=fore.quaternion.slerp(q[1],weight)
+
+# Two-bone reach: turns for the upper and lower limb so its end meets the target.
+static func _reach(upper:Vector3,lower:Vector3,to:Vector3,pole:Vector3)->Array[Quaternion]:
+	var a:=upper.length()
+	var b:=lower.length()
+	var d:=clampf(to.length(),absf(a-b)+.002,a+b-.0002)
+	var dir:=to.normalized()
+	var side:=(pole-dir*pole.dot(dir)).normalized()
+	var along:=clampf((a*a+d*d-b*b)/(2.*a*d),-1.,1.)
+	var joint:=dir*a*along+side*a*sqrt(1.-along*along)
+	var first:=Quaternion(upper.normalized(),joint.normalized())
+	return [first,Quaternion(lower.normalized(),(first.inverse()*(dir*d-joint)).normalized())]
+
+func paw(s:String)->Vector3:
+	return nodes["Arm_"+s].transform*(nodes["Forearm_"+s].transform*nodes["Grip_"+s].position)
+
+## Things stay upright in the paw however the arm turns.
+func held(s:String,spot:Array)->Transform3D:
+	var tilt:Vector3=spot[1]*PI/180.
+	if s=="L":tilt.z*=-1.
+	return Transform3D(Basis.from_euler(tilt),paw(s)+spot[0])
+
+func place(prop:Node3D,options:Dictionary,time:float,length:float,loops:bool)->void:
+	var hand:String=options.hand
+	var at:Vector3
+	if hand=="2":at=(paw("L")+paw("R"))*.5+Vector3(0,.02,.02)
+	elif hand=="B":at=Vector3(0,.045,.215)
+	else:at=held(hand,Props.PLACE.get(options.prop,[Vector3(0,.02,.03),Vector3.ZERO])).origin
+	var turn:=Vector3(options.get("tilt",0.),0,options.get("lean",0.))
+	for span in options.get("toss",[]):
+		var k:=inverse_lerp(span[0],span[1],time)
+		if k>0. and k<1.:at.y+=1.0*k*(1.-k)
+	if options.has("fly") and time>options.fly:
+		var k:float=time-options.fly
+		at+=Vector3(k*.25,.12*k+.05*sin(k*5.),k*.9)
+	prop.transform=Transform3D(Basis.from_euler(turn*PI/180.),at)
+	# Grows out of nothing and tucks away again instead of popping.
+	var size:=1. if loops else smoothstep(options.get("show",.15),options.get("show",.15)+.2,time)*(1.-smoothstep(length-.3,length-.08,time))
+	prop.visible=size>.01
+	prop.scale=Vector3.ONE*maxf(size,.01)
+
+func spark(node:Node3D,i:int,style:String,time:float,length:float,loops:bool)->void:
+	var side:=(i-3)/3.
+	var wave:=sin(i*2.4)
+	var start:float=length*{"rise":.2,"pop":.25,"away":.45,"late":.42,"fall":.02,"pour":0.}[style]
+	var life:=1.1
+	var k:float=(time-start-(0. if style in ["pop","late"] else i*.24))/life
+	if loops:k=fposmod(time/length*3.+i/7.,1.)
+	var at:=Vector3.ZERO
+	match style:
+		"rise":at=Vector3(side*.30,.72+k*.55,.30+wave*.05)
+		"pop","late":at=Vector3(side*(.25+k*.35),.75+k*.75-k*k*.55+absf(wave)*.12,.34+wave*.06)
+		"away":at=Vector3(.16+k*.22+wave*.03,.55+k*.35,.34+k*.45)
+		"fall":at=Vector3(side*.36+.03*sin(k*6.+i),1.35-k*.85,.36+wave*.05)
+		"pour":at=Vector3(.15+wave*.025,.42-k*.38,.42+k*.05)
+	node.position=at
+	node.scale=Vector3.ONE*maxf(.01,sin(PI*clampf(k,0.,1.)))

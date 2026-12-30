@@ -97,7 +97,8 @@ static func _has(rows:Array,id:Variant)->bool:
  for r in rows:
   if r[0]==id:return true
  return false
-static func is_valid_idle(id:Variant)->bool:return _has(IDLES,id)
+# Saves may name an idle that only the standing Collector models offer.
+static func is_valid_idle(id:Variant)->bool:return _has(IDLES,id) or preload("res://scene/atelier_moves.gd").IDLES.has(id)
 static func is_valid_emote(id:Variant)->bool:return _has(EMOTES,id)
 static func is_valid_mood(id:Variant)->bool:return _has(MOODS,id)
 static func is_valid_locomotion(id:Variant)->bool:return _has(LOCOMOTIONS,id)

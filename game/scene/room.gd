@@ -241,13 +241,14 @@ func _set_atelier(raw:Dictionary)->bool:
 	return true
 
 func get_idle_options()->Array[Dictionary]:
-	return Motion.get_idle_options().filter(func(row):return _atelier==null or row.id==Motion.DEFAULT_IDLE)
+	if _atelier==null:return Motion.get_idle_options()
+	return Motion.get_idle_options().filter(func(row):return row.id==Motion.DEFAULT_IDLE)+Atelier.get_idles()
 
 func get_emote_options()->Array[Dictionary]:
 	return _atelier.get_emotes() if _atelier else Motion.get_emote_options()
 
 func get_mood_options()->Array[Dictionary]:
-	return Motion.get_mood_options().filter(func(row):return _atelier==null or row.id==Motion.DEFAULT_MOOD)
+	return Motion.get_mood_options()
 
 func _emote_duration(id:String)->float:
 	return _atelier.duration(id) if _atelier else Motion.duration(id)
@@ -787,15 +788,22 @@ func _gait_pace(gait:String)->float:
 
 func _animate_atelier() -> void:
 	var clip:="idle"
-	if _reduced_motion:clip="neutral"
-	elif not _character_emote.is_empty() and _emote_release<0.:clip=_character_emote
+	var time:=_idle_motion_time
+	if not _character_emote.is_empty() and _emote_release<0.:
+		clip=_character_emote
+		time=_emote_elapsed
 	elif _lean>.3:clip=_effective_gait()
 	elif _pet_time>0.:clip="ear_twitch"
 	elif _cozy_action=="greet":clip="wave"
-	elif _cozy_action=="tea":clip="bow"
+	elif _cozy_action=="tea":
+		clip="sip_tea"
+		time=_cozy_total-_cozy_remaining
+	elif _cozy_action=="nap":clip="idle_sleepy"
+	elif Atelier.Moves.IDLES.has(_effective_idle()):clip="idle_"+_effective_idle()
+	if _reduced_motion and Atelier.Moves.row(clip).is_empty():clip="neutral"
 	var hop:=sin(PI*_jump_elapsed/JUMP_TIME)*.30 if _jump_elapsed>=0. else 0.
 	_visual.transform=Transform3D(Basis.IDENTITY,Vector3(0,maxf(0.,hop),0))
-	_atelier.animate(clip,_motion_delta,_speed if _speed>0. else _gait_pace(_effective_gait()),1. if _cozy_action=="nap" else 0.)
+	_atelier.animate(clip,_motion_delta,_speed if _speed>0. else _gait_pace(_effective_gait()),1. if _cozy_action=="nap" else 0.,time,_character_mood,_reduced_motion)
 
 func _animate_plush() -> void:
 	if _atelier:
