@@ -1,0 +1,44 @@
+# The cottage editor
+
+## First visit
+
+Open **Room → Worlds**, enter a new name, cycle the bedroom template button to **Cottage**, then tap **New**. The cottage starts with eight furnished rooms. To design your own floor plan, start with a blank bedroom.
+
+Open **Room → Arrange room → Tools → Cottage map, finishes & storage**. Select a room on the map and tap **Enter**. In play mode you can also tap a visible opening to visit a neighbor. The game saves before switching rooms. Use **Done** to close the panel.
+
+## Building
+
+- Select a map cell, a compass direction and a room type. Choose empty or furnished and check the starter pieces before adding the room. The same type can appear more than once.
+- **Move** shifts the selected room one cell. **Rotate** changes the direction its openings face on the plan. Adjacent cells connect automatically. The editor rejects occupied destinations, disconnected plans and blocked thresholds. Removing a room requires a second tap and discards its contents.
+- Open a custom room to cycle between three sizes. Each increase extends the floor by 40 cm on every side. Move objects in from the edges before shrinking. Use privacy screens as interior partitions.
+- Change the floor, paired wall finishes, door trim, window frames and roof. **Exterior** shows the roof and outer walls of the active room. The original prebuilt furnished bedroom retains its fixed shell. Use the cottage bedroom for editable architecture.
+- Furnish outdoor cells with paths, hedges, fencing, ponds, mailboxes, bridges and plants. Their boundaries use the same rectangular units as indoor rooms.
+
+## Decorating
+
+The 460 catalog entries include the original 40 and 105 new families with four modeled forms per family. Each form has its own ID. Recoloring a form adds no catalog entries. Browse by category, collection, hue or material, or choose Recent. Hold a piece over the room to check its position and release to place. A second finger cancels the placement gesture.
+
+Use Tools for grouping, locks, mirroring and appearance transfer. A matching model accepts patterns and custom colors. Different models share the base variant and finish. The cottage panel saves up to 12 color palettes per world and offers 24 finishes, including Natural. Whole-room edits skip locked pieces.
+
+Place objects on top of shelves or tables. To store an item, open a container, select a loose tabletop object, then open Storage in the cottage panel. Tap **Store** under the open container. Retrieval finds a free floor position. Empty containers before deleting them. Chests have two to five individually selectable drawers, numbered from the bottom. Tap a drawer number before storing or retrieving a piece. Each container holds up to 12 items in total. Contents appear in the inspector. Wardrobes use general storage and do not have garment hangers.
+
+## Persistence and verification
+
+Version 6 retains the active room in the previous layout and template fields. The cottage holds the other layouts, cell positions, rotation, finishes and storage. Versions 2 through 5 load without a disk rewrite until a save. Furniture transforms remain room-local. The existing backup and temporary-file recovery paths apply to the whole world. The editor supports up to 32 cells, 256 placed objects per room and the existing 2 MiB limit per world. Room transitions start a fresh placement undo history.
+
+Run each check from the game directory in an isolated Godot user-data directory. The runtime and editor tests create disposable worlds. The preview test writes a contact sheet to the test profile.
+
+```sh
+for test in cottage cottage_rooms cottage_catalog cottage_previews cottage_editor cottage_runtime
+do
+    HOME="$(mktemp -d)" godot --headless --path . --script "res://tests/test_$test.gd" || exit 1
+done
+```
+
+The development checks used Godot 4.7.2 with local QA2.1 resources and an empty Atelier index in a separate copy. These checks cover the original character path. The full Godot 4.8 build, Collector assets and Android touch and performance checks remain unverified. The map is a grid overview. The game renders one detailed room at a time.
+
+## Development test record
+
+The headless run passed six cottage suites covering save upgrades, eight layouts, catalog geometry, thumbnails, editor actions and room transitions. The runtime suite includes a storage round trip and isolation between drawers in a single chest. The catalog suite passed 22,042 checks across 460 entries. Surface sticker tests exercised all 460 models. The archived geometry, color and pattern baselines cover the original 40. The contact sheet shows the new models from one angle.
+
+Other passing checks included world persistence, world switching, placement, the original integration scenarios, saved furniture, and camera and cozy controls. No signed package was produced. Remaining visual review includes lighting, material appearance and touch ergonomics in the shipping configuration.

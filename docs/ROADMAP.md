@@ -81,6 +81,9 @@ The complete [approved research and development plan](CHARACTER-COLLECTION-PLAN.
 - [ ] Perform all twenty neutral and fully styled front/side/back review, actual animation and cloth/prop fit matrix, full frozen source and exact signed Android package regressions, public code/docs only and private deliverables. Physical phone test remains open.
 
 ## Phase 3 — All room templates and cottage
+
+See the [gpt1 cottage editor guide](../game/docs/PHASE3.md) for controls, save compatibility and test coverage. Headless development checks passed with QA2.1 resources. The checkboxes below remain open for full-bundle visual and Android acceptance.
+
 - [ ] Kitchen, tea nook, bathroom, nursery, hobby room, porch and garden.
 - [ ] Household furniture, containers, opening objects, shelf and drawer organization.
 - [ ] Room connections, template selection, wall/floor editing and multi-room saves.
