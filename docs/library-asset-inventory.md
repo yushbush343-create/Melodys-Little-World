@@ -1,6 +1,51 @@
 # Library asset migration inventory
 
-Metadata only; files below are not confirmed uploaded. Proposed destinations preserve original filenames and revisions. Review generic names before migration. Recursive Google Drive listing unavailable.
+## Migration status (2026-12-30)
+
+38 original files verified by Git blob hash and committed to `branch1`. The remaining rows are still candidates, not confirmed uploaded. Direct Git transfer remains unavailable for large archives.
+
+- [x] `docs/My-Melody-61-80-Master-Prompt.md`
+- [x] `qa/Melody-Reference-Plush-61-80-ARCHIVE-SHA256.json`
+- [x] `source/build-melody.mjs`
+- [x] `references/Melody-61-80-Reference-Plush-Signature-Poses.jpg`
+- [x] `docs/My-Melody-61-80-Master-Prompt(1).md`
+- [x] `references/Plush-Atelier-71-75(1).jpg`
+- [x] `references/Plush-Atelier-All-20.jpg`
+- [x] `references/Plush-Atelier-71-75-front-rear.jpg`
+- [x] `references/Plush-Atelier-71-75.jpg`
+- [x] `references/Plush-Atelier-66-70-front-rear.jpg`
+- [x] `references/Plush-Atelier-66-70.jpg`
+- [x] `references/Plush-Atelier-76-80-front-rear.jpg`
+- [x] `references/Plush-Atelier-76-80.jpg`
+- [x] `references/Plush-Atelier-61-65-front-rear.jpg`
+- [x] `references/Plush-Atelier-61-65.jpg`
+- [x] `references/Melody-60-Signature-Pose-41-60.jpg`
+- [x] `references/Melody-60-Signature-Pose-21-40.jpg`
+- [x] `references/Melody-60-Signature-Pose-01-20.jpg`
+- [x] `references/Creative-couture-lookbook-4.jpg`
+- [x] `references/Creative-couture-lookbook-3.jpg`
+- [x] `references/Creative-couture-lookbook-2.jpg`
+- [x] `references/Creative-couture-lookbook-1.jpg`
+- [x] `references/New-style-lookbook-4.jpg`
+- [x] `references/New-style-lookbook-3.jpg`
+- [x] `references/New-style-lookbook-2.jpg`
+- [x] `references/New-style-lookbook-1.jpg`
+- [x] `references/New-couture-lookbook-4.jpg`
+- [x] `references/New-couture-lookbook-3.jpg`
+- [x] `references/New-couture-lookbook-2.jpg`
+- [x] `references/New-couture-lookbook-1.jpg`
+- [x] `references/Couture-II-Lookbook-4.jpg`
+- [x] `references/Couture-II-Lookbook-3.jpg`
+- [x] `references/Couture-II-Lookbook-2.jpg`
+- [x] `references/Couture-II-Lookbook-1.jpg`
+- [x] `references/Refined-Lookbook-4.jpg`
+- [x] `references/Refined-Lookbook-3.jpg`
+- [x] `references/Refined-Lookbook-2.jpg`
+- [x] `references/Refined-Lookbook-1.jpg`
+
+## Original inventory
+
+Original metadata inventory; see the migration status above for confirmed uploads. Proposed destinations preserve original filenames and revisions. Review generic names before migration. Recursive Google Drive listing unavailable.
 
 | Library filename | Bytes | Proposed destination |
 |---|---:|---|
