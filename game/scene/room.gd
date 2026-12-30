@@ -62,6 +62,10 @@ var _stride_phase := 0.0
 var _settle := 0.0
 var _speed := 0.0
 var _pose_state := "seated"
+var _cozy_action := ""
+var _cozy_remaining := 0.0
+var _cozy_total := 0.0
+var _pending_cozy := ""
 signal petted
 
 
@@ -106,6 +110,7 @@ func _ready() -> void:
 	_character.add_child(_visual)
 	_model = MELODY.instantiate() as Node3D
 	_visual.add_child(_model)
+	refresh_character_render_layer()
 	_ground_and_scale()
 	_head = _pivot("Head")
 	for label in ["Ear_L","Ear_R"]:
@@ -152,12 +157,63 @@ func _add_anchor(slot: String, pivot_name: String, offset: Vector3) -> void:
 func get_wardrobe_anchor(slot: String) -> Node3D:
 	return _anchors.get(slot) as Node3D
 
+func get_character_model() -> Node3D:
+	return _model
+
+func refresh_character_render_layer() -> void:
+	# Only first-person camera excludes layer 2. All hero meshes remain loaded,
+	# with the original geometry, shadows and materials.
+	if not is_instance_valid(_model):return
+	for mesh in _model.find_children("*","MeshInstance3D",true,false):
+		mesh.layers=2
+
+func get_cozy_action() -> String:
+	return _cozy_action
+
+func request_cozy_action(action: String) -> bool:
+	if not action in ["greet","nap","wander","tea"] or not is_instance_valid(_visual):
+		return false
+	if action=="wander":
+		cancel_cozy_action()
+		_clear_route()
+		_idle_clock=IDLE_SECONDS
+		return true
+	_clear_route()
+	_pet_time=0.0
+	_idle_clock=0.0
+	_cozy_action=action
+	_cozy_total=5.5 if action=="nap" else (3.0 if action=="tea" else 2.1)
+	_cozy_remaining=_cozy_total
+	return true
+
+func cancel_cozy_action() -> void:
+	_cozy_action=""
+	_cozy_remaining=0.0
+	_pending_cozy=""
+
+func request_cozy_near(center:Vector3,half:Vector2,degrees:float,action:String)->bool:
+	if not center.is_finite() or not half.is_finite() or not is_finite(degrees) or action not in ["nap","tea"]:return false
+	if half.x<=0.0 or half.y<=0.0:return false
+	var angle:=deg_to_rad(degrees)
+	var candidates:Array[Vector3]=[]
+	for direction in [Vector2(0,1),Vector2(1,0),Vector2(-1,0),Vector2(0,-1)]:
+		var distance:=half.y+.91 if direction.x==0.0 else half.x+.91
+		var local:Vector2=(direction*distance).rotated(-angle)
+		candidates.append(center+Vector3(local.x,0,local.y))
+	candidates.sort_custom(func(a:Vector3,b:Vector3)->bool:return a.distance_squared_to(_character.global_position)<b.distance_squared_to(_character.global_position))
+	for spot in candidates:
+		if set_character_target(spot):
+			_pending_cozy=action
+			return true
+	return false
+
 func get_pose_state() -> String:
 	return _pose_state
 
 func pet() -> bool:
 	if not is_instance_valid(_visual) or _pet_time > 0.0:
 		return false
+	cancel_cozy_action()
 	_clear_route()
 	_idle_clock = 0.0
 	_pet_time = PET_DURATION
@@ -171,6 +227,7 @@ func set_reduced_motion(value: bool) -> void:
 
 func _clear_route() -> void:
 	_waypoints.clear()
+	_pending_cozy=""
 	_index = 0
 	_speed = 0.0
 
@@ -224,6 +281,14 @@ func _pivot(label: String) -> Node3D:
 func get_template() -> String:
 	return _template
 
+func get_static_camera_boxes()->Array[AABB]:
+	var boxes:Array[AABB]=[]
+	if is_instance_valid(_bedroom) and _template=="furnished":
+		for mesh in _bedroom.find_children("*","MeshInstance3D",true,false):
+			if mesh.visible and String(mesh.name).substr(0,2) in ["04","05","06","07","08","09"]:
+				boxes.append(mesh.global_transform*mesh.get_aabb())
+	return boxes
+
 func get_static_blocks() -> Array[Rect2]:
 	return _static_blocks.duplicate()
 
@@ -265,6 +330,7 @@ func set_template(value: String) -> bool:
 	return true
 
 func reset_character_for_world() -> void:
+	cancel_cozy_action()
 	_clear_route()
 	_character.position = SPAWN
 	_character.rotation.y = .52
@@ -364,6 +430,7 @@ func set_character_target(world_point: Vector3) -> bool:
 		if not _dynamic_line_free(previous,points[i]):
 			return false
 		previous = points[i]
+	cancel_cozy_action()
 	_pet_time = 0.0
 	_waypoints = points
 	_index = start
@@ -376,6 +443,11 @@ func _process(delta: float) -> void:
 	var dt := clampf(delta,0.0,0.1)
 	_clock += dt
 	_pet_time = maxf(_pet_time-dt,0.0)
+	if _cozy_remaining>0.0:
+		_cozy_remaining=maxf(0.0,_cozy_remaining-dt)
+		if _cozy_remaining<=0.0:
+			_cozy_action=""
+			_idle_clock=0.0
 	var moving := _index < _waypoints.size()
 	if moving:
 		var old := Vector2(_character.position.x,_character.position.z)
@@ -402,7 +474,10 @@ func _process(delta: float) -> void:
 				_settle = 0.32
 				_speed = 0.0
 				moving = false
-	elif not _playing and _pet_time <= 0.0:
+				if not _pending_cozy.is_empty():
+					var next:=_pending_cozy
+					request_cozy_action(next)
+	elif not _playing and _pet_time <= 0.0 and _cozy_action.is_empty():
 		_idle_clock += dt
 		if _idle_clock>IDLE_SECONDS:
 			var spots := [Vector3(0.77,0,0.67),Vector3(1.75,0,1.43),Vector3(-0.47,0,1.16),Vector3(2.70,0,0.12)]
@@ -415,7 +490,7 @@ func _process(delta: float) -> void:
 	if _lean < 0.0001:
 		_lean = 0.0
 	_settle = maxf(_settle-dt,0.0)
-	_pose_state = "petted" if _pet_time > 0.0 else ("walking" if moving else ("settling" if _settle > 0.0 else "seated"))
+	_pose_state = _cozy_action if not _cozy_action.is_empty() else ("petted" if _pet_time > 0.0 else ("walking" if moving else ("settling" if _settle > 0.0 else "seated")))
 	_animate_plush()
 
 func _animate_plush() -> void:
@@ -425,24 +500,29 @@ func _animate_plush() -> void:
 	var lift := pow(absf(stride),1.4)*_lean
 	var settle := sin(PI*clampf(_settle/0.32,0.0,1.0))
 	var pet_progress := clampf(1.0-_pet_time/PET_DURATION,0.0,1.0)
+	var cozy_progress:=1.0-_cozy_remaining/maxf(.01,_cozy_total)
+	var cozy_blend:=sin(PI*clampf(cozy_progress,0.0,1.0)) if not _cozy_action.is_empty() else 0.0
+	var nap:=cozy_blend if _cozy_action=="nap" else 0.0
+	var greet:=cozy_blend if _cozy_action=="greet" else 0.0
+	var tea:=cozy_blend if _cozy_action=="tea" else 0.0
 	var affection := sin(PI*pet_progress)
 	if _pet_time <= 0.0:
 		affection = 0.0
 	# A soft toy's brief bounces, dip and recovery. The sculpt retains its
 	# seated feet in rest pose, never a human-shaped rig or substitute mesh.
 	_visual.position.y = maxf(0.0,(0.061*lift + 0.018*settle + 0.024*affection)*motion)
-	_visual.rotation = Vector3(0.016*_lean*motion,0.0,0.036*stride*_lean*motion)
+	_visual.rotation = Vector3((0.016*_lean+nap*.09)*motion,0.0,(0.036*stride*_lean+nap*.10+sin(_clock*10.0)*greet*.035)*motion)
 	_visual.scale = Vector3(1.0+(-0.004*breath-0.008*lift+0.013*affection)*motion,1.0+(0.009*breath+0.018*lift-0.025*affection-0.010*settle)*motion,1.0+(-0.004*breath-0.006*lift+0.012*affection)*motion)
 	if _head:
 		_head.transform = _rest[_head]
 		_head.rotate_object_local(Vector3.FORWARD,(sin(_clock*1.29)*0.023+stride*0.044*_lean-0.10*affection)*motion)
 		_head.rotate_object_local(Vector3.UP,sin(_clock*.71)*0.07*(1.0-_lean)*motion)
-		_head.rotate_object_local(Vector3.RIGHT,(-0.07*_lean+0.02*lift-0.085*affection)*motion)
+		_head.rotate_object_local(Vector3.RIGHT,(-0.07*_lean+0.02*lift-0.085*affection+nap*.12+sin(_clock*7.0)*greet*.06+tea*.10)*motion)
 	for i in range(_ears.size()):
 		var ear := _ears[i]
 		ear.transform = _rest[ear]
 		ear.rotate_object_local(Vector3.BACK,(sin(_clock*2.0+i*1.57)*0.023+sin(_stride_phase-.42-i*.5)*0.105*_lean+affection*0.067*(1.0-2.0*i))*motion)
-		ear.rotate_object_local(Vector3.RIGHT,(sin(_stride_phase-.81+i*.7)*0.065*_lean+affection*.095)*motion)
+		ear.rotate_object_local(Vector3.RIGHT,(sin(_stride_phase-.81+i*.7)*0.065*_lean+affection*.095+nap*.12+greet*sin(_clock*8.0+i)*.09)*motion)
 	if _bow:
 		_bow.transform = _rest[_bow]
 		_bow.rotate_object_local(Vector3.BACK,(0.027*sin(_stride_phase-.57)*_lean+0.03*affection)*motion)
@@ -458,7 +538,7 @@ func _animate_plush() -> void:
 		arm.transform = _rest[arm]
 		# Melody really holds the berry, so limit arm motions near her prop.
 		arm.rotate_object_local(Vector3.RIGHT,(-sin(_stride_phase+i*PI)*0.047*_lean-0.065*affection)*motion)
-		arm.rotate_object_local(Vector3.FORWARD,(1.0-2.0*i)*0.055*affection*motion)
+		arm.rotate_object_local(Vector3.FORWARD,((1.0-2.0*i)*0.055*affection+(0.10+sin(_clock*12.0)*.06)*greet*(1.0 if i==0 else 0.0))*motion)
 	# Asymmetric deterministic blink intervals; relaxed, closed eyes during pet.
 	var since := _clock-_next_blink
 	if since>0.19:
@@ -466,6 +546,7 @@ func _animate_plush() -> void:
 		since = -1.0
 	var blink := sin(PI*clampf(since/0.19,0.0,1.0)) if since>=0.0 else 0.0
 	blink = maxf(blink,smoothstep(0.12,0.30,pet_progress)*(1.0-smoothstep(0.62,0.84,pet_progress)) if _pet_time > 0.0 else 0.0)
+	if _cozy_action=="nap":blink=maxf(blink,smoothstep(0.0,.22,cozy_progress)*(1.0-smoothstep(.79,1.0,cozy_progress)))
 	for eye in _eyes:
 		eye.transform = _rest[eye]
 		eye.scale.y *= 1.0-0.91*blink

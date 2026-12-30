@@ -22,7 +22,7 @@ if grep -Eq 'SCRIPT ERROR|^ERROR:' "$tmp/start.log"; then exit 1; fi
 if (($#==0)); then
   # Phase0 singleton runtime/integration contracts are historical; the world
   # runtime and Phase1 integration contracts replace those two only.
-  for test in tests/test_phase1_integration.gd tests/test_world_runtime.gd tests/test_world_save.gd tests/test_room_templates.gd tests/test_room_style_phase1.gd tests/test_sandbox_placement.gd tests/test_catalog.gd tests/test_catalog_qa11.gd tests/test_catalog_saved_qa11.gd tests/test_character_phase0.gd tests/test_placement.gd tests/test_save_phase0.gd tests/test_graphics_phase0.gd tests/test_personal.gd scene/qa_room.gd ui/tests/hud_contract.gd ui/tests/phase0_menu_contract.gd ui/tests/phase1_panel_contract.gd; do
+  for test in tests/test_custom_save_phase2.gd tests/test_custom_runtime_phase2.gd tests/test_wardrobe.gd tests/test_part_colors_phase2.gd tests/test_catalog_color_regions_phase2.gd tests/test_room_style_phase2.gd tests/test_camera_cozy_phase2.gd tests/test_phase1_integration.gd tests/test_world_runtime.gd tests/test_world_save.gd tests/test_room_templates.gd tests/test_room_style_phase1.gd tests/test_sandbox_placement.gd tests/test_catalog.gd tests/test_catalog_qa11.gd tests/test_catalog_saved_qa11.gd tests/test_character_phase0.gd tests/test_placement.gd tests/test_save_phase0.gd tests/test_graphics_phase0.gd tests/test_personal.gd scene/qa_room.gd ui/tests/hud_contract.gd ui/tests/phase0_menu_contract.gd ui/tests/phase1_panel_contract.gd ui/tests/phase2_panel_contract.gd; do
     [[ -f "$project/$test" ]] || { echo "Required QA file missing: $test" >&2; exit 1; }
     set -- "$@" "$test"
   done
@@ -36,6 +36,13 @@ for test in "$@"; do
   cat "$tmp/test.log"
   if grep -Eq 'SCRIPT ERROR|^ERROR:' "$tmp/test.log"; then exit 1; fi
   case "$test" in
+    tests/test_wardrobe.gd) grep -Eq '^WARDROBE_QA_RESULT checks=[1-9][0-9]* failed=0 base_meshes=119 base_triangles=142214 color_roles=117 choices=14 ' "$tmp/test.log";;
+    tests/test_custom_runtime_phase2.gd) grep -Eq '^QA2_RUNTIME_RESULT checks=[1-9][0-9]* failed=0$' "$tmp/test.log";;
+    tests/test_custom_save_phase2.gd) grep -Eq '^QA2_CUSTOM_SAVE_RESULT checks=[1-9][0-9]* failed=0$' "$tmp/test.log";;
+    tests/test_catalog_color_regions_phase2.gd) grep -Eq '^QA2_REGION_RESULT checks=[1-9][0-9]* failed=0$' "$tmp/test.log";;
+    tests/test_part_colors_phase2.gd) grep -Eq '^QA2_COLORS_RESULT checks=[1-9][0-9]* failed=0$' "$tmp/test.log";;
+    tests/test_camera_cozy_phase2.gd) grep -Eq '^CAMERA_COZY_PHASE2_RESULT checks=[1-9][0-9]* failed=0$' "$tmp/test.log";;
+    tests/test_room_style_phase2.gd) grep -Eq '^ROOM_STYLE_PHASE2_RESULT checks=[1-9][0-9]* failed=0$' "$tmp/test.log";;
     tests/test_room_templates.gd) grep -Eq '^ROOM_TEMPLATE_QA checks=[1-9][0-9]* failed=0$' "$tmp/test.log";;
     tests/test_room_style_phase1.gd) grep -Eq '^ROOM_STYLE_PHASE1_RESULT checks=[1-9][0-9]* failed=0$' "$tmp/test.log";;
     tests/test_catalog_saved_qa11.gd) grep -Eq '^QA11_SAVED_RESULT checks=[1-9][0-9]* failed=0$' "$tmp/test.log";;
@@ -50,6 +57,7 @@ for test in "$@"; do
     tests/test_save_runtime_phase0.gd) grep -Eq '^RUNTIME_SAVE_PHASE0 checks=[1-9][0-9]* failed=0$' "$tmp/test.log";;
     tests/test_save_phase0.gd) grep -Eq '^SAVE_PHASE0_RESULT checks=[1-9][0-9]* failed=0$' "$tmp/test.log";;
     tests/test_placement.gd) grep -Eq '^Placement QA: [1-9][0-9]* checks; 0 failures$' "$tmp/test.log";;
+    ui/tests/phase2_panel_contract.gd) grep -Eq '^Phase2 panel: [1-9][0-9]* checks, 0 failures\.$' "$tmp/test.log";;
     ui/tests/phase1_panel_contract.gd) grep -Eq '^Phase1 panel: [1-9][0-9]* checks, 0 failures' "$tmp/test.log";;
     ui/tests/phase0_menu_contract.gd) grep -Eq '^Phase0 menu: [1-9][0-9]* checks, 0 failures' "$tmp/test.log";;
     tests/test_graphics_phase0.gd) grep -Eq '^GRAPHICS_PHASE0_RESULT checks=[1-9][0-9]* failed=0$' "$tmp/test.log";;

@@ -132,6 +132,7 @@ func _run():
 	var f_id: String=s.create_world("Furnished world","furnished")
 	ck(s.load_world(f_id).template=="furnished","explicit furnished template")
 	var fixture:=payload(s,f_id)
+	fixture.version=2
 	fixture.state.erase("template")
 	put(s._base(f_id),JSON.stringify(fixture))
 	ck(s.load_world(f_id).template=="furnished","older v2 fixture without template restored as furnished")

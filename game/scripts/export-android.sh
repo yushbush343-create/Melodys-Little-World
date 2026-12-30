@@ -15,7 +15,7 @@ for path in "$ANDROID_HOME/platforms/android-36/android.jar" "$ANDROID_HOME/buil
   [[ -f "$path" ]] || { echo "Missing prerequisite: $path" >&2; exit 1; }
 done
 case "$(realpath "$GODOT_ANDROID_KEYSTORE_DEBUG_PATH")" in "$project"/*) echo 'Keep signing keys outside the repository.' >&2; exit 1;; esac
-apk="$(realpath -m "${1:-$project/../mlw-qa11-delivery/Melodys-Little-World-Personal-QA11.apk}")"
+apk="$(realpath -m "${1:-$project/../mlw-qa2-delivery/Melodys-Little-World-Personal-QA2.apk}")"
 if (($#)); then shift; fi
 case "$apk" in "$project"/*) echo 'Write the APK outside the project.' >&2; exit 1;; esac
 mkdir -p "$(dirname "$apk")"
@@ -43,7 +43,8 @@ for path in roots:
     for f in candidates:
         rel=f.relative_to(root)
         if not f.is_file() or any(part.startswith('.') or part=='tests' for part in rel.parts): continue
-        if f.name.startswith('qa_') or f.suffix in ('.import','.uid','.md5','.py','.sh','.md','.log'): continue
+        if f.name.startswith('qa_') or f.suffix in ('.import','.uid','.md5','.py','.sh','.log'): continue
+        if f.suffix=='.md' and rel.parts[0]!='licenses': continue
         files.append(f)
 digest=hashlib.sha256()
 for f in sorted(files):
@@ -52,16 +53,31 @@ for f in sorted(files):
 print(digest.hexdigest())
 PYTREE
 }
+snapshot_gate() {
+  python3 - "$project" <<'PYGATE'
+import hashlib,pathlib,sys
+root=pathlib.Path(sys.argv[1])
+files=[f for base in ('tests','ui/tests') for f in (root/base).rglob('*.gd')]
+files += [root/'scene/qa_room.gd'] + [root/'scripts'/name for name in ('export-android.sh','check-packed-game.sh','verify-android.sh')]
+digest=hashlib.sha256()
+for f in sorted(files):
+    digest.update(str(f.relative_to(root)).encode()+b'\0')
+    digest.update(hashlib.sha256(f.read_bytes()).digest())
+print(digest.hexdigest())
+PYGATE
+}
+frozen_gate="$(snapshot_gate)"
 frozen_tree="$(snapshot_tree)"
-printf 'Frozen production input SHA256: %s\n' "$frozen_tree"
+printf 'Frozen production input SHA256: %s\nFrozen QA gate SHA256: %s\n' "$frozen_tree" "$frozen_gate"
 verify_frozen() {
   [[ "$(snapshot_tree)" == "$frozen_tree" ]] || { echo 'Production source changed during QA/export; re-freeze then rebuild.' >&2; exit 1; }
+  [[ "$(snapshot_gate)" == "$frozen_gate" ]] || { echo 'QA scripts changed during build; re-freeze then rebuild.' >&2; exit 1; }
 }
 timeout 240 "$godot" --headless --path "$project" --import 2>&1 | tee "$config/import.log"
 if grep -Eq 'SCRIPT ERROR|^ERROR:' "$config/import.log"; then exit 1; fi
 "$(dirname "$0")/check-packed-game.sh" --source "$@"
 verify_frozen
-timeout 240 "$godot" --headless --path "$project" --export-debug 'Android Personal QA11' "$apk" 2>&1 | tee "$config/export.log"
+timeout 240 "$godot" --headless --path "$project" --export-debug 'Android Personal QA2' "$apk" 2>&1 | tee "$config/export.log"
 if grep -Eq 'SCRIPT ERROR|^ERROR:' "$config/export.log"; then exit 1; fi
 test -s "$apk"
 "$(dirname "$0")/verify-android.sh" "$apk"

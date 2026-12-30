@@ -7,6 +7,9 @@ signal load_requested
 signal closed
 signal worlds_requested
 signal styles_requested
+signal wardrobe_requested
+signal cameras_requested
+signal cozy_requested
 
 const PRESETS := {
 	"high": {"fps": 60, "scale": 1.0, "shadows": true, "lighting": true, "effects": true},
@@ -92,10 +95,10 @@ func arrange(bounds: Rect2, unit: float) -> void:
 		return
 	# 5 rows at 48 plus margins; extremely small landscape previews adapt as a
 	# whole rather than overlapping actions. Native DP is checked on device.
-	_panel_scale = minf(unit, minf(bounds.size.x / 332.0, bounds.size.y / 294.0))
+	_panel_scale = minf(unit, minf(bounds.size.x / 332.0, bounds.size.y / 322.0))
 	_panel.scale = Vector2.ONE * _panel_scale
 	var logical_size := bounds.size / _panel_scale
-	_panel.size = Vector2(minf(logical_size.x - 16.0, 500.0), 278.0)
+	_panel.size = Vector2(minf(logical_size.x - 16.0, 500.0), 306.0)
 	_panel.position = bounds.position + (bounds.size - _panel.size * _panel_scale) / 2.0
 	_relayout()
 
@@ -175,6 +178,9 @@ func _relayout() -> void:
 		_heading_mark.size = Vector2(36, 32)
 		_title.position.x += 42
 		_title.size.x -= 42
+	if _page=="home" and is_instance_valid(_status):
+		_status.position=Vector2(inset,278)
+		_status.size=Vector2(avail,22)
 
 func _navigate(page: String) -> void:
 	# Consume release before rebuilding the currently pressed button.
@@ -199,23 +205,35 @@ func _render() -> void:
 	if _page == "home":
 		_row([_title, _button("close", "Close", "Return to the room", dismiss)], 0, [2.4, 1])
 		_row([_button("resume", "Return to room", "Return to your room", dismiss, true),
-			_button("worlds", "Worlds", "Choose and manage local worlds", func():
+			_button("wardrobe", "Wardrobe", "Customize Melody", func():
 				get_viewport().set_input_as_handled()
 				dismiss()
-				worlds_requested.emit())], 1)
+				wardrobe_requested.emit())], 1)
 		_row([_button("arrange", "Arrange room" if not _editing else "Keep arranging",
 			"Edit movable room items", func():
 				dismiss()
 				if not _editing:
 					edit_requested.emit()),
-			_button("settings", "Settings", "Open graphics and comfort settings", func(): _navigate("graphics"))], 2)
+			_button("worlds", "Worlds", "Choose and manage local worlds", func():
+				get_viewport().set_input_as_handled()
+				dismiss()
+				worlds_requested.emit())], 2)
 		_row([_button("save", "Save room", "Save arrangement to this device", func(): save_requested.emit()),
 			_button("load", "Load room", "Load saved arrangement from this device", func(): load_requested.emit())], 3)
+		_row([_button("settings", "Settings", "Open graphics and comfort settings", func(): _navigate("graphics")),
+			_button("styles","Materials","Choose room materials",func():
+				get_viewport().set_input_as_handled()
+				dismiss()
+				styles_requested.emit()),
+			_button("cameras","Views","Choose any camera view",func():
+				get_viewport().set_input_as_handled()
+				dismiss()
+				cameras_requested.emit()),
+			_button("cozy","Cozy","Choose an activity with Melody",func():
+				get_viewport().set_input_as_handled()
+				dismiss()
+				cozy_requested.emit())], 4)
 		_status = _label("Saved on this device only.")
-		_row([_status,_button("styles","Materials","Choose plush or clay materials",func():
-			get_viewport().set_input_as_handled()
-			dismiss()
-			styles_requested.emit())], 4, [2,1])
 	else:
 		_row([_title,
 			_button("back", "Back", "Return to room notebook", func(): _navigate("home")),

@@ -65,6 +65,9 @@ func get_selected_info()->Dictionary:
 	info["name"]=d.get("name",r.catalog)
 	info["interactive"]=d.get("interactive","none")
 	info["count"]=_selected.size()
+	info["color_parts"]=Catalog.get_color_parts(r.catalog,int(r.variant))
+	info["part_colors"]=r.get("part_colors",{}).duplicate(true)
+	info["color_editable"]=_selected.size()==1 and _selection_ids(false).size()==1
 	return info
 
 func set_snap(mode:String,step:float=.10)->bool:
@@ -189,7 +192,12 @@ func _canonical(input:Array,fix_y:bool)->Dictionary:
 			_fail("Unknown catalog item");return {}
 		if r.state and d.get("interactive","none")=="none":
 			_fail("Item is not interactive");return {}
+		var part_colors:Variant=r.get("part_colors",{})
+		if not Catalog.is_valid_part_colors(r.catalog,part_colors):
+			_fail("Invalid item part colours");return {}
 		var normalized:Dictionary={"id":r.id,"catalog":r.catalog,"x":float(r.x),"y":float(r.y),"z":float(r.z),"yaw":fposmod(float(r.yaw),360.0),"scale":float(r.scale),"variant":int(r.variant),"support":r.support,"group":r.group,"state":r.state}
+		var validated_colors:Dictionary=Catalog.validate_part_colors(r.catalog,part_colors)
+		if not validated_colors.is_empty():normalized["part_colors"]=validated_colors
 		rows.append(normalized)
 		by_id[r.id]=normalized
 		defs[r.id]=d
@@ -296,7 +304,7 @@ func _canonical(input:Array,fix_y:bool)->Dictionary:
 	return {"rows":rows,"blocks":blocks}
 
 func _make(r:Dictionary,style:String)->Node3D:
-	var prop:Node3D=Catalog.create(r.catalog,r.variant,style,r.state)
+	var prop:Node3D=Catalog.create(r.catalog,r.variant,style,r.state,r.get("part_colors",{}))
 	if prop:
 		prop.name="Item_"+r.id
 		prop.position=_pos(r)
@@ -315,7 +323,7 @@ func _commit(input:Array,fix_y:bool,style:String,record_history:bool)->bool:
 	var staged:Dictionary={}
 	for r in rows:
 		var prev:=_find(_layout,r.id)
-		if not _nodes.has(r.id) or prev.get("catalog")!=r.catalog or prev.get("variant")!=r.variant or style!=_style or prev.get("state")!=r.state:
+		if not _nodes.has(r.id) or prev.get("catalog")!=r.catalog or prev.get("variant")!=r.variant or style!=_style or prev.get("state")!=r.state or prev.get("part_colors",{})!=r.get("part_colors",{}):
 			var node:=_make(r,style)
 			if not node:
 				for v in staged.values(): v.free()
@@ -359,7 +367,7 @@ func replace_layout(rows:Array)->bool:
 	return true
 
 func set_style(style:String)->bool:
-	if style not in ["plush","clay"]:
+	if style not in ["plush","clay","anime","toy"]:
 		return _fail("Unknown visual style")
 	return _commit(_layout,false,style,false)
 
@@ -651,6 +659,41 @@ func set_variant(variant:int)->bool:
 	for r in rows:
 		if r.id in _selection_ids(false):r.variant=variant
 	return _edit(rows)
+
+func set_part_color(part:String,color:String)->bool:
+	# Group selections are visibly multi-item even when just one group member
+	# was tapped. Never broadcast a named region to unrelated models.
+	if _selected.size()!=1 or _selection_ids(false).size()!=1:
+		return _fail("Select one ungrouped belonging first")
+	var id:=_selected[0]
+	var rows:=get_layout()
+	for r in rows:
+		if r.id!=id:continue
+		var valid_part:=false
+		for region in Catalog.get_color_parts(r.catalog):
+			if region.id==part:valid_part=true;break
+		if not valid_part:return _fail("Unknown colour region")
+		var colors:Dictionary=r.get("part_colors",{}).duplicate(true)
+		if color.is_empty():colors.erase(part)
+		else:colors[part]=color
+		if not Catalog.is_valid_part_colors(r.catalog,colors):return _fail("Enter #RRGGBB colour")
+		var canonical:Dictionary=Catalog.validate_part_colors(r.catalog,colors)
+		if canonical.is_empty():r.erase("part_colors")
+		else:r["part_colors"]=canonical
+		return _edit(rows)
+	return _fail("Selected belonging is missing")
+
+func reset_part_colors()->bool:
+	# Reset the selected belonging as one history record; never touch its
+	# variant, style, transform, group, support, or interactive state.
+	if _selected.size()!=1 or _selection_ids(false).size()!=1:
+		return _fail("Select one ungrouped belonging first")
+	var rows:=get_layout()
+	for r in rows:
+		if r.id!=_selected[0]:continue
+		r.erase("part_colors")
+		return _edit(rows)
+	return _fail("Selected belonging is missing")
 
 func toggle_state()->bool:
 	if _selected.is_empty():return _fail("Select a lamp or drawer")

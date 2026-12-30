@@ -5,6 +5,7 @@ signal favorite_toggled(id: String)
 signal style_requested(style: String)
 signal world_requested(action: String,id: String,name: String)
 signal edit_action_requested(action: String)
+signal item_colors_requested
 
 var _defs: Array = []
 var _favorites: Array = []
@@ -192,17 +193,18 @@ func _rebuild() -> void:
 			_refresh_tools()
 		"style":
 			_header("Materials")
-			_status = _label("Same room and layout, different material finish")
-			_button("plush","Soft plush","Apply plush material style",func(): _emit_style("plush"),str(_context.get("style","plush"))=="plush")
-			_button("clay","Matte clay","Apply clay material style",func(): _emit_style("clay"),str(_context.get("style",""))=="clay")
-			# Two actual material swatches, rendered as original miniature motifs.
-			for key in ["plush","clay"]:
-				var v := TextureRect.new()
-				var path:String = "res://assets/catalog/style-"+str(key)+".png"
-				v.texture = load(path) if ResourceLoader.exists(path) else _motif({"id":key,"category":"Textiles","thumbnail_color":Color("#DDA6B2") if key=="plush" else Color("#D6B489")})
-				v.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-				v.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-				v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_status = _label("Same geometry, four material finishes")
+			var ids:Array[String]=["plush","clay","anime","toy"]
+			var names:Array[String]=["Soft plush","Matte clay","Pastel anime","Miniature toy"]
+			for i in ids.size():
+				var key:String=ids[i]
+				_button(key,names[i],"Apply "+names[i]+" style",func():_emit_style(key),str(_context.get("style","plush"))==key)
+				var v:=TextureRect.new()
+				var path:String="res://assets/catalog/style-"+key+".png"
+				v.texture=load(path) if ResourceLoader.exists(path) else _motif({"id":key,"category":"Textiles","thumbnail_color":Color("#DDA6B2") if key=="plush" else Color("#D6B489")})
+				v.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+				v.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				v.mouse_filter=Control.MOUSE_FILTER_IGNORE
 				_panel.add_child(v)
 				_body_controls.append(v)
 	_layout()
@@ -262,16 +264,20 @@ func _layout() -> void:
 			_place(_buttons["next"],w-58,h-84,48)
 		"style":
 			var half := (inner-10)/2
-			for i in _body_controls.size():
+			var cell_h:float=(h-100)/2
+			var ids:Array[String]=["plush","clay","anime","toy"]
+			for i in ids.size():
+				var px:=10.0+(i%2)*(half+10)
+				var py:=64.0+floorf(float(i)/2.0)*cell_h
 				var preview:TextureRect=_body_controls[i]
+				var ph:float=maxf(44,cell_h-48)
 				if preview.texture.get_width()<100:
-					preview.size=Vector2(60,52)
-					preview.position=Vector2(10+i*(half+10)+(half-60)/2,64+(h-202)/2)
+					preview.size=Vector2(60,minf(52,ph))
+					preview.position=Vector2(px+(half-60)/2,py)
 				else:
-					preview.position=Vector2(10+i*(half+10),64)
-					preview.size=Vector2(half,h-150)
-			_place(_buttons["plush"],10,h-84,half)
-			_place(_buttons["clay"],20+half,h-84,half)
+					preview.position=Vector2(px,py)
+					preview.size=Vector2(half,ph)
+				_place(_buttons[ids[i]],px,py+ph,half)
 
 func _place(c: Control,x:float,y:float,w:float) -> void:
 	c.position=Vector2(x,y)
@@ -562,6 +568,14 @@ func _refresh_tools() -> void:
 	_tool_row(["snap_step","multi"],["Grid: %.2f" % float(_context.get("snap_step",.1)),"Multi: "+("on" if multi else "off")],[true,true])
 	_tool_row(["group","ungroup"],["Group","Ungroup"],[selected>1,has_selection])
 	_tool_section("Finishing touches")
+	if selected==1 and not _context.get("color_parts",[]).is_empty():
+		var colors:=_list_button("Color threads","Change selected item's individual part colors",func():
+			get_viewport().set_input_as_handled()
+			dismiss()
+			item_colors_requested.emit(),true)
+		colors.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		_list.add_child(colors)
+		_buttons["item_colors"]=colors
 	if bool(_context.get("interactive",false)):
 		_tool_row(["color_next","interact"],["Next color","Use item"],[has_selection,true])
 	else:

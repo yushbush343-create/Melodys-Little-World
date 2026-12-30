@@ -8,6 +8,7 @@ const WorldSaveScript = preload("res://core/world_save.gd")
 const RoomStyleScript = preload("res://core/room_style.gd")
 const Catalog = preload("res://scene/catalog.gd")
 const SoundScript = preload("res://core/cozy_sound.gd")
+const WardrobeScript = preload("res://scene/wardrobe.gd")
 
 var room: Node3D
 var rig: Camera3D
@@ -18,6 +19,7 @@ var graphics
 var placement
 var world_save
 var room_style
+var wardrobe
 var sound
 var options: Dictionary = {}
 var favorites: Array[String] = []
@@ -49,6 +51,11 @@ func _ready() -> void:
 	rig.name = "DollhouseCamera"
 	rig.set("focus",room.get_focus_point())
 	add_child(rig)
+	rig.set_follow_actor(room.get_character())
+	wardrobe=WardrobeScript.new()
+	wardrobe.name="PersonalWardrobe"
+	add_child(wardrobe)
+	if not wardrobe.setup(room):push_error("Wardrobe could not initialize against the private model")
 	graphics=GraphicsScript.new()
 	graphics.name="GraphicsSettings"
 	add_child(graphics)
@@ -60,6 +67,7 @@ func _ready() -> void:
 	placement=PlacementScript.new()
 	room.add_child(placement)
 	placement.setup(room)
+	_refresh_camera_obstacles()
 	world_save=WorldSaveScript.new()
 	sound=SoundScript.new()
 	sound.name="CozySound"
@@ -83,11 +91,18 @@ func _ready() -> void:
 	hud.favorite_toggled.connect(_toggle_favorite)
 	hud.style_requested.connect(_style_requested)
 	hud.world_requested.connect(_world_requested)
+	hud.wardrobe_choice_requested.connect(_wardrobe_choice)
+	hud.wardrobe_color_requested.connect(_wardrobe_color)
+	hud.wardrobe_reset_requested.connect(_wardrobe_reset)
+	hud.item_color_requested.connect(_item_part_color)
+	hud.item_colors_reset_requested.connect(_item_colors_reset)
+	hud.cozy_action_requested.connect(_cozy_action_requested)
 	placement.changed.connect(_placement_changed)
 	placement.selection_changed.connect(_edit_status)
 	_apply_options(graphics.default_options(),false)
 	_set_play(false)
 	_refresh_catalog()
+	_refresh_wardrobe()
 	_refresh_world_ui()
 	_load_room(false)
 	_dirty=false
@@ -107,12 +122,81 @@ func _mark_dirty()->void:
 	_dirty=true
 	_save_delay=1.0
 
+func _refresh_camera_obstacles()->void:
+	if placement==null or not is_instance_valid(rig):return
+	var boxes:Array[AABB]=room.get_static_camera_boxes()
+	for row in placement.get_layout():
+		var def:Dictionary=Catalog.get_def(row.catalog)
+		if def.is_empty():continue
+		var size:Vector2=def.size
+		var bounds:=AABB(Vector3(-size.x*.5,0,-size.y*.5),Vector3(size.x,float(def.height),size.y))
+		var xf:=Transform3D(Basis(Vector3.UP,deg_to_rad(float(row.yaw))).scaled(Vector3.ONE*float(row.scale)),Vector3(row.x,row.y,row.z))
+		boxes.append(room.global_transform*xf*bounds)
+	rig.set_obstacle_boxes(boxes)
+
 func _placement_changed()->void:
+	_refresh_camera_obstacles()
 	_mark_dirty()
 	_edit_status()
 
 func _capture_state()->Dictionary:
-	return {"settings":options.duplicate(true),"layout":placement.get_layout(),"playing":_was_playing if editing else playing,"style":room_style.get_style(),"favorites":favorites.duplicate(),"template":room.get_template()}
+	var state:Dictionary={"settings":options.duplicate(true),"layout":placement.get_layout(),"playing":_was_playing if editing else playing,"style":room_style.get_style(),"favorites":favorites.duplicate(),"template":room.get_template()}
+	if wardrobe!=null:
+		var look:Dictionary=wardrobe.get_state()
+		if not look.is_empty():state["wardrobe"]=look
+	return state
+
+func _refresh_wardrobe()->void:
+	if wardrobe==null or not is_instance_valid(hud):return
+	room.refresh_character_render_layer()
+	hud.set_wardrobe_context(wardrobe.get_options(),wardrobe.get_color_parts(),wardrobe.get_state())
+
+func _wardrobe_choice(slot:String,choice:String)->void:
+	var ok:bool=wardrobe.set_choice(slot,"original" if choice.is_empty() else choice)
+	_refresh_wardrobe()
+	if ok:
+		_mark_dirty()
+		sound.feedback("select")
+	else:hud.notify_status("That accessory could not be applied")
+
+func _wardrobe_color(part:String,color:String)->void:
+	var ok:bool=wardrobe.set_color(part,color)
+	_refresh_wardrobe()
+	if ok:
+		_mark_dirty()
+		sound.feedback("select")
+	else:hud.notify_status("Choose a valid six-digit color")
+
+func _wardrobe_reset()->void:
+	if wardrobe.set_state({}):
+		_refresh_wardrobe()
+		_mark_dirty()
+		hud.notify_status("Original look restored")
+	else:hud.notify_status("Could not restore the original look")
+
+func _item_part_color(part:String,color:String)->void:
+	if not editing:return
+	var ok:bool=placement.set_part_color(part,color)
+	_status="Color customized" if ok else placement.last_error
+	_edit_status()
+	if ok:_mark_dirty()
+	sound.feedback("select" if ok else "invalid",ok)
+
+func _item_colors_reset()->void:
+	if not editing:return
+	var ok:bool=placement.reset_part_colors()
+	_status="Original item colors restored" if ok else placement.last_error
+	_edit_status()
+	if ok:_mark_dirty()
+	sound.feedback("select" if ok else "invalid",ok)
+
+func _cozy_action_requested(action:String)->void:
+	if editing:return
+	if action=="wander":_set_play(false)
+	if room.request_cozy_action(action):
+		hud.notify_status({"greet":"Melody says hello!","nap":"A little rest","wander":"Melody can wander freely"}.get(action,"Cozy time"))
+		sound.feedback("select",true)
+		_mark_dirty()
 
 func _refresh_catalog()->void:
 	hud.set_catalog(Catalog.get_defs(),favorites.duplicate())
@@ -162,12 +246,16 @@ func _apply_world_data(state:Dictionary)->bool:
 		ok=room_style.apply(String(state.get("style","plush")))
 	if ok:
 		ok=placement.replace_layout(state.get("layout",[]))
+	if ok:
+		ok=wardrobe.set_state(state.get("wardrobe",{}))
 	if not ok:
 		placement.replace_layout([])
 		room.set_template(previous.template)
 		placement.set_style(previous.style)
 		room_style.apply(previous.style)
 		placement.replace_layout(previous.layout)
+		wardrobe.set_state(previous.get("wardrobe",{}))
+		_refresh_wardrobe()
 		character.transform=previous_pose
 		_loading_world=false
 		editing=was_editing
@@ -184,6 +272,7 @@ func _apply_world_data(state:Dictionary)->bool:
 	_set_play(bool(state.get("playing",false)))
 	_status=""
 	_refresh_catalog()
+	_refresh_wardrobe()
 	_loading_world=false
 	_dirty=false
 	_edit_status()
@@ -250,7 +339,7 @@ func _world_requested(action:String,id:String,name:String)->void:
 
 func _style_requested(style:String)->void:
 	var old:String=room_style.get_style()
-	if style not in ["plush","clay"]: return
+	if style not in ["plush","clay","anime","toy"]: return
 	if not placement.set_style(style):
 		hud.notify_status("Style could not be applied")
 		return
@@ -258,7 +347,7 @@ func _style_requested(style:String)->void:
 		placement.set_style(old)
 		hud.notify_status("Style could not be applied")
 		return
-	_status="Soft plush" if style=="plush" else "Clay miniature"
+	_status={"plush":"Soft plush","clay":"Clay miniature","anime":"Pastel anime","toy":"Realistic miniature toy"}[style]
 	_mark_dirty()
 	_edit_status()
 
@@ -291,6 +380,8 @@ func _toggle_edit()->void:
 func _set_edit(value:bool)->void:
 	if editing==value:return
 	if value:
+		if rig.get("view_name") in ["first","third"]:_set_view("dollhouse")
+		room.cancel_cozy_action()
 		_was_playing=playing
 		_set_play(true)
 		_status="Choose a belonging or open the catalog"
@@ -313,7 +404,7 @@ func _edit_status()->void:
 	var count:int=placement.get_selection().size()
 	var label:String=info.get("name","Choose an item")
 	if count>1:label="%d items selected"%count
-	var ctx:Dictionary={"selection_count":count,"selection_label":label,"pending_label":pending.get("name",""),"snap_mode":snap.mode,"snap_step":snap.step,"rotate_step":rotate_step,"can_undo":placement.can_undo(),"can_redo":placement.can_redo(),"interactive":count==1 and info.get("interactive","none")!="none","variant":info.get("variant",0),"multi":multi_select,"moving":moving_item,"style":room_style.get_style(),"status":_status}
+	var ctx:Dictionary={"selection_count":count,"selection_label":label,"pending_label":pending.get("name",""),"snap_mode":snap.mode,"snap_step":snap.step,"rotate_step":rotate_step,"can_undo":placement.can_undo(),"can_redo":placement.can_redo(),"interactive":count==1 and info.get("interactive","none")!="none","variant":info.get("variant",0),"multi":multi_select,"moving":moving_item,"style":room_style.get_style(),"status":_status,"catalog":info.get("catalog",""),"color_parts":info.get("color_parts",[]),"part_colors":info.get("part_colors",{}),"color_editable":bool(info.get("color_editable",false))}
 	hud.set_edit_context(ctx)
 	if not _status.is_empty():hud.set_edit_status(_status)
 
@@ -382,6 +473,9 @@ func _process(delta:float)->void:
 			hud.set_diagnostics(graphics.get_diagnostics())
 
 func _set_view(view:String)->void:
+	if editing and view in ["first","third"]:
+		hud.notify_status("Finish arranging to explore with Melody")
+		return
 	if rig.switch_view(view):hud.set_view(view)
 
 func _toggle_play()->void:
@@ -431,7 +525,7 @@ func _tap(where:Vector2)->void:
 	var actor:Node3D=room.get_character()
 	var head:=actor.global_position+Vector3(0,.92,0)
 	var in_front:=maxf(0.,(head-ray_origin).dot(ray_direction))
-	if in_front>0.0 and (ray_origin+in_front*ray_direction).distance_to(head)<.39:
+	if rig.get("view_name")!="first" and in_front>0.0 and (ray_origin+in_front*ray_direction).distance_to(head)<.39:
 		if room.pet():sound.feedback("pet",true)
 		return
 	var picked:String=placement.select_at(rig,where)
@@ -442,8 +536,19 @@ func _tap(where:Vector2)->void:
 			placement.clear_selection()
 			sound.feedback("place" if ok else "invalid",ok)
 			return
+		if item.get("catalog","") in ["petal_bed","tea_table","window_bench"]:
+			var action: String="tea" if item.catalog=="tea_table" else "nap"
+			var def:Dictionary=Catalog.get_def(item.catalog)
+			var center:=room.to_global(Vector3(item.x,0,item.z))
+			var extent:Vector2=def.size*float(item.scale)*.5
+			var accepted:bool=room.request_cozy_near(center,extent,float(item.yaw),action)
+			placement.clear_selection()
+			if accepted:
+				hud.notify_status("Melody is finding a cozy spot")
+				sound.feedback("select",true)
+				return
 		placement.clear_selection()
-	if playing:
+	if playing or rig.get("view_name") in ["first","third"]:
 		var point:Variant=rig.ground_point(where)
 		if point is Vector3 and room.set_character_target(point):
 			sound.feedback("select")

@@ -48,11 +48,18 @@ Gate: Phase 0 software verified; real Android acceptance pending. Begin Phase 1 
 Gate: Phase 1 software verified; owner reports QA1 works. QA1.1 physical acceptance and sustained benchmark remain pending. Next: Phase 2 wardrobe, more camera modes, optional cozy interactions and remaining styles.
 
 ## Phase 2 — Complete controls and personalized plush life
-- [ ] First-person and third-person camera; smooth transitions.
-- [ ] My Melody wardrobe, hood/bow colors, outfits and accessories; preserve her original full-detail model.
-- [ ] Optional autonomy, navigation, sleeping, greeting and player interaction; no forced needs.
-- [ ] Additional styles (pastel anime, realistic toy), custom fabric/patterns/modules/stickers.
-- [ ] Full touch accessibility and reduced motion.
+- [x] First-person and third-person real perspective follow cameras; smooth transitions, touch orbit/zoom, safe arrangement view, and reduced motion.
+- [x] 14 detailed original wearables across seven wardrobe slots, hood appliqués, 33 independent original-character and per-accessory color controls; preserve 119 original meshes and 142,214 triangles.
+- [x] 40 catalog items, 263 actual independently configurable geometry-color regions; hex and swatches, individual/all reset, undo/redo, duplicate, save/reopen; exact default geometry and original interactive states preserved.
+- [x] Optional autonomy, greeting, nap, reachable furniture-adjacent rest/tea pauses, and original lamps/drawers; no forced needs.
+- [x] Additional actual rendering styles (pastel anime and miniature toy) and actual room preview crops; all four styles supported.
+- [x] Responsive native touch customization UI, accessibility-friendly labels and reduced-motion regression checks.
+- [x] Version 3 local-world saves with explicit version 2 reader, previous recovery and validated rollback.
+- [x] Exact frozen source 14,559 and packed APK 14,558 assertions, 7,970 simulation steps each, zero failures; native signed private QA2 package verified.
+- [ ] Free-form custom fabric pattern painting and general item sticker placement (authored selectable hood patches and detailed patterned accessories are implemented).
+- [ ] Physical QA2 phone acceptance: touch/IME/accessibility, sustained FPS, memory, thermal and camera comfort. The owner reports earlier QA1 works, not QA2.
+
+See [Phase 2 detailed roadmap](../game/docs/ROADMAP-PHASE2.md), [appearance QA](../game/docs/CUSTOM-APPEARANCE-QA2.md), and [QA2 report](../game/docs/QA-PHASE2.md).
 
 ## Phase 3 — All room templates and cottage
 - [ ] Kitchen, tea nook, bathroom, nursery, hobby room, porch and garden.

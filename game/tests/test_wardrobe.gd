@@ -1,0 +1,180 @@
+extends SceneTree
+const Room=preload("res://scene/room.gd")
+const Wardrobe=preload("res://scene/wardrobe.gd")
+var checks:=0
+var failed:=0
+var _wardrobe:Node3D
+var source:Dictionary={}
+var base_triangles:=0
+var wearable_max:=0
+var max_all:=0
+var slots_tested:=0
+func _initialize()->void:call_deferred("_run")
+func ck(ok:bool,label:String)->void:
+	checks+=1
+	if not ok:
+		failed+=1
+		printerr("WARDROBE FAIL: ",label," / ",_wardrobe.last_error if _wardrobe else "")
+func geometry(node:Node3D)->Dictionary:
+	var result={"triangles":0,"bad":0,"reversed":0,"degenerate":0,"nodes":0}
+	for m in node.find_children("*","MeshInstance3D",true,false):
+		if not m.mesh:continue
+		result.nodes+=1
+		for s in m.mesh.get_surface_count():
+			var a:Array=m.mesh.surface_get_arrays(s)
+			var vs:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
+			var ns:PackedVector3Array=a[Mesh.ARRAY_NORMAL]
+			var ids:PackedInt32Array=a[Mesh.ARRAY_INDEX]
+			if ns.size()!=vs.size() or ids.size()%3!=0:
+				result.bad+=1;continue
+			for i in range(vs.size()):
+				if not vs[i].is_finite() or not ns[i].is_finite() or absf(ns[i].length()-1)>.015:result.bad+=1
+			result.triangles+=int(ids.size()/3.0)
+			for i in range(0,ids.size(),3):
+				var ai:=ids[i];var bi:=ids[i+1];var ci:=ids[i+2]
+				if mini(ai,mini(bi,ci))<0 or maxi(ai,maxi(bi,ci))>=vs.size():
+					result.bad+=1;continue
+				var cross:Vector3=(vs[bi]-vs[ai]).cross(vs[ci]-vs[ai])
+				if cross.length_squared()<1e-18:
+					result.degenerate+=1;continue
+				var n:Vector3=(ns[ai]+ns[bi]+ns[ci]).normalized()
+				if cross.normalized().dot(n)>.15:result.reversed+=1
+	return result
+func unchanged_geometry()->bool:
+	var count:=0
+	for m in source:
+		if not is_instance_valid(m) or m.mesh!=source[m].mesh or not m.visible:return false
+		for s in m.mesh.get_surface_count():count+=int(m.mesh.surface_get_array_index_len(s)/3.0)
+	return count==142214
+func exact_restored()->bool:
+	for m in source:
+		for i in range(source[m].mats.size()):
+			if m.get_active_material(i)!=source[m].mats[i]:return false
+			if m.get_surface_override_material(i)!=source[m].overrides[i]:return false
+	return true
+func _run()->void:
+	var room=Room.new()
+	root.add_child(room)
+	room.set_process(false)
+	room.set_playing(true)
+	var model:Node3D=room.get_character_model()
+	for m in model.find_children("*","MeshInstance3D",true,false):
+		var mats:Array=[];var overrides:Array=[]
+		for s in m.mesh.get_surface_count():
+			mats.append(m.get_active_material(s));overrides.append(m.get_surface_override_material(s))
+			base_triangles+=int(m.mesh.surface_get_array_index_len(s)/3.0)
+		source[m]={"mesh":m.mesh,"mats":mats,"overrides":overrides}
+	ck(source.size()==119 and base_triangles==142214,"exact original full-detail source mesh count")
+	_wardrobe=Wardrobe.new()
+	room.add_child(_wardrobe)
+	ck(_wardrobe.setup(room),"wardrobe setup on actual original character anchors")
+	ck(_wardrobe.get_state()=={},"empty means original appearance")
+	ck(exact_restored() and unchanged_geometry(),"setup does not mutate source surfaces")
+	ck(_wardrobe.get_options().size()==7 and _wardrobe.get_color_parts().size()==33,"seven slots thirty-three color roles")
+	var refs_count:=0
+	for role in _wardrobe._parts:
+		refs_count+=_wardrobe._parts[role].size()
+	ck(_wardrobe._parts.size()==17 and refs_count==117,"all intended original surfaces catalogued; glints remain original")
+	ck(Wardrobe.is_valid_state({}) and Wardrobe.canonical_state({"colors":{},"choices":{}})=={},"sparse canonical default")
+	ck(Wardrobe.canonical_state({"colors":{"hood":"#a3c4d5"}})=={"colors":{"hood":"#A3C4D5"}},"canonical hex")
+	for invalid in [null,[],{"extra":true},{"choices":{"hat":"unknown"}},{"choices":{"hat":"original"}},{"colors":{"hood":"red"}},{"colors":{"hood":"#00000000"}},{"colors":{"hood":"#GGGGGG"}},{"colors":{"foreign":"#123456"}},{"colors":{"hood":123}}]:
+		ck(not Wardrobe.is_valid_state(invalid),"invalid wardrobe input rejected "+str(invalid))
+	# Verify each color part actually changes its mapped surface override and
+	# no source resource or unrelated role changes; reset restores references.
+	for part in _wardrobe.get_color_parts():
+		var id:String=part.id
+		ck(_wardrobe.set_color(id,"#39A57F"),"recolor individual role "+id)
+		ck(_wardrobe.get_state().colors[id]=="#39A57F","stored chosen color "+id)
+		if id in _wardrobe._parts:
+			var refs:Array=_wardrobe._parts[id]
+			var primary:Dictionary=refs[0]
+			var mat:BaseMaterial3D=primary.node.get_active_material(primary.surface)
+			ck(mat!=primary.material and mat.albedo_color.is_equal_approx(Color("#39A57F")),"actual duplicate selected material "+id)
+			var role_ok:=true
+			for role in _wardrobe._parts:
+				for ref in _wardrobe._parts[role]:
+					if role==id:
+						role_ok=role_ok and ref.node.get_active_material(ref.surface)!=ref.material
+						role_ok=role_ok and ref.material.albedo_color.is_equal_approx(ref.base_color)
+					else:role_ok=role_ok and ref.node.get_active_material(ref.surface)==ref.material
+			ck(role_ok,"selected role alone recolors; immutable base resources "+id)
+		ck(_wardrobe.set_color(id,""),"reset original color "+id)
+		ck(exact_restored(),"exact base materials restored "+id)
+	ck(_wardrobe.get_state()=={},"reset removes sparse color keys")
+	var all:Dictionary={}
+	for option in _wardrobe.get_options():
+		var slot:String=option.slot
+		for choice in option.choices:
+			var id:String=choice.id
+			if id=="original":continue
+			ck(_wardrobe.set_choice(slot,id),"equip "+slot+"/"+id)
+			slots_tested+=1
+			var anchor:Node3D=room.get_wardrobe_anchor("hat" if slot=="sticker" else slot)
+			var worn:=anchor.get_node_or_null("Equipped_"+slot)
+			ck(worn!=null and worn.get_meta("wardrobe_choice")==id,"stable accessory under real pivot "+id)
+			if worn:
+				var stats:=geometry(worn)
+				ck(stats.triangles>0 and stats.triangles<3500 and stats.nodes==1,"one bounded real geometry batch "+id+" "+str(stats))
+				ck(stats.bad==0 and stats.reversed==0 and stats.degenerate==0,"valid clock-wise normals "+id+" "+str(stats))
+				wearable_max=maxi(wearable_max,stats.triangles)
+				var before:Transform3D=worn.global_transform
+				# Strong actual neck/head/cuff motion. Hat, bow, bag and wrist
+				# items must retain their authored anchor-local pose.
+				room.pet()
+				for frame in 33:room._process(1.0/60.0)
+				ck(worn.get_parent()==anchor and worn.transform.is_equal_approx(Transform3D.IDENTITY),"local accessory follows parent "+id)
+				ck(not worn.global_transform.is_equal_approx(before),"wearable moves on actual animated pivot "+id)
+				for frame in 90:room._process(1.0/60.0)
+			ck(unchanged_geometry(),"equipping preserves all 142214 triangles "+id)
+			ck(_wardrobe.set_choice(slot,"original"),"remove detachable item "+id)
+			ck(anchor.get_node_or_null("Equipped_"+slot)==null,"original restored, wearable detached "+id)
+		all[slot]=option.choices[1].id
+	ck(_wardrobe.set_state({"choices":all}),"all seven accessories equip together")
+	var first:Node3D=room.get_wardrobe_anchor("hat").get_node("Equipped_hat")
+	var first_mesh:Mesh=first.get_node("WearableSurface").mesh
+	var first_colors:PackedColorArray=first_mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+	ck(_wardrobe.set_color("outfit_primary","#5C90D9"),"new outfit primary")
+	var edited:Node3D=room.get_wardrobe_anchor("hat").get_node("Equipped_hat")
+	var edited_mesh:Mesh=edited.get_node("WearableSurface").mesh
+	ck(edited_mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]==first_mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] and edited_mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]!=first_colors,"outfit color changes material palette not wearable topology")
+	ck(exact_restored(),"new outfit color leaves original character materials")
+	ck(_wardrobe.set_color("outfit_trim","#A1EA89"),"independent new outfit trim")
+	var inherited_primary:=""
+	var inherited_trim:=""
+	for entry in _wardrobe.get_color_parts():
+		if entry.id=="hat_primary":inherited_primary=entry.default
+		elif entry.id=="hat_trim":inherited_trim=entry.default
+	ck(inherited_primary=="#5C90D9" and inherited_trim=="#A1EA89","slot swatch defaults show inherited shared colors")
+	var bow_anchor:Node3D=room.get_wardrobe_anchor("bow")
+	var bow_node:Node3D=bow_anchor.get_node("Equipped_bow")
+	var bow_mesh:Mesh=bow_node.get_node("WearableSurface").mesh
+	var bow_colors:PackedColorArray=bow_mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+	var hat_node:Node3D=room.get_wardrobe_anchor("hat").get_node("Equipped_hat")
+	var hat_mesh:Mesh=hat_node.get_node("WearableSurface").mesh
+	ck(_wardrobe.set_color("hat_primary","#FF684F"),"independent headwear primary")
+	var new_hat:Node3D=room.get_wardrobe_anchor("hat").get_node("Equipped_hat")
+	var new_hat_mesh:Mesh=new_hat.get_node("WearableSurface").mesh
+	ck(new_hat_mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]!=hat_mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR] and new_hat_mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]==hat_mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX],"hat colour independent of geometry")
+	ck(bow_anchor.get_node("Equipped_bow")==bow_node and bow_mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]==bow_colors,"hat recolor leaves bow node/resource/colors untouched")
+	ck(_wardrobe.set_color("hat_trim","#8E83B5"),"independent headwear trim")
+	var final_hat:Node3D=room.get_wardrobe_anchor("hat").get_node("Equipped_hat")
+	ck(_wardrobe.set_color("outfit_primary","#38B5D9") and room.get_wardrobe_anchor("hat").get_node("Equipped_hat")==final_hat,"slot-specific colors win over shared default")
+	ck(_wardrobe.set_color("hat_primary",""),"reset independent hat color")
+	var inherited_after_reset:=""
+	for entry in _wardrobe.get_color_parts():
+		if entry.id=="hat_primary":inherited_after_reset=entry.default
+	ck(not _wardrobe.get_state().colors.has("hat_primary") and inherited_after_reset=="#38B5D9","slot reset restores current inherited shared color")
+	ck(_wardrobe.set_color("sticker_primary","#DFA2F6"),"hood patch independently colored")
+	ck(room.get_wardrobe_anchor("hat").get_node("Equipped_sticker").get_meta("wardrobe_choice")=="hood_heart","hood appliqué state remains real")
+	var snapshot:Dictionary=_wardrobe.get_state()
+	var parsed:Variant=JSON.parse_string(JSON.stringify(snapshot,"",true,true))
+	ck(_wardrobe.set_state(parsed) and _wardrobe.get_state()==snapshot,"JSON roundtrip wardrobe state")
+	ck(not _wardrobe.set_state({"choices":{"hat":"unknown"}}) and _wardrobe.get_state()==snapshot,"invalid state transaction preserves outfit")
+	for option in _wardrobe.get_options():
+		var worn:Node3D=room.get_wardrobe_anchor("hat" if option.slot=="sticker" else option.slot).get_node("Equipped_"+option.slot)
+		max_all+=geometry(worn).triangles
+	ck(unchanged_geometry(),"combined outfit does not replace any original geometry")
+	ck(_wardrobe.set_state({}) and exact_restored() and unchanged_geometry(),"full reset restores exact look")
+	ck(_wardrobe.get_state()=={},"all sparse keys gone")
+	print("WARDROBE_QA_RESULT checks=",checks," failed=",failed," base_meshes=",source.size()," base_triangles=",base_triangles," color_roles=",refs_count," choices=",slots_tested," max_item_triangles=",wearable_max," seven_item_triangles=",max_all)
+	quit(0 if failed==0 else 1)

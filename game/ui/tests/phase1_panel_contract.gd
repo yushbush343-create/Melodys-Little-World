@@ -196,7 +196,7 @@ func run()->void:
 		hud.open_phase1("style")
 		await process_frame
 		verify_buttons()
-		check(p._body_controls.size()==2 and p._body_controls[0].texture.get_width()>=500 and p._body_controls[1].texture.get_width()>=500,"actual room style render previews")
+		check(p._body_controls.size()==4 and p._body_controls[0].texture.get_width()>=500 and p._body_controls[1].texture.get_width()>=500 and p._body_controls[2].texture.get_width()>=500 and p._body_controls[3].texture.get_width()>=500,"actual room style render previews")
 		press(button("clay"))
 		check(calls[-1]==["style","clay"],"clay request")
 		hud.open_phase1("worlds")

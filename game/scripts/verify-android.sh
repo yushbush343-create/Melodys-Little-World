@@ -11,7 +11,7 @@ grep -Fxq 'Verified using v2 scheme (APK Signature Scheme v2): true' <<<"$sig"
 grep -Fxq 'Verified using v3 scheme (APK Signature Scheme v3): true' <<<"$sig"
 "$tools/zipalign" -c -P 16 4 "$apk"
 badging="$("$tools/aapt" dump badging "$apk")"
-grep -Fq "package: name='dev.melodyslittleworld.personal.qa11' versionCode='5' versionName='0.2.1-qa11'" <<<"$badging"
+grep -Fq "package: name='dev.melodyslittleworld.personal.qa2' versionCode='6' versionName='0.3.0-qa2'" <<<"$badging"
 grep -Fxq "native-code: 'arm64-v8a'" <<<"$badging"
 grep -Fxq "targetSdkVersion:'36'" <<<"$badging"
 grep -Fxq "sdkVersion:'24'" <<<"$badging"
@@ -38,8 +38,8 @@ print('Source full-detail hero SHA256 verified (no LOD).')
 atlas=project/'assets/catalog/thumbnails.png'
 with atlas.open('rb') as f:
     atlas_hash=hashlib.file_digest(f,'sha256').hexdigest()
-assert atlas_hash!='a31ea855c89ddd9632e56ffa90815a12e957e6718a04c1d3f043a7dc36ff742a','QA1 thumbnail atlas was not regenerated for QA11'
-print('Regenerated QA11 catalog atlas SHA256:',atlas_hash)
+assert atlas_hash!='a31ea855c89ddd9632e56ffa90815a12e957e6718a04c1d3f043a7dc36ff742a','Catalog atlas incorrectly reverted to pre-polish QA1'
+print('Current polished catalog atlas SHA256:',atlas_hash)
 with ZipFile(p) as z:
     assert z.testzip() is None,'corrupt payload'
     n=z.namelist()
@@ -77,10 +77,13 @@ with ZipFile(p) as z:
     print('Exact packed hero scene/textures match verified fresh GLB import.')
     assert not any(k.startswith('assets/assets/local/') and 'my_melody' not in k.lower() for k in n),'unexpected private local asset'
     assert any('boot-splash.png' in k for k in n),'missing custom boot splash'
-    for image in ('thumbnails.png','style-plush.png','style-clay.png'):
+    for image in ('thumbnails.png','style-plush.png','style-clay.png','style-anime.png','style-toy.png'):
         exact_import('assets/catalog/'+image,'.ctex')
-    print('Catalog atlas and both material previews match fresh source import stamps and packed bytes.')
-    assert any('room_clay.gdshader' in k for k in n),'missing clay visual style shader'
+    print('Catalog atlas and all four material previews match fresh source import stamps and packed bytes.')
+    for shader in ('room_clay.gdshader','room_anime.gdshader','room_toy.gdshader'):
+        assert any(shader in k for k in n),'missing visual style shader '+shader
+    for script in ('scene/wardrobe','scene/wardrobe_accessories'):
+        assert any('assets/'+script+suffix in n for suffix in ('.gdc','.gd')),'missing wardrobe runtime '+script
     for clip in ('breeze','invalid','pet','place','select'):
         assert any(k.startswith('assets/.godot/imported/'+clip+'.wav-') and k.endswith('.sample') for k in n),'packaged audio missing '+clip
     for font in ('Fraunces','Nunito'):

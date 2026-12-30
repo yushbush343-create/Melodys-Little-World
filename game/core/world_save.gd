@@ -1,7 +1,10 @@
 extends RefCounted
 ## Phase 1 local worlds. Single-writer, file IDs never derived from player names.
 const Legacy = preload("res://core/local_save.gd")
-const VERSION := 2
+const Catalog = preload("res://scene/catalog.gd")
+const Wardrobe = preload("res://scene/wardrobe.gd")
+const VERSION := 3
+const LEGACY_WORLD_VERSION := 2
 const ROOT := "user://worlds"
 const MAX_BYTES := 2 * 1024 * 1024
 const MAX_ITEMS := 256 # storage safety limit, not a currency/build limit
@@ -76,7 +79,7 @@ func _validated(data: Variant) -> Dictionary:
 		return {}
 	var layout: Variant = data.get("layout")
 	var favorites: Variant = data.get("favorites")
-	if not style is String or style not in ["plush","clay"] or not layout is Array or not favorites is Array:
+	if not style is String or style not in ["plush","clay","anime","toy"] or not layout is Array or not favorites is Array:
 		return {}
 	if layout.size()>MAX_ITEMS or favorites.size()>MAX_ITEMS:
 		return {}
@@ -84,11 +87,16 @@ func _validated(data: Variant) -> Dictionary:
 	var options := Legacy.new(_legacy_path)._validated({"settings":data.get("settings"),"layout":[],"playing":data.get("playing")})
 	if options.is_empty():
 		return {}
+	var wardrobe_result:Dictionary=Wardrobe.validate_state(data.get("wardrobe",{}))
+	if not wardrobe_result.get("ok",false):return {}
+	var wardrobe:Dictionary=wardrobe_result.state
 	var canonical := options
+	if not wardrobe.get("choices",{}).is_empty() or not wardrobe.get("colors",{}).is_empty():
+		canonical["wardrobe"]=wardrobe
 	var ids: Dictionary = {}
 	var items: Array = []
 	for value in layout:
-		if not value is Dictionary or value.size()!=11:
+		if not value is Dictionary or value.size()!=(12 if value.has("part_colors") else 11):
 			return {}
 		var id: Variant = value.get("id")
 		var sku: Variant = value.get("catalog")
@@ -111,6 +119,11 @@ func _validated(data: Variant) -> Dictionary:
 				if n<0.1 or n>5.0: return {}
 			elif absf(float(n))>bound: return {}
 			row[key] = float(n)
+		var part_colors:Variant=value.get("part_colors",{})
+		if not part_colors is Dictionary:return {}
+		if not part_colors.is_empty():
+			if not Catalog.is_valid_part_colors(sku,part_colors):return {}
+			row["part_colors"]=Catalog.validate_part_colors(sku,part_colors)
 		ids[id]=support
 		items.append(row)
 	# Every non-surface support must refer to a present item. Resolve chains in
@@ -177,7 +190,7 @@ func _inspect(path: String, id: String, pointer := false) -> Dictionary:
 	var d: Dictionary = parser.data
 	var v: Variant=d.get("version")
 	if not _number(v) or float(v)!=floorf(float(v)): return {"status":"invalid"}
-	if v!=VERSION: return {"status":"unsupported_version"}
+	if v!=VERSION and v!=LEGACY_WORLD_VERSION: return {"status":"unsupported_version"}
 	if pointer:
 		if not _slot_id(d.get("active")): return {"status":"invalid"}
 		return {"status":"loaded","value":{"version":VERSION,"active":d.active}}
@@ -185,7 +198,15 @@ func _inspect(path: String, id: String, pointer := false) -> Dictionary:
 		return {"status":"invalid"}
 	var name := _name(d.get("name"))
 	var updated: Variant = d.get("updated")
-	var state := _validated(d.get("state"))
+	var raw_state:Variant=d.get("state")
+	# Version 2 predates region colors, wardrobe and new styles. Read its
+	# original plain shape without rewriting disk; next explicit save is v3.
+	if v==LEGACY_WORLD_VERSION:
+		if not raw_state is Dictionary or raw_state.get("style") not in ["plush","clay"] or raw_state.has("wardrobe") or not raw_state.get("layout") is Array:
+			return {"status":"invalid"}
+		for item in raw_state.layout:
+			if item is Dictionary and item.has("part_colors"):return {"status":"invalid"}
+	var state := _validated(raw_state)
 	if name.is_empty() or not _number(updated) or updated<0 or updated>9007199254740991 or floorf(float(updated))!=float(updated) or state.is_empty():
 		return {"status":"invalid"}
 	return {"status":"loaded","value":{"version":VERSION,"id":id,"name":name,"updated":int(updated),"state":state}}

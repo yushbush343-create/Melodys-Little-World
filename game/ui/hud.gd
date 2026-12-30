@@ -14,6 +14,12 @@ signal catalog_item_requested(id:String)
 signal favorite_toggled(id:String)
 signal style_requested(style:String)
 signal world_requested(action:String,id:String,name:String)
+signal wardrobe_choice_requested(slot:String,choice:String)
+signal wardrobe_color_requested(part:String,color:String)
+signal item_color_requested(part:String,color:String)
+signal item_colors_reset_requested
+signal wardrobe_reset_requested
+signal cozy_action_requested(action:String)
 
 const PAPER := Color("#fff6e8")
 const PINK := Color("#f5c6cf")
@@ -49,8 +55,13 @@ var _notice := Label.new()
 var _notice_clock: Timer
 var _menu: Control
 var _phase1: Control
+var _phase2: Control
+var _wardrobe_options:Array=[]
+var _wardrobe_parts:Array=[]
+var _wardrobe_state:Dictionary={}
 var _catalog_button: Button
 var _tools_button: Button
+var _color_button: Button
 var _context: Dictionary = {}
 var _catalog_defs: Array = []
 var _catalog_favorites: Array = []
@@ -119,6 +130,9 @@ func _ready() -> void:
 	_menu.closed.connect(func(): _sheet.show())
 	_menu.worlds_requested.connect(func(): open_phase1("worlds"))
 	_menu.styles_requested.connect(func(): open_phase1("style"))
+	_menu.wardrobe_requested.connect(func():open_phase2("wardrobe"))
+	_menu.cameras_requested.connect(func():open_phase2("cameras"))
+	_menu.cozy_requested.connect(func():open_phase2("cozy"))
 	_phase1 = preload("res://ui/phase1_panel.gd").new()
 	add_child(_phase1)
 	_phase1.closed.connect(func(): _sheet.show())
@@ -127,9 +141,25 @@ func _ready() -> void:
 	_phase1.style_requested.connect(func(style): style_requested.emit(style))
 	_phase1.world_requested.connect(func(action,id,name): world_requested.emit(action,id,name))
 	_phase1.edit_action_requested.connect(func(action): edit_action_requested.emit(action))
+	_phase1.item_colors_requested.connect(func():open_phase2("item_parts"))
+	_phase2=preload("res://ui/phase2_panel.gd").new()
+	add_child(_phase2)
+	_phase2.closed.connect(func():_sheet.show())
+	_phase2.wardrobe_choice_requested.connect(func(slot,choice):wardrobe_choice_requested.emit(slot,choice))
+	_phase2.wardrobe_color_requested.connect(func(part,color):wardrobe_color_requested.emit(part,color))
+	_phase2.item_color_requested.connect(func(part,color):item_color_requested.emit(part,color))
+	_phase2.item_colors_reset_requested.connect(func():item_colors_reset_requested.emit())
+	_phase2.wardrobe_reset_requested.connect(func():wardrobe_reset_requested.emit())
+	_phase2.camera_view_requested.connect(func(view):camera_view_requested.emit(view))
+	_phase2.cozy_action_requested.connect(func(action):cozy_action_requested.emit(action))
+	_phase2.set_wardrobe_context(_wardrobe_options,_wardrobe_parts,_wardrobe_state)
+	_phase2.set_item_context(_context)
 	_catalog_button = _button("Catalog",true,"Open furniture and decor catalog")
 	_catalog_button.pressed.connect(func(): open_phase1("catalog"))
 	_tools_button = _button("Tools",false,"More arrangement controls")
+	_color_button = _button("Colors",false,"Selected item's independent part colors")
+	_color_button.pressed.connect(func():open_phase2("item_parts"))
+	_color_button.hide()
 	_tools_button.pressed.connect(func():
 		if bool(_context.get("moving",false)) or not str(_context.get("pending_label","")).is_empty():
 			edit_action_requested.emit("place_cancel")
@@ -177,8 +207,25 @@ func set_worlds(worlds:Array,active:String) -> void:
 	if is_instance_valid(_phase1):
 		_phase1.set_worlds(worlds,active)
 
+func set_wardrobe_context(options:Array,parts:Array,state:Dictionary)->void:
+	_wardrobe_options=options.duplicate(true)
+	_wardrobe_parts=parts.duplicate(true)
+	_wardrobe_state=state.duplicate(true)
+	if is_instance_valid(_phase2):
+		_phase2.set_wardrobe_context(options,parts,state)
+
+func open_phase2(mode:String)->void:
+	if not is_instance_valid(_phase2):return
+	_sheet.hide()
+	_phase2.set_camera_context(_current_view,_editing)
+	_phase2.open_panel(mode,_safe_bounds,_logical_scale)
+
 func set_edit_context(info:Dictionary) -> void:
 	_context=info.duplicate(true)
+	if is_instance_valid(_color_button):
+		_layout()
+	if is_instance_valid(_phase2):
+		_phase2.set_item_context(info)
 	if is_instance_valid(_phase1):
 		_phase1.set_edit_context(info)
 	if info.has("status") and not str(info["status"]).is_empty():
@@ -218,6 +265,8 @@ func set_editing(value: bool) -> void:
 	if is_instance_valid(_catalog_button):
 		_catalog_button.visible = value
 		_tools_button.visible = value
+		if is_instance_valid(_color_button) and not value:
+			_color_button.hide()
 	_edit_status.visible = value
 	for b in _edit_tools:
 		b.visible = value
@@ -241,6 +290,8 @@ func notify_status(text: String) -> void:
 		_menu.set_status(text)
 	if is_instance_valid(_phase1):
 		_phase1.set_status(text)
+	if is_instance_valid(_phase2):
+		_phase2.set_status(text)
 
 func open_menu() -> void:
 	if not is_instance_valid(_menu):
@@ -249,6 +300,9 @@ func open_menu() -> void:
 	_menu.open(_safe_bounds, _logical_scale, _settings, _editing)
 
 func close_menu() -> bool:
+	if is_instance_valid(_phase2) and _phase2.visible:
+		_phase2.dismiss()
+		return true
 	if is_instance_valid(_phase1) and _phase1.visible:
 		_phase1.dismiss()
 		return true
@@ -258,7 +312,7 @@ func close_menu() -> bool:
 	return true
 
 func is_menu_open() -> bool:
-	return (is_instance_valid(_menu) and _menu.visible) or (is_instance_valid(_phase1) and _phase1.visible)
+	return (is_instance_valid(_menu) and _menu.visible) or (is_instance_valid(_phase1) and _phase1.visible) or (is_instance_valid(_phase2) and _phase2.visible)
 
 func _make_label(label: Label, font: Font, font_size: int, color: Color, area: Rect2) -> void:
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -310,11 +364,13 @@ func set_room_name(value: String) -> void:
 		_name.text = value
 
 func set_view(value: String) -> void:
-	_current_view = "overhead" if value == "overhead" else "dollhouse"
+	_current_view = value if value in ["dollhouse","overhead","first","third"] else "dollhouse"
+	if is_instance_valid(_phase2):
+		_phase2.set_camera_context(_current_view,_editing)
 	if not is_instance_valid(_change_view):
 		return
-	_change_view.text = "Dollhouse" if _current_view == "overhead" else "Top view"
-	_change_view.tooltip_text = "Return to the dollhouse view" if _current_view == "overhead" else "Switch to a top-down view"
+	_change_view.text = "Top view" if _current_view == "dollhouse" else "Dollhouse"
+	_change_view.tooltip_text = "Switch to a top-down view" if _current_view == "dollhouse" else "Return to the dollhouse view"
 	_change_view.accessibility_name = _change_view.tooltip_text
 	_refresh_hint()
 
@@ -334,6 +390,10 @@ func _refresh_hint() -> void:
 		_hint.text = "Tap the floor to walk"
 	elif _current_view == "overhead":
 		_hint.text = "Top-down view"
+	elif _current_view == "first":
+		_hint.text = "Melody’s viewpoint"
+	elif _current_view == "third":
+		_hint.text = "Following Melody"
 	else:
 		_hint.text = "Drag to turn the room"
 
@@ -373,6 +433,12 @@ func _layout() -> void:
 		_catalog_button.size=Vector2(90,48)
 		_tools_button.position=Vector2(w-margin-72,margin)
 		_tools_button.size=Vector2(72,48)
+		if is_instance_valid(_color_button):
+			var left_bound:=316.0 if _tag.visible else 92.0
+			var color_x:=w-margin-168-90
+			_color_button.position=Vector2(color_x,margin)
+			_color_button.size=Vector2(84,48)
+			_color_button.visible=_editing and int(_context.get("selection_count",0))==1 and not _context.get("color_parts",[]).is_empty() and color_x>=left_bound+6
 	# Visible actions stay grouped at the thumb edge; blank HUD area passes
 	# touches through to the room. No decorative buttons or disabled shop tabs.
 	var toolbar_y := h - margin - 48
@@ -392,6 +458,8 @@ func _layout() -> void:
 		_menu.arrange(bounds, unit)
 	if is_instance_valid(_phase1):
 		_phase1.arrange(bounds,unit)
+	if is_instance_valid(_phase2):
+		_phase2.arrange(bounds,unit)
 	# On normal landscape, join the bottom edge instead of covering a movable
 	# prop on the floor. Short/narrow previews keep the second row.
 	var single_row := w >= 660.0
