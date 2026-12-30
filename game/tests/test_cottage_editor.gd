@@ -29,6 +29,9 @@ func run():
 	assert(p.redo())
 	game._set_edit(true)
 	game._show_cottage()
+	panel.cycle("extension")
+	assert(is_equal_approx(p.footprint.size.x,7.6))
+	assert(game.room.walk_size==Vector2i(37,27))
 	panel.cycle("floor")
 	assert(game.cottage.rooms[1].floor==3)
 	panel.change("remove")
@@ -36,6 +39,11 @@ func run():
 	panel.change("remove")
 	assert(game.cottage.rooms.size()==1)
 	panel.hide()
+	var before=p.get_layout()
+	p.preview_item(game.rig,game.rig.unproject_position(Vector3(0,.045,0)),"home_teacup_0")
+	assert(is_instance_valid(p.ghost))
+	p.clear_preview()
+	assert(p.get_layout()==before)
 	game.hud.open_phase1("catalog")
 	var sheet=game.hud._phase1
 	sheet._search="Rose Garden"

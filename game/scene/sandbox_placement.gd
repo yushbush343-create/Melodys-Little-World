@@ -6,7 +6,7 @@ const Finish=preload("res://core/item_finish.gd")
 const Catalog = preload("res://scene/catalog.gd")
 const FabricPatterns = preload("res://core/fabric_patterns.gd")
 const SurfaceStickers = preload("res://scene/surface_stickers.gd")
-const FLOOR := Rect2(-3.4,-2.48,6.8,4.96)
+var footprint := Rect2(-3.4,-2.48,6.8,4.96)
 const FLOOR_Y := 0.045
 const MAX_ITEMS := 256
 const HISTORY_LIMIT := 32
@@ -196,7 +196,7 @@ func _canonical(input:Array,fix_y:bool)->Dictionary:
 				_fail("Invalid numeric transform");return {}
 		if float(r.scale)<MIN_SCALE or float(r.scale)>MAX_SCALE or float(r.variant)!=floorf(float(r.variant)) or int(r.variant) not in range(4) or not r.get("state") is bool:
 			_fail("Invalid scale, variant or interaction");return {}
-		if absf(float(r.x))>4.0 or absf(float(r.z))>3.5 or absf(float(r.y))>4.0:
+		if absf(float(r.x))>4.5 or absf(float(r.z))>3.5 or absf(float(r.y))>4.0:
 			_fail("Item outside room");return {}
 		var d:Dictionary=Catalog.get_def(r.catalog)
 		if d.is_empty():
@@ -243,7 +243,7 @@ func _canonical(input:Array,fix_y:bool)->Dictionary:
 				if d.mount!="wall":
 					_fail("Only wall decor fits here");return {}
 				var wall_yaw:=0.0 if s=="wall_back" else 90.0
-				var fixed:float=FLOOR.position.y+float(d.size.y)*r.scale*.5 if s=="wall_back" else FLOOR.position.x+float(d.size.y)*r.scale*.5
+				var fixed:float=footprint.position.y+float(d.size.y)*r.scale*.5 if s=="wall_back" else footprint.position.x+float(d.size.y)*r.scale*.5
 				if not fix_y and (absf(wrapf(r.yaw-wall_yaw,-180,180))>EPS or absf((r.z if s=="wall_back" else r.x)-fixed)>EPS):
 					_fail("Wall mount transform is not flush");return {}
 				var was:=_xz(r)
@@ -280,7 +280,7 @@ func _canonical(input:Array,fix_y:bool)->Dictionary:
 				_fail("Saved item height does not match support");return {}
 			r.y=y
 			var rect:=_rect(r,d)
-			if rect.position.x<FLOOR.position.x-EPS or rect.end.x>FLOOR.end.x+EPS or rect.position.y<FLOOR.position.y-EPS or rect.end.y>FLOOR.end.y+EPS or r.y+float(d.height)*r.scale>WALL_MAX_Y+EPS:
+			if rect.position.x<footprint.position.x-EPS or rect.end.x>footprint.end.x+EPS or rect.position.y<footprint.position.y-EPS or rect.end.y>footprint.end.y+EPS or r.y+float(d.height)*r.scale>WALL_MAX_Y+EPS:
 				_fail("Item extends outside room");return {}
 			depths[r.id]=stack_depth
 			resolved[r.id]=true;progress=true
@@ -567,14 +567,14 @@ func target_from_ray(camera:Camera3D,screen:Vector2,catalog:String="")->Dictiona
 	if spec.mount=="wall":
 		for wall in ["wall_back","wall_left"]:
 			var axis:=2 if wall=="wall_back" else 0
-			var h:=FLOOR.position.y if axis==2 else FLOOR.position.x
+			var h:=footprint.position.y if axis==2 else footprint.position.x
 			var q:Variant=_plane_hit(o,d,axis,h)
-			if q is Vector3 and q.y>=WALL_MIN_Y and q.y<=WALL_MAX_Y and q.x>=FLOOR.position.x-EPS and q.x<=FLOOR.end.x+EPS and q.z>=FLOOR.position.y-EPS and q.z<=FLOOR.end.y+EPS:
+			if q is Vector3 and q.y>=WALL_MIN_Y and q.y<=WALL_MAX_Y and q.x>=footprint.position.x-EPS and q.x<=footprint.end.x+EPS and q.z>=footprint.position.y-EPS and q.z<=footprint.end.y+EPS:
 				var t:float=o.distance_to(q)
 				if t<best: p=q;support=wall;best=t
 	else:
 		p=_plane_hit(o,d,1,FLOOR_Y)
-		if p is Vector3 and FLOOR.has_point(Vector2(p.x,p.z)):
+		if p is Vector3 and footprint.has_point(Vector2(p.x,p.z)):
 			best=o.distance_to(p);support="floor"
 		if spec.mount=="table":
 			var ignore_ids:Array[String]=[]
@@ -620,8 +620,8 @@ func move_selected(to:Vector3,support:String="")->bool:
 		var spec:Dictionary=Catalog.get_def(anchor.catalog)
 		var wall_yaw:=0.0 if effective=="wall_back" else 90.0
 		wall_turn=wall_yaw-float(anchor.yaw)
-		if effective=="wall_back":target.z=FLOOR.position.y+float(spec.size.y)*float(anchor.scale)*.5
-		else:target.x=FLOOR.position.x+float(spec.size.y)*float(anchor.scale)*.5
+		if effective=="wall_back":target.z=footprint.position.y+float(spec.size.y)*float(anchor.scale)*.5
+		else:target.x=footprint.position.x+float(spec.size.y)*float(anchor.scale)*.5
 	var delta:=target-center
 	var rows:=get_layout()
 	for r in rows:
@@ -934,3 +934,37 @@ func fits_doors(rows:Array,thresholds:Array[Rect2])->bool:
 		for threshold in thresholds:
 			if threshold.intersects(rect):return false
 	return true
+
+var ghost:Node3D
+var ghost_material:StandardMaterial3D
+
+func clear_preview():
+	if is_instance_valid(ghost):
+		ghost.free()
+		ghost=null
+
+func preview_item(camera:Camera3D,screen:Vector2,sku:String):
+	var target=target_from_ray(camera,screen,sku)
+	if target.is_empty():
+		clear_preview()
+		return
+	if not is_instance_valid(ghost) or ghost.get_meta("catalog_id")!=sku:
+		clear_preview()
+		ghost=Catalog.create(sku)
+		if not ghost:return
+		ghost_material=StandardMaterial3D.new()
+		ghost_material.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+		for child in ghost.get_children():
+			if child is MeshInstance3D:
+				child.material_override=ghost_material
+				child.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(ghost)
+	var point=_snap_position(_to_room(target.position),target.support)
+	var rows=get_layout()
+	rows.append({"id":"preview","catalog":sku,"x":point.x,"y":point.y,"z":point.z,"yaw":0.,"scale":1.,"variant":0,"support":target.support,"group":"","state":false})
+	var previous=last_error
+	var result=_canonical(rows,true)
+	last_error=previous
+	ghost.position=point if result.is_empty() else _pos(result.rows.back())
+	ghost.rotation_degrees.y=90 if target.support=="wall_left" else 0
+	ghost_material.albedo_color=Color("#ea5a7199") if result.is_empty() else Color("#65cca9bc")

@@ -1,7 +1,7 @@
 extends RefCounted
 
 const TYPES = ["Bedroom","Kitchen","Tea nook","Bathroom","Nursery","Hobby room","Porch","Garden"]
-const LIMITS = {"rotation":4,"floor":24,"back":30,"left":30,"door":12,"window":12,"roof":8}
+const LIMITS = {"extension":3,"rotation":4,"floor":24,"back":30,"left":30,"door":12,"window":12,"roof":8}
 const SIDES = [Vector2i.UP,Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT]
 
 static func room(kind:String,x:int,z:int)->Dictionary:
@@ -100,7 +100,11 @@ static func thresholds(h:Dictionary,index:int)->Array[Rect2]:
 	if h.is_empty() or h.rooms[index].template=="furnished":return result
 	for side in 4:
 		if neighbor(h,index,side)<0:continue
-		var center=Vector2(SIDES[side])*Vector2(3.09,2.18)
+		var center=Vector2(SIDES[side])*(Vector2(3.09,2.18)+Vector2.ONE*margin(h,index))
 		var span=Vector2(1.26,.64) if side%2==0 else Vector2(.64,1.26)
 		result.append(Rect2(center-span*.5,span))
 	return result
+
+static func margin(h:Dictionary,index:int)->float:
+	if h.is_empty() or h.rooms[index].template=="furnished":return 0.
+	return float(h.rooms[index].extension)*.4

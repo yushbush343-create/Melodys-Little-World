@@ -615,7 +615,11 @@ func _apply_world_data(state:Dictionary)->bool:
 	pending_sticker.clear()
 	_loading_world=true
 	var old_doors=placement.doorways
+	var old_bounds:Rect2=placement.footprint
 	var incoming:Dictionary=state.get("cottage",{})
+	var margin=House.margin(incoming,int(incoming.get("active",0)))
+	placement.footprint=Rect2(-3.4,-2.48,6.8,4.96).grow(margin)
+	room.set_room_margin(margin)
 	placement.doorways=House.thresholds(incoming,int(incoming.get("active",0)))
 	var ok:bool=placement.replace_layout([])
 	if ok:
@@ -634,6 +638,8 @@ func _apply_world_data(state:Dictionary)->bool:
 		ok=room.set_character_idle(state.get("idle",Motion.DEFAULT_IDLE)) and room.set_character_mood(state.get("mood","neutral")) and room.set_locomotion(state.get("locomotion","walk")) and room.set_autonomy_options(state.get("autonomy",{}))
 	if not ok:
 		placement.doorways=old_doors
+		placement.footprint=old_bounds
+		room.set_room_margin(House.margin(cottage,int(cottage.get("active",0))))
 		placement.replace_layout([])
 		room.set_template(previous.template)
 		placement.set_style(previous.style)
@@ -776,6 +782,7 @@ func _catalog_item(id:String)->void:
 	_edit_status()
 
 func _cancel_placement()->void:
+	placement.clear_preview()
 	pending_sticker.clear()
 	pending_catalog=""
 	moving_item=false
@@ -787,6 +794,7 @@ func _toggle_edit()->void:
 
 func _set_edit(value:bool)->void:
 	if editing==value:return
+	placement.clear_preview()
 	if value:
 		if rig.get("view_name") in ["first","third"]:_set_view("dollhouse")
 		room.cancel_cozy_action()
@@ -1047,7 +1055,11 @@ func _input(event: InputEvent) -> void:
 		_unhandled_input(event)
 
 func _unhandled_input(event: InputEvent) -> void:
-	if cottage_panel and cottage_panel.visible:return
+	if cottage_panel and cottage_panel.visible:
+		if event.is_action_pressed("ui_cancel"):
+			cottage_panel.hide()
+			get_viewport().set_input_as_handled()
+		return
 	if _app_paused:
 		return
 	if event.is_action_pressed("ui_cancel"):
@@ -1069,11 +1081,14 @@ func _unhandled_input(event: InputEvent) -> void:
 			touches[event.index] = event.position
 			touch_start[event.index] = event.position
 			if touches.size() > 1:
+				placement.clear_preview()
 				gesture_cancelled = true
+			elif editing and pending_catalog!="":placement.preview_item(rig,event.position,pending_catalog)
 		else:
 			if touches.has(event.index):
 				var start: Vector2 = touch_start[event.index]
-				if not gesture_cancelled and not event.canceled and event.position.distance_to(start) < 12.0:
+				placement.clear_preview()
+				if not gesture_cancelled and not event.canceled and (event.position.distance_to(start) < 12.0 or pending_catalog!=""):
 					_tap(event.position)
 				touches.erase(event.index)
 				touch_start.erase(event.index)
@@ -1082,6 +1097,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		var previous: Vector2 = touches[event.index]
 		var positions := touches.values()
 		touches[event.index] = event.position
+		if touches.size()==1 and not gesture_cancelled and pending_catalog!="":
+			placement.preview_item(rig,event.position,pending_catalog)
+			get_viewport().set_input_as_handled()
+			return
 		if event.position.distance_to(touch_start[event.index]) >= 12.0:
 			gesture_cancelled = true
 		if touches.size() == 1:
@@ -1110,12 +1129,18 @@ func _unhandled_input(event: InputEvent) -> void:
 				mouse_last = event.position
 				mouse_drag = false
 				mouse_active = true
+				if pending_catalog!="":placement.preview_item(rig,event.position,pending_catalog)
 			elif mouse_active:
-				if not mouse_drag and event.position.distance_to(mouse_start) < 12.0:
+				placement.clear_preview()
+				if pending_catalog!="" or (not mouse_drag and event.position.distance_to(mouse_start) < 12.0):
 					_tap(event.position)
 				mouse_active = false
 		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseMotion and mouse_active:
+		if pending_catalog!="":
+			placement.preview_item(rig,event.position,pending_catalog)
+			get_viewport().set_input_as_handled()
+			return
 		if event.position.distance_to(mouse_start) >= 12.0:
 			mouse_drag = true
 		if mouse_drag:
@@ -1151,6 +1176,7 @@ func _show_cottage():
 	cottage_panel.present(House.pack(_capture_state()),placement.get_selected_info())
 
 func _install_house(state:Dictionary):
+	placement.clear_preview()
 	cottage=state.get("cottage",{}).duplicate(true)
 	if shell:
 		room.remove_child(shell)

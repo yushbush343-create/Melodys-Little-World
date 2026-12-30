@@ -10,8 +10,8 @@ const Atelier = preload("res://scene/atelier_actor.gd")
 const PICNIC := preload("res://assets/room/picnic_plate.scn")
 const FLOOR_Y := 0.045
 const STEP := 0.20
-const ORIGIN := Vector2(-3.24,-2.30)
-const MAP_SIZE := Vector2i(33,23)
+var walk_origin := Vector2(-3.24,-2.30)
+var walk_size := Vector2i(33,23)
 const IDLE_SECONDS := 8.5
 const DYNAMIC_RADIUS := 0.55
 const GRID_MARGIN := STEP * 0.51
@@ -599,13 +599,13 @@ func set_playing(value: bool) -> void:
 	_clear_route()
 
 func _build_walk_grid() -> void:
-	_grid.region = Rect2i(Vector2i.ZERO,MAP_SIZE)
+	_grid.region = Rect2i(Vector2i.ZERO,walk_size)
 	_grid.cell_size = Vector2.ONE * STEP
-	_grid.offset = ORIGIN
+	_grid.offset = walk_origin
 	_grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	_grid.update()
-	for iz in range(MAP_SIZE.y):
-		for ix in range(MAP_SIZE.x):
+	for iz in range(walk_size.y):
+		for ix in range(walk_size.x):
 			var cell := Vector2i(ix,iz)
 			# AStarGrid2D.update() may preserve old solids if dimensions are
 			# unchanged; explicitly reset every cell when a footprint moves.
@@ -646,14 +646,14 @@ func _dynamic_line_free(a: Vector2, b: Vector2) -> bool:
 	return true
 
 func _map_cell(p: Vector2) -> Vector2i:
-	return Vector2i(((p-ORIGIN)/STEP).round()).clamp(Vector2i.ZERO,MAP_SIZE-Vector2i.ONE)
+	return Vector2i(((p-walk_origin)/STEP).round()).clamp(Vector2i.ZERO,walk_size-Vector2i.ONE)
 
 func set_character_target(world_point: Vector3) -> bool:
 	if not is_inside_tree() or not world_point.is_finite():
 		return false
 	var local := to_local(world_point)
 	var dest := Vector2(local.x,local.z)
-	if not Rect2(ORIGIN,Vector2(MAP_SIZE-Vector2i.ONE)*STEP).has_point(dest):
+	if not Rect2(walk_origin,Vector2(walk_size-Vector2i.ONE)*STEP).has_point(dest):
 		return false
 	if not _free(dest):
 		return false
@@ -869,3 +869,9 @@ func _animate_plush() -> void:
 
 func set_custom_shell(enabled:bool):
 	_bedroom.visible=not enabled
+
+
+func set_room_margin(extra:float):
+	walk_origin=Vector2(-3.24,-2.30)-Vector2.ONE*extra
+	walk_size=Vector2i(33,23)+Vector2i.ONE*roundi(2*extra/STEP)
+	_build_walk_grid()

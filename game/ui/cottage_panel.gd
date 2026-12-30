@@ -165,7 +165,12 @@ func refresh():
 	button(row,"Move",func():change("move"))
 	if plan.rooms.size()>1:button(row,"Confirm" if confirm else "Remove",func():change("remove"))
 	title("Finishes",list)
+	if r.template=="furnished":
+		title("Original bedroom uses fixed finishes",list).autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	elif selected==active:
+		button(list,"Room size   ·   "+["Standard","Large","Grand"][int(r.extension)]+"   ›",func():cycle("extension"))
 	for key in ["floor","back","left","door","window","roof"]:
+		if r.template=="furnished":break
 		if key=="roof" and r.kind=="Garden":continue
 		var value=int(r[key])
 		var chip=button(list,key.capitalize()+"   ·   "+str(value+1)+" / "+str(H.LIMITS[key])+"    ›",func():cycle(key))
@@ -187,7 +192,13 @@ func refresh():
 func cycle(key:String):
 	var h=plan.duplicate(true)
 	var r:Dictionary=h.rooms[selected]
-	r[key]=(int(r[key])+1)%H.LIMITS[key]
+	var before=int(r[key])
+	r[key]=(before+1)%H.LIMITS[key]
+	if key=="extension":
+		var change=(int(r[key])-before)*.4
+		for item in r.layout:
+			if item.support=="wall_left":item.x-=change
+			if item.support=="wall_back":item.z-=change
 	submit(h,int(h.active))
 
 func change(action:String):

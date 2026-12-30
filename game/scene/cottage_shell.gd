@@ -29,22 +29,25 @@ func build(h:Dictionary,open:=true):
 	var r:Dictionary=h.rooms[int(h.active)]
 	var garden:bool=r.kind=="Garden"
 	var outside:bool=garden or r.kind=="Porch"
+	var margin=House.margin(h,h.active)
+	var half_x=3.4+margin
+	var half_z=2.48+margin
 	var f=int(r.floor)
 	var tint=Color(COLORS[f%12])
 	if garden:tint=tint.lerp(Color("#99BA7B"),.7)
-	block(self,Vector3(0,0,0),Vector3(6.86,.082,5.02),tint.darkened(.2))
+	block(self,Vector3(0,0,0),Vector3(2*half_x+.06,.082,2*half_z+.06),tint.darkened(.2))
 	for j in 10:
 		for i in (1 if f<12 else 12):
-			var width=6.8 if f<12 else 6.8/12
+			var width=2*half_x if f<12 else half_x/6
 			var tile=tint.lightened(.12 if (i+j)%2 else .03)
-			block(self,Vector3(-3.4+width*(i+.5),.041,-2.48+.496*(j+.5)),Vector3(width-.008,.008,.49),tile)
+			block(self,Vector3(-half_x+width*(i+.5),.041,-half_z+half_z*.2*(j+.5)),Vector3(width-.008,.008,half_z*.2-.006),tile)
 	for side in 4:
 		var wall=Node3D.new()
 		add_child(wall)
 		if side in [1,2]:fronts.append(wall)
 		wall.rotation.y=-side*PI/2
-		wall.position=wall.transform.basis*Vector3(0,0,-2.54 if side%2==0 else -3.46)
-		var width=6.9 if side%2==0 else 5.0
+		wall.position=wall.transform.basis*Vector3(0,0,-half_z-.06 if side%2==0 else -half_x-.06)
+		var width=2*half_x+.1 if side%2==0 else 2*half_z+.04
 		var link=House.neighbor(h,h.active,side)
 		var design=int(r.back if side%2==0 else r.left)
 		var paper=Color(COLORS[design%10]).lightened(.38)
@@ -97,7 +100,8 @@ func build(h:Dictionary,open:=true):
 		add_child(roof)
 		for sign_z in [-1,1]:
 			var pitch=.19+int(r.roof)*.037
-			var slab=block(roof,Vector3(0,3.1+1.38*tan(pitch),1.38*sign_z),Vector3(7.26,.17,2.84/cos(pitch)),Color(COLORS[int(r.roof)]))
+			var run=half_z+.28
+			var slab=block(roof,Vector3(0,3.1+run*.5*tan(pitch),run*.5*sign_z),Vector3(half_x*2+.46,.17,(run+.08)/cos(pitch)),Color(COLORS[int(r.roof)]))
 			slab.rotation.x=pitch*sign_z
 	cutaway(open)
 

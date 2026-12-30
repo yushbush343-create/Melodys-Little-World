@@ -235,12 +235,19 @@ func _validated(data: Variant) -> Dictionary:
 				if checked.is_empty():return {}
 				r.layout=checked.layout
 			if r.storage.size()>MAX_ITEMS:return {}
+			var containers={}
+			for item in (items if i==h.active else r.layout):
+				if Catalog.get_def(item.catalog).get("interactive")=="drawer":containers[item.id]=true
 			for owner in r.storage:
+				if not containers.has(owner):return {}
 				if not _slug(owner) or not r.storage[owner] is Array or r.storage[owner].size()>12:return {}
 				var stored=default_state()
 				stored.layout=r.storage[owner]
 				var verified=_validated(stored)
 				if verified.is_empty():return {}
+				for obj in verified.layout:
+					var spec=Catalog.get_def(obj.catalog)
+					if spec.get("mount")!="table" or spec.get("interactive")=="drawer" or obj.support!="floor":return {}
 				r.storage[owner]=verified.layout
 		canonical.cottage=h
 	return canonical
