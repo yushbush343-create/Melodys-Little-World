@@ -116,3 +116,8 @@ No live code, build or test claims without evidence. Keep plan, memo, design and
 ## Expanded collection (2026-12-30)
 - [x] Add 40 new actual fixed-base designs (IDs 21–60) in two groups: 20 couture and 20 distinct authored visual styles. All native model/geometry/animation checks, source and private delivery verified. [Expanded-60 collection QA](EXPANDED-60-MODEL-COLLECTION-QA.md).
 - [ ] Update actual private game model selector, appearance and wardrobe state/contracts for all 60 assets (20 prior Atelier II + 40 fixed-body additions), 60 Hz playback, manual menu in every camera, independent autonomous flags, named saves. Keep earlier worlds and original hero. Broader emote/wardrobe/prop/morph targets and exact signed Android regressions/device tests still open.
+
+
+## Creative revision (2026-12-30)
+- [x] Rework every added forty look's actual character palettes, visible face/hood/ear details and media treatment, exact fixed-size anatomy; native import, animation/dye, source and archive checks. Owner approved creative direction. [Creative art revision QA](CREATIVE-60-COLLECTION-REVISION-QA.md).
+- [ ] Integrate exact revised 40 + prior 20 Atelier II into the Android game and full customization / animation menu persistence. Do not use superseded first-pass 40.
