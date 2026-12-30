@@ -84,7 +84,10 @@ func finish()->void:
 		a.resize(Mesh.ARRAY_MAX)
 		var normals:PackedVector3Array=g[1]
 		for i in normals.size():normals[i]=normals[i].normalized() if normals[i].length_squared()>1e-20 else Vector3.UP
-		a[Mesh.ARRAY_VERTEX]=g[0]
+		# A 0.03 mm grid no eye can see lets the files pack much smaller.
+		var spots:PackedVector3Array=g[0]
+		for i in spots.size():spots[i]=spots[i].snappedf(1./32768.)
+		a[Mesh.ARRAY_VERTEX]=spots
 		a[Mesh.ARRAY_NORMAL]=normals
 		a[Mesh.ARRAY_INDEX]=g[2]
 		var mesh:=ArrayMesh.new()
