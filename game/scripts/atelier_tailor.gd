@@ -29,7 +29,7 @@ func _material(part:String,color:Color)->StandardMaterial3D:
 		"Gold","Silver":
 			m.roughness=.28
 			m.metallic=.25
-		"Pearl","Porcelain","Candy","Cherry":m.roughness=.18
+		"Pearl","Porcelain","Candy","Cherry","Shiny":m.roughness=.18
 		"Fluff","Velvet","Pompoms":
 			m.roughness=1.
 			m.rim_enabled=true
@@ -91,7 +91,7 @@ func finish()->void:
 		a[Mesh.ARRAY_NORMAL]=normals
 		a[Mesh.ARRAY_INDEX]=g[2]
 		var mesh:=ArrayMesh.new()
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a,[],{},Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
 		mesh.surface_set_material(0,cloth[part])
 		_hang(mesh)
 	_geo.clear()

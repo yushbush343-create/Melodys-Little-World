@@ -110,6 +110,17 @@ func check_designs(game:Node,actor:Atelier)->void:
 	ok(is_equal_approx(eye.transform.basis.get_scale().x,plain.basis.get_scale().x*1.28),"eye size does not pile up")
 	game._wardrobe_choice("eye_size","original")
 	ok(eye.transform.is_equal_approx(plain),"eye size goes back")
+	# Socks take the place of her shoes, a tail that of her puff, and a friend changes sides.
+	game._wardrobe_choice("shared_legs","stripes")
+	ok(actor._slots.values().all(func(list):return list.all(func(m):return not m.visible or m.get_parent().name!="Foot_L")),"socks replace her own shoes")
+	game._wardrobe_choice("shared_tail","fox")
+	ok(not actor.find_child("Small_back_puff",true,false).visible,"a tail replaces her puff")
+	game._wardrobe_choice("shared_friend","chick")
+	var beside:float=actor._shared.shared_friend.nodes[0].position.x
+	game._wardrobe_choice("friend_side","right")
+	ok(absf(actor._shared.shared_friend.nodes[0].position.x-beside)>.3,"a friend can stand on her other side")
+	for spot in ["shared_legs","shared_tail","friend_side","shared_friend"]:game._wardrobe_choice(spot,"original")
+	ok(actor.find_child("Small_back_puff",true,false).visible,"her puff returns")
 	for bad in [{"shared_aura":"nope"},{"eye_size":"giant"},{"patch_nose":"heart"}]:ok(not Atelier.is_valid_state({"model":actor.entry.id,"shared":bad}),"refuses %s"%bad)
 
 func check_warmup()->void:
@@ -132,7 +143,10 @@ func run()->void:
 	var stride:=[INF,-INF]
 	var wardrobe_before:Dictionary=game.wardrobe.get_state()
 	ok(Atelier.get_presets().size()==60,"sixty presets")
+	# "-- 2/4" checks every fourth model, so four runs can share the work.
+	var share:=Array(OS.get_cmdline_user_args()).filter(func(a):return "/" in a)
 	for row:Dictionary in Atelier.INDEX.data:
+		if share and int(row.id.right(2))%int(share[0].get_slice("/",1))!=int(share[0].get_slice("/",0)):continue
 		var id:String=row.id
 		await pick(game,id)
 		var actor:Atelier=room.get_atelier()
@@ -140,6 +154,7 @@ func run()->void:
 			ok(false,id+" load")
 			continue
 		check_feet(actor)
+		if id=="atelier_21":ok(Atelier.fit(actor.find_child("Body",true,false)).is_equal_approx(Atelier.SEWN_ON),"belts are sewn on this body")
 		if id=="atelier_21":check_designs(game,actor)
 		ok(not room.get_character_model().visible,id+" hides hero")
 		ok(actor._slots.size()==row.slots.size(),id+" slots")

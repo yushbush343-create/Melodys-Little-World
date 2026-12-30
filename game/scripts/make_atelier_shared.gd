@@ -3,7 +3,7 @@ extends SceneTree
 ## into assets/atelier/shared, so borrowing one never loads a whole model.
 ## Run after importing or changing the models: godot --headless -s <this>.
 const Atelier=preload("res://scene/atelier_actor.gd")
-const Tailor=preload("res://scripts/atelier_tailor.gd")
+const Tailor=preload("res://scripts/atelier_tailor_two.gd")
 func _initialize()->void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(Atelier.DIR+"shared"))
 	var failed:=0
@@ -66,7 +66,7 @@ func _initialize()->void:
 				if not Atelier.BONES.has(spot):continue
 				# A node of its own, so wings and halos below it still turn true.
 				var cut:=Node3D.new()
-				cut.transform=Atelier.fit(stand.find_child(str(part.name),true,false)).affine_inverse()
+				cut.transform=Atelier.fit(Atelier.joint_of(stand,str(part.name))).affine_inverse()
 				for child in part.get_children():child.reparent(cut,false)
 				part.add_child(cut)
 			for node in piece.find_children("*","",true,false):node.owner=piece
