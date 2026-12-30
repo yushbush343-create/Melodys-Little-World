@@ -3,6 +3,7 @@ const H=preload("res://core/cottage.gd")
 const Shell=preload("res://scene/cottage_shell.gd")
 const Catalog=preload("res://scene/catalog.gd")
 signal requested(plan:Dictionary,target:int)
+signal finish_requested(all_items:bool,index:int)
 signal inventory(owner_id:String,item_id:String,retrieve:bool)
 signal cutaway_changed(open:bool)
 var plan:Dictionary
@@ -174,7 +175,14 @@ func refresh():
 		swatch.size=Vector2(28,28)
 		swatch.mouse_filter=Control.MOUSE_FILTER_IGNORE
 		chip.add_child(swatch)
-	if selected==active:storage(r)
+	if selected==active:
+		storage(r)
+		title("Material palette",list)
+		var finishes=preload("res://core/item_finish.gd").PRESETS
+		for i in finishes.size():
+			var choice=line()
+			button(choice,finishes[i][0],func():finish_requested.emit(false,i)).disabled=picked.is_empty()
+			button(choice,"Whole room",func():finish_requested.emit(true,i))
 
 func cycle(key:String):
 	var h=plan.duplicate(true)

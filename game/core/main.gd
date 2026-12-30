@@ -614,6 +614,9 @@ func _apply_world_data(state:Dictionary)->bool:
 	var was_editing:=editing
 	pending_sticker.clear()
 	_loading_world=true
+	var old_doors=placement.doorways
+	var incoming:Dictionary=state.get("cottage",{})
+	placement.doorways=House.thresholds(incoming,int(incoming.get("active",0)))
 	var ok:bool=placement.replace_layout([])
 	if ok:
 		ok=room.set_template(String(state.get("template","furnished")))
@@ -630,6 +633,7 @@ func _apply_world_data(state:Dictionary)->bool:
 	if ok:
 		ok=room.set_character_idle(state.get("idle",Motion.DEFAULT_IDLE)) and room.set_character_mood(state.get("mood","neutral")) and room.set_locomotion(state.get("locomotion","walk")) and room.set_autonomy_options(state.get("autonomy",{}))
 	if not ok:
+		placement.doorways=old_doors
 		placement.replace_layout([])
 		room.set_template(previous.template)
 		placement.set_style(previous.style)
@@ -860,6 +864,7 @@ func _edit_action(action:String)->void:
 				_status="Tap a new floor, shelf or wall position"
 				_edit_status()
 			return
+		"lock","mirror","copy_finish","paste_finish","reset_finish":ok=placement.finish_action(action)
 		"interact":ok=placement.toggle_state()
 		"deselect":
 			placement.clear_selection()
@@ -958,6 +963,14 @@ func _tap(where:Vector2)->void:
 	if rig.get("view_name")!="first" and in_front>0.0 and (ray_origin+in_front*ray_direction).distance_to(head)<.39:
 		if room.pet():sound.feedback("pet",true)
 		return
+	if shell and placement._ray_hit(rig,where).is_empty():
+		var dest=shell.destination(ray_origin,ray_direction)
+		if dest>=0:
+			_commit_plan(House.pack(_capture_state()),dest)
+			cottage_panel.hide()
+			_set_edit(false)
+			hud.notify_status(cottage.rooms[dest].kind if cottage.active==dest else "Room change failed")
+			return
 	var picked:String=placement.select_at(rig,where)
 	if not picked.is_empty():
 		var item:Dictionary=placement.get_selected_info()
@@ -1122,6 +1135,12 @@ func _start_cottage():
 	add_child(cottage_panel)
 	cottage_panel.requested.connect(_commit_plan)
 	cottage_panel.inventory.connect(_inventory)
+	cottage_panel.finish_requested.connect(func(all_items,index):
+		if placement.finish_action("room_finish" if all_items else "finish",index):
+			_mark_dirty()
+			cottage_panel.plan=House.pack(_capture_state())
+			cottage_panel.hint.text="Finish applied"
+		else:cottage_panel.hint.text=placement.last_error)
 	cottage_panel.cutaway_changed.connect(func(open):
 		if shell:shell.cutaway(open))
 	cottage_panel.visibility_changed.connect(func():
@@ -1150,6 +1169,10 @@ func _install_house(state:Dictionary):
 
 func _commit_plan(h:Dictionary,target:int):
 	if not House.valid(h) or target<0 or target>=h.rooms.size():return
+	for i in h.rooms.size():
+		if not placement.fits_doors(h.rooms[i].layout,House.thresholds(h,i)):
+			cottage_panel.hint.text="Move furniture away from the doorway in "+h.rooms[i].kind
+			return
 	if not _save_room(false):
 		cottage_panel.hint.text="Could not save the current room."
 		return
@@ -1196,7 +1219,7 @@ func _inventory(owner:String,item:String,retrieve:bool):
 		var record:Dictionary=placement._find(r.layout,item)
 		if record.is_empty() or item==owner:return
 		var spec:Dictionary=Catalog.get_def(record.catalog)
-		if spec.mount!="table" or spec.interactive=="drawer" or bin.size()>=12 or r.layout.any(func(row):return row.support==item):
+		if record.get("locked",false) or spec.mount!="table" or spec.interactive=="drawer" or bin.size()>=12 or r.layout.any(func(row):return row.support==item):
 			cottage_panel.hint.text="Choose a loose tabletop item. Each container holds 12."
 			return
 		r.layout.erase(record)

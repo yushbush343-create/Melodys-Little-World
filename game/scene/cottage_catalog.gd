@@ -64,16 +64,18 @@ static func entries()->Dictionary:
 				var mount="wall" if category=="Wall decorations" else ("table" if h<.5 and w<.5 else "floor")
 				var flat=kind in ["round","table","chest","book","shelf","cart","seat","plate","path","rug","circle","fridge","cabinet"]
 				var action="drawer" if kind in ["fridge","cabinet","oven","chest","basket"] else ("lamp" if category=="Lighting" else "none")
+				var travel=.19 if action=="drawer" else 0.0
 				var label:String=["Classic","Fluted","Petal","Lattice"][shape]+" "+row[0]
 				var tint=Color(TINTS[theme])
-				result[id]={"id":id,"name":label,"category":category,"size":Vector2(w,d),"height":h,"mount":mount,
+				result[id]={"id":id,"name":label,"category":category,"size":Vector2(w,d+travel),"travel":travel,"height":h,"mount":mount,
 					"surface_height":h if flat else 0.0,"surface_size":Vector2(w,d)*(.66 if kind in ["round","plate","circle"] else .9) if flat else Vector2.ZERO,
-					"surface_offset":Vector2.ZERO,"interactive":action,"thumbnail_color":tint,"thumbnail_key":id,
-					"thumbnail_path":"","blocks_walk":h>.08,"blocks_navigation":h>.08,"kind":kind,"shape":shape,"collection":THEMES[theme]}
+					"surface_offset":Vector2(0,-travel*.5),"interactive":action,"thumbnail_color":tint,"thumbnail_key":id,
+					"thumbnail_path":"","blocks_walk":kind not in ["path","rug","circle","pond"],"blocks_navigation":kind not in ["path","rug","circle","pond"],"kind":kind,"shape":shape,"collection":THEMES[theme]}
 	return result
 
 # Geometry is authored in a unit envelope. The existing catalog baker handles
 # normals, indexed batching and per-part colour regions for all sections.
+var offset:Vector3
 var scale3:Vector3
 var body
 var moving
@@ -85,7 +87,7 @@ var shape:int
 func part(x,y,z,w,h,d,slot:=0,mesh:="box",target=null,rotation:=Vector3.ZERO):
 	var batch=body if target==null else target
 	batch.use_part(["body","trim","wood","metal","bulb"][slot])
-	batch.add(primitive.call(mesh),Vector3(x,y,z)*scale3,Vector3(w,h,d)*scale3,colors[slot],rotation)
+	batch.add(primitive.call(mesh),Vector3(x,y,z)*scale3+offset,Vector3(w,h,d)*scale3,colors[slot],rotation)
 
 func legs(top:float):
 	for x in [-.39,.39]:
@@ -96,7 +98,7 @@ func legs(top:float):
 		for x in [-.39,.39]:part(x,top*.36,0,.07,.08,.82,2)
 
 func panel(y:float,h:float,depth:float):
-	part(0,y,0,1,h,depth,0,"disk" if shape==2 else "box")
+	part(0,y,0,1,h,depth,0,"box")
 	for i in shape+2:
 		var x=(i+.5)/(shape+2)-.5
 		part(x,y,depth*.46,.65/(shape+2),h*.77,.055,1,"ball" if shape==2 else "box")
@@ -106,7 +108,8 @@ func bake(def:Dictionary,b,m,l,source:Callable,palette:Array):
 	moving=m
 	bulb=l
 	primitive=source
-	scale3=Vector3(def.size.x,def.height,def.size.y)
+	scale3=Vector3(def.size.x,def.height,def.size.y-def.travel)
+	offset=Vector3(0,0,-def.travel*.5)
 	shape=def.shape
 	colors=[Color(palette[0]).lerp(def.thumbnail_color,.46),Color(palette[2]),Color(palette[3]),Color(palette[5]),Color("#FFF2C0")]
 	var k:String=def.kind
@@ -178,7 +181,13 @@ func bake(def:Dictionary,b,m,l,source:Callable,palette:Array):
 				part(0,.96,-.28,.08,.08,.28,3)
 			part(0,y*.47,0,1,y*.94,1,0,form)
 			part(0,y*.92,0,.87,y*.16,.83,1,form)
-			for i in n:part((i+.5)/n*.68-.34,y*.97,0,.54/n,.05,.48,3 if k=="path" else 0,form)
+			for i in n:
+				var pos=(i+.5)/n*.66-.33
+				part(pos,y*.98,0,.54/n,.04,.48 if k!="path" else .73,3 if k=="path" else 0,form)
+			if k in ["rug","circle","pond","path","plate"]:
+				for i in n:
+					var x=(i+.5)/n*.62-.31
+					part(x,.985,0,.41/n,.03,.48 if shape%2 else .2,3,"disk" if shape>=2 else "box")
 		"cup","jar","bottle","pot","cake","plant","tower","fountain":
 			var v=.46 if k in ["plant","fountain","tower"] else .76
 			part(0,v*.5,0,.66,v,.84,0,"pot" if k=="plant" else "disk")
@@ -186,9 +195,15 @@ func bake(def:Dictionary,b,m,l,source:Callable,palette:Array):
 			if k in ["pot","cup"]:
 				part(.32,.42,0,.34,.49,.14,3,"ring",null,Vector3(PI/2,0,0))
 				part(0,.79,0,.7,.08,.85,1,"disk")
+				if k=="cup":part(0,.835,0,.59,.02,.7,2,"disk")
 				if k=="pot":
 					part(-.35,.64,0,.3,.24,.24,0,"ball")
 					part(0,.92,0,.2,.16,.2,3,"ball")
+			elif k=="cake":
+				part(0,.8,0,.84,.16,.96,1,"disk")
+				for i in n+2:
+					var angle=TAU*i/(n+2)
+					part(.32*cos(angle),.91,.32*sin(angle),.13,.18,.13,0,"ball")
 			elif k=="plant":
 				for i in n+1:
 					var x=(i*.8/n)-.4
@@ -240,3 +255,55 @@ func bake(def:Dictionary,b,m,l,source:Callable,palette:Array):
 				if k=="clock":
 					part(0,.65,.34,.04,.32,.14,2)
 					part(.12,.5,.34,.26,.04,.14,2)
+	# Distinct silhouettes and functional details on the larger pieces.
+	match k:
+		"canopy":
+			for x in [-.46,.46]:
+				part(x,.73,-.38,.08,.47,.22,1)
+				part(x,.68,-.38,.08,.05,.23,3)
+			for i in n+3:part((i+.5)/(n+3)-.5,.91,.45,.97/(n+3),.12,.07,1,"ball")
+		"chair":
+			part(0,.94,-.43,.99,.11,.13,0)
+			if "rocker" in def.id:
+				for x in [-.39,.39]:part(x,.058,0,.11,.105,1,2,"ball")
+		"cabinet":
+			part(0,.5,.47,.028,.95,.04,1,"box",moving)
+			for x in [-.08,.08]:part(x,.5,.467,.052,.19,.062,3,"disk",moving)
+		"fridge":
+			part(0,.72,.452,.89,.025,.042,1,"box",moving)
+			for i in 3:part(.11+i*.098,.84-i*.021,.464,.075,.038,.058,2+i%2,"ball",moving)
+		"oven":
+			for i in 4:part(i*.19-.29,.85,.465,.087,.079,.06,2,"ball",moving)
+		"tub":
+			part(0,.965,0,.76,.067,.69,3,"disk")
+			for i in n:part(i*.11-.24,.971,.12,.1,.056,.18,1,"ball")
+		"lamp","lantern":
+			for i in n+2:
+				var t=TAU*i/(n+2)
+				part(.39*cos(t),.7,.39*sin(t),.095,.072,.095,1,"ball")
+		"gazebo","arch":
+			for x in [-.44,.44]:
+				part(x,.09,0,.12,.18,.94,1)
+				for i in n+1:part(x,.40,(i+.5)*.8/(n+1)-.4,.07,.52,.052,3)
+				part(x,.68,0,.1,.06,.93,1)
+			part(0,.76,.42,.96,.055,.11,2)
+		"bridge":
+			for i in n+4:
+				part((i+.5)/(n+4)-.5,.29,0,.92/(n+4),.1,.94,1)
+			part(0,.84,-.42,1,.13,.12,2)
+		"plant":
+			for i in n+1:part(i*.8/n-.4,.8,.303,.055,.08,.07,1,"ball")
+		"bear":
+			part(0,.62,.404,.28,.16,.17,1,"ball")
+			part(0,.65,.47,.105,.072,.05,2,"ball")
+			for x in [-.34,.34]:part(x,.4,0,.29,.32,.51,0,"ball")
+		"frame":
+			part(-.21,.68,.32,.25,.22,.16,3,"ball")
+			part(.14,.33,.33,.51,.24,.14,2,"ball")
+		"mirror":
+			part(-.11,.66,.28,.06,.24,.06,3,"ball")
+		"book":
+			part(-.33,.5,0,.11,1,.96,2)
+		"fountain":
+			part(0,.29,0,.97,.15,.97,1,"pot")
+			part(0,.94,0,.22,.12,.22,3,"ball")

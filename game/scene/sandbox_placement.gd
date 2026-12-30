@@ -2,6 +2,7 @@ extends Node3D
 ## Transactional free-build layout: canonical room-local metre coordinates.
 ## No physics bodies are necessary for static decor. One support graph, OBB
 ## collision and navigation-clearance update are validated before publishing.
+const Finish=preload("res://core/item_finish.gd")
 const Catalog = preload("res://scene/catalog.gd")
 const FabricPatterns = preload("res://core/fabric_patterns.gd")
 const SurfaceStickers = preload("res://scene/surface_stickers.gd")
@@ -183,7 +184,7 @@ func _canonical(input:Array,fix_y:bool)->Dictionary:
 		if not value is Dictionary:
 			_fail("Invalid layout record"); return {}
 		var r:Dictionary=value
-		if r.size()!=11+int(r.has("part_colors"))+int(r.has("patterns"))+int(r.has("stickers")):
+		if r.size()!=11+int(r.has("part_colors"))+int(r.has("patterns"))+int(r.has("stickers"))+int(r.has("mirror"))+int(r.has("locked"))+int(r.has("finish")):
 			_fail("Unknown layout fields");return {}
 		for key in ["id","catalog","support","group"]:
 			if not _ident(r.get(key),key=="group"):
@@ -218,6 +219,7 @@ func _canonical(input:Array,fix_y:bool)->Dictionary:
 		if not stickers is Array or (not stickers.is_empty() and not SurfaceStickers.is_valid(r.catalog,stickers)):
 			_fail("Invalid furniture stickers");return {}
 		if not stickers.is_empty():normalized["stickers"]=SurfaceStickers.canonical(r.catalog,stickers)
+		if not Finish.read(r,normalized):return {}
 		rows.append(normalized)
 		by_id[r.id]=normalized
 		defs[r.id]=d
@@ -295,6 +297,9 @@ func _canonical(input:Array,fix_y:bool)->Dictionary:
 		var da:Dictionary=defs[a.id]
 		var rect:=_rect(a,da)
 		if a.support=="floor":
+			if da.blocks_navigation:
+				for threshold in doorways:
+					if threshold.intersects(rect):return _blocked_door()
 			for fixed in static_blocks:
 				if fixed.intersects(rect):
 					_fail("Existing bedroom furniture occupies that spot");return {}
@@ -326,6 +331,7 @@ func _canonical(input:Array,fix_y:bool)->Dictionary:
 func _make(r:Dictionary,style:String)->Node3D:
 	var prop:Node3D=Catalog.create(r.catalog,r.variant,style,r.state,r.get("part_colors",{}),r.get("patterns",{}))
 	if prop:
+		Finish.apply(prop,r.get("finish",0))
 		prop.name="Item_"+r.id
 		prop.position=_pos(r)
 		prop.rotation_degrees.y=r.yaw
@@ -338,12 +344,19 @@ func _make(r:Dictionary,style:String)->Node3D:
 	return prop
 
 var protected_ids:Array=[]
+var doorways:Array[Rect2]=[]
 
 func _commit(input:Array,fix_y:bool,style:String,record_history:bool)->bool:
 	var clean:=_canonical(input,fix_y)
 	if clean.is_empty(): return false
 	var rows:Array[Dictionary]=clean.rows
 	if record_history:
+		for old in _layout:
+			if old.get("locked",false):
+				var candidate=_find(rows,old.id)
+				var unlocked=old.duplicate(true)
+				unlocked.erase("locked")
+				if candidate!=old and candidate!=unlocked:return _fail("Unlock the item before changing it")
 		for id in protected_ids:
 			if _find(rows,id).is_empty():return _fail("Empty the drawer before removing it")
 	var blocks:Array[Rect2]=clean.blocks
@@ -353,7 +366,7 @@ func _commit(input:Array,fix_y:bool,style:String,record_history:bool)->bool:
 	var staged:Dictionary={}
 	for r in rows:
 		var prev:=_find(_layout,r.id)
-		if not _nodes.has(r.id) or prev.get("catalog")!=r.catalog or prev.get("variant")!=r.variant or style!=_style or prev.get("state")!=r.state or prev.get("part_colors",{})!=r.get("part_colors",{}) or prev.get("patterns",{})!=r.get("patterns",{}) or prev.get("stickers",[])!=r.get("stickers",[]):
+		if not _nodes.has(r.id) or prev.get("finish",0)!=r.get("finish",0) or prev.get("catalog")!=r.catalog or prev.get("variant")!=r.variant or style!=_style or prev.get("state")!=r.state or prev.get("part_colors",{})!=r.get("part_colors",{}) or prev.get("patterns",{})!=r.get("patterns",{}) or prev.get("stickers",[])!=r.get("stickers",[]):
 			var node:=_make(r,style)
 			if not node:
 				for v in staged.values(): v.free()
@@ -378,7 +391,7 @@ func _commit(input:Array,fix_y:bool,style:String,record_history:bool)->bool:
 		var n:Node3D=_nodes[r.id]
 		n.position=_pos(r)
 		n.rotation_degrees.y=r.yaw
-		n.scale=Vector3.ONE*float(r.scale)
+		n.scale=Vector3(-1 if r.get("mirror",false) else 1,1,1)*float(r.scale)
 	_layout=rows
 	_style=style
 	var keep:Array[String]=[]
@@ -877,3 +890,47 @@ func redo()->bool:
 
 func can_undo()->bool: return not _undo.is_empty()
 func can_redo()->bool: return not _redo.is_empty()
+
+var copied_finish:Dictionary={}
+func finish_action(action:String,index:=0)->bool:
+	var rows=get_layout()
+	if action=="room_finish":
+		for item in rows:
+			if not item.get("locked",false):item.finish=index
+		return _edit(rows)
+	if _selected.size()!=1:return _fail("Select a single item")
+	var r=_find(rows,_selected[0])
+	match action:
+		"lock":r.locked=not r.get("locked",false)
+		"mirror":r.mirror=not r.get("mirror",false)
+		"finish":r.finish=index
+		"copy_finish":
+			copied_finish=r.duplicate(true)
+			return true
+		"paste_finish":
+			if copied_finish.is_empty():return _fail("Copy an appearance first")
+			r.variant=copied_finish.variant
+			r.finish=copied_finish.get("finish",0)
+			for field in ["part_colors","patterns"]:
+				if r.catalog==copied_finish.catalog:
+					r[field]=copied_finish.get(field,{}).duplicate(true)
+		"reset_finish":
+			for field in ["finish","patterns","part_colors","stickers"]:r.erase(field)
+			r.variant=0
+		_:return false
+	return _edit(rows)
+
+
+func _blocked_door()->Dictionary:
+	_fail("Keep the doorway clear")
+	return {}
+
+func fits_doors(rows:Array,thresholds:Array[Rect2])->bool:
+	for item in rows:
+		var spec=Catalog.get_def(item.catalog)
+		if spec.is_empty():return false
+		if not spec.blocks_navigation or item.support!="floor":continue
+		var rect=_rect(item,spec)
+		for threshold in thresholds:
+			if threshold.intersects(rect):return false
+	return true

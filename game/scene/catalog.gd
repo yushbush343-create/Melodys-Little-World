@@ -57,7 +57,7 @@ const PALETTES := [
 ## Entries: stable part ID, human label, reference palette role (or fixed RGB).
 const CottageCatalog=preload("res://scene/cottage_catalog.gd")
 static var extras=CottageCatalog.entries()
-static var COLOR_PARTS := {
+const COLOR_PARTS := {
 	"ribbon_stool": [["frame","Turned legs",3],["valance","Scalloped seat base",4],["seat","Cushion fabric",0],["piping","Piping and stitches",4],["ribbon","Ribbon bow",2]],
 	"scallop_dresser": [["legs","Turned feet",3],["cabinet","Cabinet body",0],["top","Tabletop and crown",2],["drawers","Lower drawer fronts",0],["handles","Knobs and rosettes",5],["tray","Open drawer interior",3],["upper_drawer","Upper drawer face",0],["bow","Upper drawer bow",2]],
 	"petal_bed": [["frame","Wood bed frame",3],["mattress","Mattress",2],["headboard","Scalloped headboard",0],["footboard","Footboard",0],["quilt","Quilt edging",0],["patch_rose","Rose quilt squares",0],["patch_cream","Cream quilt squares",2],["patch_leaf","Leaf quilt squares",1],["patch_gold","Gold quilt squares",5],["embroidery","Quilt embroidery",2],["pillows","Pillows and seams",2],["throw","Folded throw",1]],

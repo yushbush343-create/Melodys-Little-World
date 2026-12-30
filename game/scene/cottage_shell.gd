@@ -2,6 +2,7 @@ extends Node3D
 const House=preload("res://core/cottage.gd")
 const COLORS=["#F2ADBA","#9CB89F","#B3BEDF","#E4BB85","#C5A8CC","#ACCBD1","#B9907D","#E6D5B6","#DB9985","#889CAD","#A7B87D","#D8C0BD"]
 var materials={}
+var doors={}
 var fronts:Array[Node3D]=[]
 var roof:Node3D
 
@@ -64,7 +65,14 @@ func build(h:Dictionary,open:=true):
 				for i in 5:
 					block(wall,Vector3(cx,1.2+i*.32,.064),Vector3(span,.037,.014),cream)
 		if link>=0:
+			doors[wall]=link
 			var paint=Color(COLORS[int(r.door)])
+			var profile=int(r.door)%3
+			if profile==1:
+				for x in [-.63,.63]:block(wall,Vector3(x,2.12,.1),Vector3(.34,.13,.25),paint).rotation.z=signf(x)*PI*.25
+			elif profile==2:
+				for x in [-.69,.69]:
+					for y in [.18,2.12]:block(wall,Vector3(x,y,.07),Vector3(.24,.18,.27),cream)
 			for x in [-.69,.69]:block(wall,Vector3(x,1.14,.07),Vector3(.13,2.28,.23),paint)
 			block(wall,Vector3(0,2.3,.07),Vector3(1.55,.16,.25),paint)
 			if not outside:block(wall,Vector3(0,2.7,0),Vector3(1.36,.69,.11),paper)
@@ -81,6 +89,8 @@ func build(h:Dictionary,open:=true):
 			for a in [-1,1]:
 				for b in [-1,1]:
 					block(wall,Vector3(x+.322*a,1.97+.29*b,.145),Vector3(.58,.52,.025),Color("#D5ECF3"))
+			for bar in int(r.window)%3:
+				block(wall,Vector3(x+(bar*2-1)*.32,1.97,.17),Vector3(.045,1.17,.035),frame)
 			block(wall,Vector3(x,1.33,.15),Vector3(1.53,.08,.3),cream)
 	if not garden:
 		roof=Node3D.new()
@@ -90,3 +100,17 @@ func build(h:Dictionary,open:=true):
 			var slab=block(roof,Vector3(0,3.1+1.38*tan(pitch),1.38*sign_z),Vector3(7.26,.17,2.84/cos(pitch)),Color(COLORS[int(r.roof)]))
 			slab.rotation.x=pitch*sign_z
 	cutaway(open)
+
+func destination(origin:Vector3,direction:Vector3)->int:
+	var nearest=INF
+	var result=-1
+	for frame in doors:
+		if not frame.visible:continue
+		var inv:Transform3D=frame.global_transform.affine_inverse()
+		var point=Plane(Vector3.BACK,.08).intersects_ray(inv*origin,inv.basis*direction)
+		if point==null or absf(point.x)>.68 or point.y<.04 or point.y>2.48:continue
+		var distance=origin.distance_to(frame.global_transform*point)
+		if distance<nearest:
+			result=doors[frame]
+			nearest=distance
+	return result

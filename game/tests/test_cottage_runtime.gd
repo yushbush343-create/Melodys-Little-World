@@ -13,7 +13,7 @@ func run():
 	await process_frame
 	for i in range(1,8):
 		game._commit_plan(game.cottage_panel.plan,i)
-		assert(game.cottage.active==i)
+		assert(game.cottage.active==i,game.cottage_panel.hint.text)
 		assert(game.placement.get_layout().size()==5)
 		await process_frame
 	game._commit_plan(game.cottage_panel.plan,1)

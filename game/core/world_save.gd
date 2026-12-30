@@ -1,6 +1,7 @@
 extends RefCounted
 ## Phase 1 local worlds. Single-writer, file IDs never derived from player names.
 const Legacy = preload("res://core/local_save.gd")
+const Finish=preload("res://core/item_finish.gd")
 const Catalog = preload("res://scene/catalog.gd")
 const Wardrobe = preload("res://scene/wardrobe.gd")
 const FabricPatterns = preload("res://core/fabric_patterns.gd")
@@ -150,7 +151,7 @@ func _validated(data: Variant) -> Dictionary:
 	var ids: Dictionary = {}
 	var items: Array = []
 	for value in layout:
-		if not value is Dictionary or value.size()!=11+int(value.has("part_colors"))+int(value.has("patterns"))+int(value.has("stickers")):
+		if not value is Dictionary or value.size()!=11+int(value.has("part_colors"))+int(value.has("patterns"))+int(value.has("stickers"))+int(value.has("mirror"))+int(value.has("locked"))+int(value.has("finish")):
 			return {}
 		var id: Variant = value.get("id")
 		var sku: Variant = value.get("catalog")
@@ -191,6 +192,7 @@ func _validated(data: Variant) -> Dictionary:
 			var records:Array=SurfaceStickers.canonical(sku,stickers)
 			if not _valid_anchors(sku,records):return {}
 			row["stickers"]=records
+		if not Finish.read(value,row):return {}
 		ids[id]=support
 		items.append(row)
 	# Every non-surface support must refer to a present item. Resolve chains in

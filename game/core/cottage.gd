@@ -65,7 +65,7 @@ static func furnished(kind:String,x:int,z:int)->Dictionary:
 	r.floor=theme*2
 	for i in SPOTS.size():
 		r.layout.append({"id":"starter_"+str(i),"catalog":"home_"+PRESETS[kind][i]+"_"+str((i+theme)%4),
-			"x":SPOTS[i].x,"y":.045,"z":SPOTS[i].y,"yaw":0,"scale":1,"variant":theme%4,"support":"floor","group":"","state":false})
+			"x":-1.72 if i==0 else SPOTS[i].x,"y":.045,"z":SPOTS[i].y,"yaw":0,"scale":.79 if kind=="Garden" and i==0 else (.68 if i==2 else 1),"variant":theme%4,"support":"floor","group":"","state":false})
 	return r
 
 static func complete()->Dictionary:
@@ -94,3 +94,13 @@ static func unpack(state:Dictionary,h:Dictionary,index:int)->Dictionary:
 static func neighbor(h:Dictionary,index:int,side:int)->int:
 	var r:Dictionary=h.rooms[index]
 	return index_at(h,cell(r)+SIDES[(side+int(r.rotation))%4])
+
+static func thresholds(h:Dictionary,index:int)->Array[Rect2]:
+	var result:Array[Rect2]=[]
+	if h.is_empty() or h.rooms[index].template=="furnished":return result
+	for side in 4:
+		if neighbor(h,index,side)<0:continue
+		var center=Vector2(SIDES[side])*Vector2(3.09,2.18)
+		var span=Vector2(1.26,.64) if side%2==0 else Vector2(.64,1.26)
+		result.append(Rect2(center-span*.5,span))
+	return result

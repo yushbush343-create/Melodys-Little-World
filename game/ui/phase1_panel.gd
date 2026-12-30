@@ -87,6 +87,7 @@ func _clear_panel() -> void:
 		child.queue_free()
 	_buttons.clear()
 	_entry_rows.clear()
+	_preview_cards.clear()
 	_body_controls.clear()
 	_title = null
 	_heading_mark = null
@@ -291,9 +292,10 @@ func _clear_list() -> void:
 		_list.remove_child(child)
 		child.queue_free()
 	_entry_rows.clear()
+	_preview_cards.clear()
 
 func _categories() -> Array[String]:
-	var names: Array[String] = ["All"]
+	var names: Array[String] = ["All","Recent"]
 	for d in _defs:
 		var c := str(d.get("category","Other"))
 		if not c in names:
@@ -340,7 +342,8 @@ func _scroll(dir:int) -> void:
 func _catalog_matches(d:Dictionary) -> bool:
 	if _favorite_only and not str(d.get("id","")) in _favorites:
 		return false
-	if _category!="All" and str(d.get("category",""))!=_category:
+	if _category=="Recent" and d.id not in _recent:return false
+	if _category not in ["All","Recent"] and str(d.get("category",""))!=_category:
 		return false
 	var needle := _search.strip_edges().to_lower()
 	return needle.is_empty() or needle in (str(d.get("name",""))+" "+str(d.get("id",""))+" "+str(d.get("category",""))+" "+str(d.get("mount",""))+" "+str(d.get("collection",""))).to_lower()
@@ -384,7 +387,7 @@ func _catalog_label(parent:Control,text:String,font_size:int,color:Color,top:flo
 func _catalog_card(item:Button,d:Dictionary,title:String,mount:String) -> void:
 	# An actual model thumbnail sits on a little sewn paper swatch. The whole
 	# item still has one accessible hit target; all child visuals ignore touch.
-	item.icon=_motif(d)
+	item.icon=_icons.get(d.id) if d.has("collection") else _motif(d)
 	item.expand_icon=true
 	item.add_theme_constant_override("icon_max_width",48)
 	for state in ["icon_normal_color","icon_hover_color","icon_pressed_color","icon_focus_color","icon_hover_pressed_color"]:
@@ -404,6 +407,7 @@ func _catalog_card(item:Button,d:Dictionary,title:String,mount:String) -> void:
 	patch.size=Vector2(60,66)
 	var art:=TextureRect.new()
 	art.texture=item.icon
+	if d.has("collection") and item.icon==null:_preview_cards[d.id]=art
 	art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	art.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -415,7 +419,7 @@ func _catalog_card(item:Button,d:Dictionary,title:String,mount:String) -> void:
 	var feature:=""
 	if interactive=="lamp": feature=" · Lights up"
 	elif interactive=="drawer": feature=" · Opens"
-	var placement:="On "+mount.to_lower()+feature
+	var placement:=str(d.get("collection","On "+mount.to_lower()))+feature
 	var dimensions:="%.2f x %.2f m"%[size.x,size.y] if size.x>0 and size.y>0 else "Original furnishing"
 	_catalog_label(item,title,15,INK,6,23).name="ItemName"
 	_catalog_label(item,placement,12,MUTED,30,19).name="ItemPlacement"
@@ -447,6 +451,9 @@ func _refresh_catalog() -> void:
 		var item:=_list_button(title+"  ·  "+mount,"Add "+title+" ("+mount+")",func():
 			get_viewport().set_input_as_handled()
 			dismiss()
+			_recent.erase(id)
+			_recent.push_front(id)
+			if _recent.size()>20:_recent.pop_back()
 			catalog_item_requested.emit(id))
 		_catalog_card(item,d,title,mount)
 		item.alignment=HORIZONTAL_ALIGNMENT_LEFT
@@ -570,6 +577,9 @@ func _refresh_tools() -> void:
 	_tool_row(["snap_step","multi"],["Grid: %.2f" % float(_context.get("snap_step",.1)),"Multi: "+("on" if multi else "off")],[true,true])
 	_tool_row(["group","ungroup"],["Group","Ungroup"],[selected>1,has_selection])
 	_tool_section("Finishing touches")
+	_tool_row(["lock","mirror"],["Lock / unlock","Mirror"],[selected==1,selected==1])
+	_tool_row(["copy_finish","paste_finish"],["Copy look","Paste look"],[selected==1,selected==1])
+	_tool_row(["reset_finish"],["Reset appearance"],[selected==1])
 	if selected==1 and not _context.get("color_parts",[]).is_empty():
 		var colors:=_list_button("Color threads","Change selected item's individual part colors",func():
 			get_viewport().set_input_as_handled()
@@ -667,3 +677,20 @@ func _motif(d:Dictionary) -> Texture2D:
 	var texture:=ImageTexture.create_from_image(img)
 	_icons[id]=texture
 	return texture
+
+const Thumb=preload("res://ui/cottage_preview.gd")
+var _recent:Array[String]=[]
+var _preview_cards:Dictionary={}
+
+func _process(_delta:float):
+	if not visible or _mode!="catalog" or not is_instance_valid(_scroller):return
+	var visible_area=_scroller.get_global_rect()
+	for id in _preview_cards:
+		var art:TextureRect=_preview_cards[id]
+		if not art.get_global_rect().intersects(visible_area):continue
+		var tex=ImageTexture.create_from_image(Thumb.render(id))
+		_icons[id]=tex
+		art.texture=tex
+		_entry_rows[id][0].icon=tex
+		_preview_cards.erase(id)
+		break

@@ -23,7 +23,7 @@ func _test()->void:
 		check(def.surface_height>=0 and def.surface_height<=def.height+.001,"surface height "+def.id)
 		check(def.surface_size.x<=def.size.x and def.surface_size.y<=def.size.y,"surface footprint "+def.id)
 		check((def.surface_offset.abs()+def.surface_size/2).x<=def.size.x/2+.001 and (def.surface_offset.abs()+def.surface_size/2).y<=def.size.y/2+.001,"surface offset inside item "+def.id)
-		check(def.blocks_walk==(def.id!="patchwork_rug"),"walk policy "+def.id)
+		check(def.blocks_walk==(def.id!="patchwork_rug" and def.get("kind","") not in ["path","rug","circle","pond"]),"walk policy "+def.id)
 		check(def.thumbnail_color is Color and not def.thumbnail_key.is_empty(),"thumbnail metadata "+def.id)
 		var node:=Catalog.create(def.id)
 		check(node!=null,"instantiate "+def.id)
