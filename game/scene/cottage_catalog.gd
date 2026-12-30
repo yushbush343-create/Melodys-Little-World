@@ -2,6 +2,7 @@ extends RefCounted
 ## Stable family IDs derive from the object name. Dimensions in centimetres.
 const THEMES=["Strawberry Cottage","Sakura Dreams","Royal Ribbon","Honey Bakery","Cloud Nursery","Rose Garden","Vanilla Milk","Pastel Candy","Vintage Tea Party","Woodland Cottage","Moonlight Dream","Peach Blossom","Cozy Crochet","Crystal Princess","Little Artist"]
 const TINTS=["ee8391","f3b6cc","cc91bf","dfa45f","a5c4ee","c7778c","e9d9bc","9ed8d5","98b4cd","95b485","898bc9","f0a07c","c4a492","b4d5e0","e4bb66"]
+const HUES=["Pink","Pink","Purple","Gold","Blue","Pink","Cream","Mint","Blue","Green","Purple","Peach","Brown","Blue","Gold"]
 const FAMILIES={
 	"Bedroom":[
 		["Sleigh bed","bed",150,200,95],["Canopy bed","canopy",170,215,210],["Daybed","bed",190,92,82],
@@ -82,7 +83,8 @@ static func entries()->Dictionary:
 				result[id]={"id":id,"name":label,"category":category,"size":Vector2(w,d+travel),"travel":travel,"height":h,"mount":mount,
 					"surface_height":h if flat else 0.0,"surface_size":Vector2(w,d)*(.66 if kind in ["round","plate","circle"] else .9) if flat else Vector2.ZERO,
 					"surface_offset":Vector2(0,-travel*.5),"interactive":action,"thumbnail_color":tint,"thumbnail_key":id,
-					"thumbnail_path":"","blocks_walk":kind not in ["path","rug","circle","pond"],"blocks_navigation":kind not in ["path","rug","circle","pond"],"kind":kind,"shape":shape,"collection":THEMES[theme]}
+					"thumbnail_path":"","blocks_walk":kind not in ["path","rug","circle","pond"],"blocks_navigation":kind not in ["path","rug","circle","pond"],"kind":kind,"shape":shape,"collection":THEMES[theme],"hue":HUES[theme],
+					"material":material_family(kind)}
 	return result
 
 # Geometry is authored in a unit envelope. The existing catalog baker handles
@@ -375,3 +377,13 @@ func bake(def:Dictionary,b,m,l,source:Callable,palette:Array):
 		"fountain":
 			part(0,.29,0,.97,.15,.97,1,"pot")
 			part(0,.94,0,.22,.12,.22,3,"ball")
+
+
+static func material_family(kind:String)->String:
+	if kind in ["bed","canopy","pillow","rug","circle","curtain","bear","seat"]:return "Fabric"
+	if kind in ["lamp","lantern","fridge","oven","fold","cart"]:return "Metal"
+	if kind in ["mirror","frame","window","bottle","jar"]:return "Glass"
+	if kind in ["cup","pot","plate","sink","tub","fountain"]:return "Ceramic"
+	if kind in ["pond","path","plant","hedge"]:return "Garden stone"
+	if kind in ["cake","book","tower"]:return "Mixed"
+	return "Wood"

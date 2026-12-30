@@ -11,6 +11,7 @@ const RANGE := 15.0
 const VIEWS := ["dollhouse","overhead","first","third"]
 const HERO_LAYER := 2
 const CAMERA_TRANSITION := .34
+var room_margin:=0.0
 const ROOM_MIN := Vector2(-3.04,-2.10)
 const ROOM_MAX := Vector2(3.04,2.10)
 var _actor: Node3D
@@ -94,7 +95,7 @@ func _follow_pose() -> Transform3D:
 		var desired:=origin-forward*_follow_distance+Vector3(0,_follow_height,0)
 		# Keep following camera inside cutaway floor/wall limits; near an edge
 		# prefer a raised nearby camera rather than clipping a wall.
-		pos=Vector3(clampf(desired.x,ROOM_MIN.x,ROOM_MAX.x),desired.y,clampf(desired.z,ROOM_MIN.y,ROOM_MAX.y))
+		pos=Vector3(clampf(desired.x,ROOM_MIN.x-room_margin,ROOM_MAX.x+room_margin),desired.y,clampf(desired.z,ROOM_MIN.y-room_margin,ROOM_MAX.y+room_margin))
 		if Vector2(pos.x-origin.x,pos.z-origin.z).length()<.60:
 			pos.y=maxf(pos.y,target.y+1.30)
 		if pos.distance_to(target)<.65:pos.y=target.y+.75

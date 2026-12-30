@@ -16,6 +16,8 @@ var _selected_world := ""
 var _context: Dictionary = {}
 var _mode := ""
 var _category := "All"
+var _filter_key:="category"
+var _choosing:=false
 var _favorite_only := false
 var _search := ""
 var _field: LineEdit
@@ -159,7 +161,7 @@ func _rebuild() -> void:
 			_header("Fabric & furniture")
 			_field = _line_edit("Search items",_search)
 			_field.text_changed.connect(func(value): _search=value; _refresh_catalog())
-			_button("category",_category,"Cycle catalog category",_cycle_category)
+			_button("category",_category,"Filter by category, collection, color or material",_choose_filter)
 			_button("favorites","Favorites","Show favorite catalog items",func():
 				get_viewport().set_input_as_handled()
 				_favorite_only = not _favorite_only
@@ -302,11 +304,29 @@ func _categories() -> Array[String]:
 			names.append(c)
 	return names
 
-func _cycle_category() -> void:
+func _choose_filter() -> void:
 	get_viewport().set_input_as_handled()
-	var names := _categories()
-	_category = names[(names.find(_category)+1)%names.size()]
-	_refresh_catalog()
+	if _choosing:
+		_refresh_catalog()
+		return
+	_choosing=true
+	_clear_list()
+	_buttons["category"].text="Back to items"
+	_status.text="Choose one filter"
+	var available={}
+	for key in ["category","collection","hue","material"]:
+		for d in _defs:
+			if d.has(key):available[d[key]]=key
+	for tag in ["All","Recent"]+available.keys():
+		var label:String=available.get(tag,"").capitalize()
+		var pick=_list_button((label+" · " if not label.is_empty() else "")+tag,tag,func():
+			_category=tag
+			_filter_key=available.get(tag,"category")
+			_refresh_catalog(),tag==_category)
+		pick.clip_text=true
+		pick.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		_list.add_child(pick)
+	_scroller.scroll_vertical=0
 
 # Native ScrollContainer mouse-drag emulation is deliberately off. Track
 # genuine screen drags in the list, suppress the button release only when
@@ -343,10 +363,10 @@ func _catalog_matches(d:Dictionary) -> bool:
 	if _favorite_only and not str(d.get("id","")) in _favorites:
 		return false
 	if _category=="Recent" and d.id not in _recent:return false
-	if _category not in ["All","Recent"] and str(d.get("category",""))!=_category:
+	if _category not in ["All","Recent"] and str(d.get(_filter_key,""))!=_category:
 		return false
 	var needle := _search.strip_edges().to_lower()
-	return needle.is_empty() or needle in (str(d.get("name",""))+" "+str(d.get("id",""))+" "+str(d.get("category",""))+" "+str(d.get("mount",""))+" "+str(d.get("collection",""))).to_lower()
+	return needle.is_empty() or needle in (str(d.get("name",""))+" "+str(d.get("id",""))+" "+str(d.get("category",""))+" "+str(d.get("mount",""))+" "+str(d.get("collection",""))+" "+str(d.get("hue",""))+" "+str(d.get("material",""))).to_lower()
 
 func _list_button(text:String,hint:String,fn:Callable,active:bool=false) -> Button:
 	var v := Button.new()
@@ -418,7 +438,7 @@ func _catalog_card(item:Button,d:Dictionary,title:String,mount:String) -> void:
 	var interactive:=str(d.get("interactive","none"))
 	var feature:=""
 	if interactive=="lamp": feature=" · Lights up"
-	elif interactive=="drawer": feature=" · Opens"
+	elif interactive!="none": feature=" · Opens"
 	var placement:=str(d.get("collection","On "+mount.to_lower()))+feature
 	var dimensions:="%.2f x %.2f m"%[size.x,size.y] if size.x>0 and size.y>0 else "Original furnishing"
 	_catalog_label(item,title,15,INK,6,23).name="ItemName"
@@ -431,8 +451,9 @@ func _refresh_catalog() -> void:
 	if not is_instance_valid(_list):
 		return
 	_clear_list()
+	_choosing=false
 	_buttons["category"].text = "All categories" if _category=="All" else _category
-	_buttons["category"].accessibility_name="Category: "+_category+". Tap to cycle."
+	_buttons["category"].accessibility_name="Category: "+_category+". Tap to filter."
 	_buttons["favorites"].text = "Kept only" if _favorite_only else "All items"
 	_buttons["favorites"].accessibility_name="Show only kept items" if not _favorite_only else "Show all items"
 	_style(_buttons["favorites"],_favorite_only)

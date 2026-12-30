@@ -968,3 +968,24 @@ func preview_item(camera:Camera3D,screen:Vector2,sku:String):
 	ghost.position=point if result.is_empty() else _pos(result.rows.back())
 	ghost.rotation_degrees.y=90 if target.support=="wall_left" else 0
 	ghost_material.albedo_color=Color("#ea5a7199") if result.is_empty() else Color("#65cca9bc")
+
+func capture_palette()->Array:
+	var info=get_selected_info()
+	var palette=[]
+	for part in info.get("color_parts",[]):
+		if part.id=="bulb":continue
+		palette.append(info.part_colors.get(part.id,part.default))
+		if palette.size()==6:break
+	return palette
+
+func apply_palette(palette:Array,whole:bool)->bool:
+	if palette.is_empty():return false
+	var rows=get_layout()
+	for item in rows:
+		if not whole and item.id not in _selected:continue
+		if item.get("locked",false):continue
+		var colors={}
+		for part in Catalog.get_color_parts(item.catalog,item.variant):
+			if part.id!="bulb":colors[part.id]=palette[colors.size()%palette.size()]
+		item.part_colors=colors
+	return _edit(rows)

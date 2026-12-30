@@ -242,6 +242,7 @@ func _placement_changed()->void:
 
 func _capture_state()->Dictionary:
 	var state:Dictionary={"settings":options.duplicate(true),"layout":placement.get_layout(),"playing":_was_playing if editing else playing,"style":room_style.get_style(),"favorites":favorites.duplicate(),"template":room.get_template()}
+	if not saved_palettes.is_empty():state.palettes=saved_palettes.duplicate(true)
 	if not cottage.is_empty():state.cottage=cottage.duplicate(true)
 	if wardrobe!=null:
 		var look:Dictionary=wardrobe.get_state()
@@ -892,6 +893,8 @@ func _edit_action(action:String)->void:
 
 func _process(delta:float)->void:
 	if _app_paused or options.is_empty():return
+	if shell and not cottage_panel.visible:
+		shell.cutaway(rig.view_name in ["overhead","dollhouse"])
 	if _studio_active:_update_portrait()
 	if not _loading_model.is_empty():_finish_loading_model()
 	if _dirty:
@@ -1160,6 +1163,7 @@ func _start_cottage():
 	add_child(cottage_panel)
 	cottage_panel.requested.connect(_commit_plan)
 	cottage_panel.inventory.connect(_inventory)
+	cottage_panel.palette_requested.connect(_palette_requested)
 	cottage_panel.finish_requested.connect(func(all_items,index):
 		if placement.finish_action("room_finish" if all_items else "finish",index):
 			_mark_dirty()
@@ -1173,11 +1177,14 @@ func _start_cottage():
 
 func _show_cottage():
 	_cancel_placement()
+	cottage_panel.palettes=saved_palettes
 	cottage_panel.present(House.pack(_capture_state()),placement.get_selected_info())
 
 func _install_house(state:Dictionary):
 	placement.clear_preview()
+	saved_palettes=state.get("palettes",[]).duplicate(true)
 	cottage=state.get("cottage",{}).duplicate(true)
+	rig.room_margin=House.margin(cottage,int(cottage.get("active",0)))
 	if shell:
 		room.remove_child(shell)
 		shell.queue_free()
@@ -1257,3 +1264,18 @@ func _inventory(owner:String,item:String,retrieve:bool):
 	if bin.is_empty():r.storage.erase(owner)
 	else:r.storage[owner]=bin
 	_commit_plan(h,h.active)
+
+var saved_palettes:Array=[]
+func _palette_requested(index:int,whole:bool):
+	if index==-1:
+		var colors:Array=placement.capture_palette()
+		if colors.is_empty() or colors in saved_palettes or saved_palettes.size()>=12:return
+		saved_palettes.append(colors)
+	elif index<0:
+		saved_palettes.remove_at(-index-2)
+	elif not placement.apply_palette(saved_palettes[index],whole):
+		cottage_panel.hint.text=placement.last_error
+		return
+	_mark_dirty()
+	cottage_panel.plan=House.pack(_capture_state())
+	cottage_panel.refresh()

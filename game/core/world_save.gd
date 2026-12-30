@@ -105,7 +105,7 @@ func _validated(data: Variant) -> Dictionary:
 	# Sparse optional fields are the only expansion of the authored state; do
 	# not silently discard typos or future character preferences.
 	for key in data:
-		if key not in ["cottage","style","template","layout","favorites","settings","playing","wardrobe","character_design","atelier_looks","idle","mood","locomotion","autonomy"]:return {}
+		if key not in ["palettes","cottage","style","template","layout","favorites","settings","playing","wardrobe","character_design","atelier_looks","idle","mood","locomotion","autonomy"]:return {}
 	var style: Variant = data.get("style")
 	var template: Variant = data.get("template","furnished")
 	if not template is String or template not in ["furnished","blank"]:
@@ -124,6 +124,13 @@ func _validated(data: Variant) -> Dictionary:
 	if not wardrobe_result.get("ok",false):return {}
 	var wardrobe:Dictionary=wardrobe_result.state
 	var canonical := options
+	var swatches:Variant=data.get("palettes",[])
+	if not swatches is Array or swatches.size()>12:return {}
+	for palette in swatches:
+		if not palette is Array or palette.is_empty() or palette.size()>6:return {}
+		for color in palette:
+			if not Catalog._valid_rgb(color):return {}
+	if not swatches.is_empty():canonical.palettes=swatches.duplicate(true)
 	if not wardrobe.is_empty():
 		canonical["wardrobe"]=wardrobe
 	var design:Variant=data.get("character_design",{})
@@ -359,7 +366,7 @@ func _inspect(path: String, id: String, pointer := false) -> Dictionary:
 			if item is Dictionary and item.has("part_colors"):return {"status":"invalid"}
 	# v3 added the original seven wardrobe slots and furniture colour regions.
 	# Never silently relabel newer fields under a legacy envelope, even if empty.
-	if v < VERSION and raw_state is Dictionary and raw_state.has("cottage"):return {"status":"invalid"}
+	if v < VERSION and raw_state is Dictionary and (raw_state.has("cottage") or raw_state.has("palettes")):return {"status":"invalid"}
 	if v < 5:
 		if not raw_state is Dictionary or not raw_state.get("layout") is Array:return {"status":"invalid"}
 		if raw_state.has("character_design") or raw_state.has("atelier_looks") or raw_state.has("idle") or raw_state.has("mood") or raw_state.has("locomotion") or raw_state.has("autonomy"):return {"status":"invalid"}

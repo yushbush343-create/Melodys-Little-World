@@ -14,6 +14,8 @@ func run():
 	assert(game.cottage.rooms.size()==2)
 	var p=game.placement
 	assert(p.select("starter_1"))
+	game._show_cottage()
+	game._palette_requested(-1,false)
 	assert(p.finish_action("finish",10))
 	assert(p.finish_action("mirror"))
 	assert(p.finish_action("lock"))
@@ -22,6 +24,7 @@ func run():
 	assert(game._load_room(false))
 	assert(p.select("starter_1"))
 	var info=p.get_selected_info()
+	assert(game.saved_palettes.size()==1)
 	assert(info.locked and info.mirror and info.finish==10)
 	assert(p.finish_action("lock"))
 	assert(p.finish_action("reset_finish"))
@@ -46,6 +49,9 @@ func run():
 	assert(p.get_layout()==before)
 	game.hud.open_phase1("catalog")
 	var sheet=game.hud._phase1
+	sheet._choose_filter()
+	assert(sheet._choosing)
+	sheet._choose_filter()
 	sheet._search="Rose Garden"
 	sheet._refresh_catalog()
 	assert(sheet._entry_rows.size()>=12)

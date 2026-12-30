@@ -160,6 +160,7 @@ func refresh():
 	button(row,"Furnished" if furnished else "Empty",func():
 		furnished=not furnished
 		refresh())
+	starter_preview()
 	row=line()
 	button(row,"Add room",func():change("add"),true)
 	button(row,"Move",func():change("move"))
@@ -182,6 +183,7 @@ func refresh():
 		chip.add_child(swatch)
 	if selected==active:
 		storage(r)
+		palette_controls()
 		title("Material palette",list)
 		var finishes=preload("res://core/item_finish.gd").PRESETS
 		for i in finishes.size():
@@ -233,3 +235,44 @@ func storage(r:Dictionary):
 			button(list,"Store "+picked.name,func():inventory.emit(owner.id,picked.id,false))
 		for item in r.storage.get(owner.id,[]):
 			button(list,"Retrieve "+Catalog.get_def(item.catalog).name,func():inventory.emit(owner.id,item.id,true))
+
+signal palette_requested(index:int,whole:bool)
+var palettes:Array=[]
+func palette_controls():
+	title("Saved colors",list)
+	button(list,"Save selected colors",func():palette_requested.emit(-1,false)).disabled=picked.is_empty() or palettes.size()>=12
+	for i in palettes.size():
+		var row=line()
+		var paint=button(row,"",func():palette_requested.emit(i,false))
+		paint.tooltip_text="Apply saved colors to selection"
+		paint.disabled=picked.is_empty()
+		for j in palettes[i].size():
+			var square=ColorRect.new()
+			square.color=Color(palettes[i][j])
+			square.position=Vector2(7+j*19,14)
+			square.size=Vector2(18,22)
+			square.mouse_filter=Control.MOUSE_FILTER_IGNORE
+			paint.add_child(square)
+		button(row,"Whole room",func():palette_requested.emit(i,true))
+		var remove=button(row,"×",func():palette_requested.emit(-i-2,false))
+		remove.size_flags_horizontal=Control.SIZE_SHRINK_END
+		remove.tooltip_text="Forget this palette"
+
+var _sample_cache={}
+func starter_preview():
+	var row=line()
+	row.custom_minimum_size.y=62
+	if not furnished:
+		title("Empty room   ·   ready to decorate",row)
+		return
+	var sample=H.furnished(H.TYPES[kind],0,0)
+	for item in sample.layout:
+		if not _sample_cache.has(item.catalog):
+			_sample_cache[item.catalog]=ImageTexture.create_from_image(preload("res://ui/cottage_preview.gd").render(item.catalog))
+		var icon=TextureRect.new()
+		icon.texture=_sample_cache[item.catalog]
+		icon.tooltip_text=Catalog.get_def(item.catalog).name
+		icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		row.add_child(icon)
