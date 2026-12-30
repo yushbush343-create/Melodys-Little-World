@@ -106,3 +106,8 @@ No live code, build or test claims without evidence. Keep plan, memo, design and
 ## Character collection refinement checkpoint (2026-12-30)
 - [x] Seven-wave art refinement of the owner's approved twenty shared-base designs, including geometry depth, expressive sewn facial details, thematic front/rear accessories and materials, independently removable assembly tags and exact geometry checks. Six plus one verified named clips per model; 73,060 native model/rig/playback checks. [Art refinement evidence](ATELIER-REFINEMENT-QA.md).
 - [ ] In-game integration and complete wardrobe/appearance/animation menu, local saved looks, gesture catalog, autonomous and all-camera behavior, full software and Android device acceptance remain open. No new APK in this art-only milestone.
+
+
+## Atelier II + motion gate (2026-12-30)
+- [x] Further seven-wave refinement of all twenty approved models, actual detailed new geometry and tailored fit, independently verified 60 Hz clip choreography, 173,964 native checks and 120/120 common-clock improvements. [Atelier II QA](ATELIER-II-FLUID-MOTION-QA.md).
+- [ ] Integrate approved polished GLBs and preview adapter into the actual Android game and complete the full wardrobe/appearance/Animate menu/behavior and persistence roadmap. Physical device gate open.
