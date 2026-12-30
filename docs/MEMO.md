@@ -93,3 +93,8 @@ Owner corrected initial additional forty: all looked too similar, wanted actual 
 ## 2026-12-30 — Collector edition, all sixty
 
 All 60 revised private designs supersede earlier 20+40 for future integration. Owner requested creative signature improvements and permitted small scale changes; implementation chose unchanged scale/anatomy. Added 2,817,770 triangles (21,792,076 total across separate models), retained all prior geometry, all 420 animation instances, verified 513,360 native pose checks, 6,460 dye and 2,735 hide/restore tests. Edits and source packs verified and private. [Collector QA](COLLECTOR-60-UPGRADE-QA.md). Actual QA22B game integration, new APK and device validation remain open.
+
+
+## 2026-12-30 — Reference plush atelier (+20)
+
+Twenty additional reference-inspired plush costume assets IDs 61–80 completed. Prior collector 60 unchanged. Exact standing rig/rest geometry, 8,545,456 dressed triangles across 20 (4,716,736 added), six linked plush-pile channels per model, 19 separate optional prop exports, 140 real clips including 20 newly authored signature performances, 171,120 native motion checks passed. [Plush atelier QA](REFERENCE-PLUSH-ATELIER-QA.md). Total inventory now 80 designs; private source and animated packs. Actual game integration and Android testing still open.

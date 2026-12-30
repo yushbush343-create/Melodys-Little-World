@@ -126,3 +126,8 @@ No live code, build or test claims without evidence. Keep plan, memo, design and
 ## Collector edition (2026-12-30)
 - [x] Upgrade all sixty with individually distinct signature geometry, coordinated palettes and independently removable parts; preserve previous geometry and motion, verify native import and archived editable sources. [Collector QA](COLLECTOR-60-UPGRADE-QA.md).
 - [ ] Integrate only these superseding collector assets into actual private QA22B-based game with all customization, wardrobe, animation, autonomy and save contracts; retain earlier saves and original hero, then build/test the APK and verify on Android hardware.
+
+
+## Reference plush atelier (2026-12-30)
+- [x] Build and verify twenty additional reference-inspired private models IDs 61–80 with individually tailored costumes, plush materials, separate optional props and new signature motions. [Plush atelier QA](REFERENCE-PLUSH-ATELIER-QA.md).
+- [ ] Integrate all 80 current models (collector IDs 1–60 plus plush atelier IDs 61–80) with optional equipment, wardrobe, all-camera animation/emote controls, autonomy and appearance persistence into private QA22B game. Build and verify Android APK/device.
