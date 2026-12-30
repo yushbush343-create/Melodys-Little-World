@@ -13,6 +13,23 @@ func _initialize()->void:run.call_deferred()
 func pick(game:Node,id:String)->void:
 	game._character_model_requested(id)
 	while not game._pending_model.is_empty():await process_frame
+func check_feet(actor:Node3D)->void:
+	var player:AnimationPlayer=actor._player
+	var body:Node3D=actor.find_child("MelodyStandingRig",true,false)
+	for gait in actor.Gaits.GAITS:
+		var g:Dictionary=actor.Gaits.GAITS[gait]
+		player.play(gait)
+		var worst:=0.
+		for side in [["L",0.],["R",.5]]:
+			var foot:Node3D=body.find_child("Foot_"+side[0],true,false)
+			var rest_z:float=foot.position.z+foot.get_parent().position.z+foot.get_parent().get_parent().position.z
+			for i in 12:
+				var t:float=g.duty*i/12.
+				player.seek(fposmod(t+side[1],1.),true)
+				var at:Vector3=body.global_transform.affine_inverse()*foot.global_position
+				worst=maxf(worst,maxf(absf(at.y-actor.Gaits.FOOT_Y),absf(at.z-rest_z-g.step*(.5-t/g.duty))))
+		ok(worst<.005,"%s %s keeps planted feet still (%.4f m)"%[actor.entry.id,gait,worst])
+	player.play("idle")
 func check_warmup()->void:
 	var warm:ArrayMesh=load("res://scene/atelier_warmup.tres")
 	var kinds:={}
@@ -40,6 +57,7 @@ func run()->void:
 		if actor==null or actor.entry.id!=id:
 			ok(false,id+" load")
 			continue
+		check_feet(actor)
 		ok(not room.get_character_model().visible,id+" hides hero")
 		ok(actor._slots.size()==row.slots.size(),id+" slots")
 		for slot in row.slots:ok(actor._slots.has(slot[0]),id+" slot "+slot[0])
@@ -91,6 +109,16 @@ func run()->void:
 	var from:Vector3=room.get_character().position
 	for i in 20:room._process(.05)
 	ok(room.get_character().position.distance_to(from)>.2 and room.get_atelier()._player.assigned_animation=="walk","walks")
+	for gait in ["run","sneak","skip"]:
+		room.set_locomotion(gait)
+		from=room.get_character().position
+		room.set_character_target(room.to_global(Vector3(-.4,0,1.1) if from.x>.2 else Vector3(1.75,0,1.43)))
+		var used:=false
+		for i in 30:
+			room._process(.05)
+			used=used or room.get_atelier()._player.assigned_animation==gait
+		ok(used and room.get_character().position.distance_to(from)>.2,gait+" moves her with its own clip")
+	room.set_locomotion("walk")
 	game._world_requested("new_furnished","","Atelier test")
 	await pick(game,"atelier_45")
 	# Fast taps: only the last choice may land, and choosing the hero cancels.

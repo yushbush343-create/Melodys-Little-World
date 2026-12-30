@@ -3,6 +3,7 @@ extends Node3D
 ## hero. Clothing slots, dyes and motion clips all come from the model's GLB.
 const DIR := "res://assets/atelier/"
 const INDEX := preload("res://assets/atelier/index.json")
+const Gaits := preload("res://scene/atelier_gaits.gd")
 const HEIGHT_SCALE := .94 # 1.35 m authored body -> the hero's 1.27 m envelope.
 const BLEND := .18
 # The authored walk eases in and out of rest; only this span repeats exactly.
@@ -87,6 +88,7 @@ func setup(id:String)->bool:
 	_model.scale=Vector3.ONE*HEIGHT_SCALE
 	_player=_model.find_children("*","AnimationPlayer",true,false)[0]
 	_player.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	Gaits.add_to(_player)
 	_player.get_animation("idle").loop_mode=Animation.LOOP_LINEAR
 	for label in ["Eye_L","Eye_R"]:_eyes.append(_model.find_child(label,true,false))
 	for mesh:MeshInstance3D in _model.find_children("*","MeshInstance3D",true,false):
@@ -141,12 +143,15 @@ func get_emotes()->Array[Dictionary]:
 
 func duration(clip:String)->float:return _player.get_animation(clip).length
 
-## speed is ground metres per second; the walk clip follows it so feet do not slide.
+## speed is ground metres per second; walking clips follow it so feet do not slide.
 func animate(clip:String,dt:float,speed:float,eyes_closed:float)->void:
 	if _player.assigned_animation!=clip or not _player.is_playing() and clip in ["idle","walk"]:
 		_player.play(clip,BLEND)
 		if clip=="walk":_player.seek(WALK_START)
-	_player.advance(dt*(speed/WALK_METRES*WALK_CYCLE if clip=="walk" else 1.))
+	var rate:=1.
+	if clip=="walk":rate=speed/WALK_METRES*WALK_CYCLE
+	elif Gaits.GAITS.has(clip):rate=speed/(Gaits.stride(clip)*HEIGHT_SCALE)
+	_player.advance(dt*rate)
 	if clip=="walk" and _player.current_animation_position>=WALK_START+WALK_CYCLE:
 		_player.seek(WALK_START+fposmod(_player.current_animation_position-WALK_START,WALK_CYCLE))
 	for eye in _eyes:eye.scale.y*=1.-.91*eyes_closed

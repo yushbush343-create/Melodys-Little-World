@@ -732,8 +732,7 @@ func _process(delta: float) -> void:
 				for next_index in range(_index+2,mini(_waypoints.size(),_index+10)):
 					remaining+=_waypoints[next_index-1].distance_to(_waypoints[next_index])
 					if remaining>1.3:break
-		var pace:float={"walk":WALK_SPEED,"run":1.85,"sneak":.57,"skip":1.18}.get(gait,WALK_SPEED)
-		if _atelier:pace*=Atelier.PACE
+		var pace:=_gait_pace(gait)
 		var desired := minf(pace,maxf(0.24,sqrt(3.8*remaining)))
 		_speed = move_toward(_speed,desired,dt*(6.0 if gait=="run" else 3.8))
 		var step := old.move_toward(target,dt*_speed)
@@ -782,17 +781,21 @@ func _process(delta: float) -> void:
 	elif (moving or pace_preview) and gait!="walk":_pose_state=gait
 	_animate_plush()
 
+func _gait_pace(gait:String)->float:
+	var pace:float={"walk":WALK_SPEED,"run":1.85,"sneak":.57,"skip":1.18}.get(gait,WALK_SPEED)
+	return pace*Atelier.PACE if _atelier else pace
+
 func _animate_atelier() -> void:
 	var clip:="idle"
 	if _reduced_motion:clip="neutral"
 	elif not _character_emote.is_empty() and _emote_release<0.:clip=_character_emote
-	elif _lean>.3:clip="walk"
+	elif _lean>.3:clip=_effective_gait()
 	elif _pet_time>0.:clip="ear_twitch"
 	elif _cozy_action=="greet":clip="wave"
 	elif _cozy_action=="tea":clip="bow"
 	var hop:=sin(PI*_jump_elapsed/JUMP_TIME)*.30 if _jump_elapsed>=0. else 0.
 	_visual.transform=Transform3D(Basis.IDENTITY,Vector3(0,maxf(0.,hop),0))
-	_atelier.animate(clip,_motion_delta,_speed if _speed>0. else WALK_SPEED*Atelier.PACE,1. if _cozy_action=="nap" else 0.)
+	_atelier.animate(clip,_motion_delta,_speed if _speed>0. else _gait_pace(_effective_gait()),1. if _cozy_action=="nap" else 0.)
 
 func _animate_plush() -> void:
 	if _atelier:
