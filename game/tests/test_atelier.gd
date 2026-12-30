@@ -10,7 +10,22 @@ func ok(value:bool,what:String)->void:
 		failed+=1
 		print("FAIL ",what)
 func _initialize()->void:run.call_deferred()
+func pick(game:Node,id:String)->void:
+	game._character_model_requested(id)
+	while not game._pending_model.is_empty():await process_frame
+func check_warmup()->void:
+	var warm:ArrayMesh=load("res://scene/atelier_warmup.tres")
+	var kinds:={}
+	for i in warm.get_surface_count():kinds[Atelier.shader_kind(warm.surface_get_material(i))]=true
+	for row in Atelier.get_presets():
+		var model:Node=load(Atelier.path_for(row.id)).instantiate()
+		var missing:=0
+		for mesh in model.find_children("*","MeshInstance3D",true,false):
+			for i in mesh.mesh.get_surface_count():missing+=int(not kinds.has(Atelier.shader_kind(mesh.mesh.surface_get_material(i))))
+		ok(missing==0,row.id+" shaders are all warmed")
+		model.free()
 func run()->void:
+	check_warmup()
 	var game:Node=load("res://main.tscn").instantiate()
 	root.add_child(game)
 	await process_frame
@@ -20,7 +35,7 @@ func run()->void:
 	ok(Atelier.get_presets().size()==60,"sixty presets")
 	for row:Dictionary in Atelier.INDEX.data:
 		var id:String=row.id
-		game._character_model_requested(id)
+		await pick(game,id)
 		var actor:Atelier=room.get_atelier()
 		if actor==null or actor.entry.id!=id:
 			ok(false,id+" load")
@@ -77,7 +92,18 @@ func run()->void:
 	for i in 20:room._process(.05)
 	ok(room.get_character().position.distance_to(from)>.2 and room.get_atelier()._player.assigned_animation=="walk","walks")
 	game._world_requested("new_furnished","","Atelier test")
-	game._character_model_requested("atelier_45")
+	await pick(game,"atelier_45")
+	# Fast taps: only the last choice may land, and choosing the hero cancels.
+	game._character_model_requested("atelier_03")
+	ok(room.get_atelier().entry.id=="atelier_45","old model stays while loading")
+	await pick(game,"atelier_04")
+	for i in 30:await process_frame
+	ok(room.get_atelier().entry.id=="atelier_04","last tap wins")
+	game._character_model_requested("atelier_05")
+	game._character_model_requested("original")
+	for i in 30:await process_frame
+	ok(room.get_atelier()==null,"hero cancels pending model")
+	await pick(game,"atelier_45")
 	game._wardrobe_color(room.get_atelier().entry.dyes[0][0],"#ABCDEF")
 	# Durable save through the actual world store.
 	game._wardrobe_choice(room.get_atelier().entry.slots[1][0],"off")

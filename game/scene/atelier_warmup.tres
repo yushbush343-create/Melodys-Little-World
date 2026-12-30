@@ -1,0 +1,143 @@
+[gd_resource type="ArrayMesh" format=3]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qa3jy"]
+resource_name = "Arm • soft textile"
+cull_mode = 2
+albedo_color = Color(0.9843137, 0.9411764, 0.89411765, 1)
+roughness = 0.78
+normal_enabled = true
+normal_scale = 0.29
+metadata/extras = {
+"collector_colorway": "storybook_melody"
+}
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gcrc5"]
+resource_name = "Atelier · Binding"
+cull_mode = 2
+albedo_color = Color(0.6196078, 0.3137255, 0.43529415, 1)
+roughness = 0.66
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_yxko2"]
+resource_name = "Clear Visor"
+transparency = 4
+albedo_color = Color(0.6509804, 0.79607844, 0.8627451, 0.065)
+roughness = 0.14
+normal_enabled = true
+normal_scale = 0.29
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_woptc"]
+resource_name = "S46_Bicolour_parcel_knot|Leaf"
+cull_mode = 2
+albedo_color = Color(0.5568628, 0.717647, 0.77254903, 1)
+roughness = 0.8
+uv1_scale = Vector3(2, 2, 1)
+texture_filter = 0
+metadata/extras = {
+"display_technique": "Icy orchid 64-grid textile and pixel postage",
+"dye_region": "S46_Bicolour_parcel_knot|Leaf"
+}
+metadata/_gltf_primary_texture_coord = 1
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fw8ka"]
+resource_name = "Arm • soft textile"
+cull_mode = 2
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.95686275, 0.9019608, 1)
+metadata/extras = {
+"finish_recipe": "cel-shaded panels"
+}
+metadata/_gltf_primary_texture_coord = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wvlyh"]
+resource_name = "S60 · Pixel parade video champion · mint"
+cull_mode = 2
+albedo_color = Color(0.36078432, 0.9137255, 0.83529407, 1)
+roughness = 0.32
+emission_enabled = true
+emission = Color(0.15313676, 0.42993262, 0.3906708, 1)
+metadata/extras = {
+"dye_region": "mint"
+}
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_sfrvx"]
+resource_name = "Peach arcade champion • iris"
+cull_mode = 2
+albedo_color = Color(0.5647059, 0.53333336, 0.9372549, 1)
+metallic = 0.13
+roughness = 0.37
+emission_enabled = true
+emission = Color(0.20115991, 0.18819183, 0.35515574, 1)
+normal_enabled = true
+normal_scale = 0.6
+metadata/extras = {
+"dye_region": "iris",
+"finish_recipe": "engraved pixel circuitry"
+}
+metadata/_gltf_primary_texture_coord = 0
+
+[resource]
+_surfaces = [{
+"aabb": AABB(0, 0, 0, 0.001, 0.001, 1e-05),
+"attribute_data": PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63),
+"format": 34359738391,
+"material": SubResource("StandardMaterial3D_qa3jy"),
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 3,
+"vertex_data": PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 111, 18, 131, 58, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 111, 18, 131, 58, 0, 0, 0, 0, 255, 127, 255, 127, 255, 255, 255, 191, 255, 127, 255, 127, 255, 255, 255, 191, 255, 127, 255, 127, 255, 255, 255, 191)
+}, {
+"aabb": AABB(0, 0, 0, 0.001, 0.001, 1e-05),
+"attribute_data": PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63),
+"format": 34359738391,
+"material": SubResource("StandardMaterial3D_gcrc5"),
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 3,
+"vertex_data": PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 111, 18, 131, 58, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 111, 18, 131, 58, 0, 0, 0, 0, 255, 127, 255, 127, 255, 255, 255, 191, 255, 127, 255, 127, 255, 255, 255, 191, 255, 127, 255, 127, 255, 255, 255, 191)
+}, {
+"aabb": AABB(0, 0, 0, 0.001, 0.001, 1e-05),
+"attribute_data": PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63),
+"format": 34359738391,
+"material": SubResource("StandardMaterial3D_yxko2"),
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 3,
+"vertex_data": PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 111, 18, 131, 58, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 111, 18, 131, 58, 0, 0, 0, 0, 255, 127, 255, 127, 255, 255, 255, 191, 255, 127, 255, 127, 255, 255, 255, 191, 255, 127, 255, 127, 255, 255, 255, 191)
+}, {
+"aabb": AABB(0, 0, 0, 0.001, 0.001, 1e-05),
+"attribute_data": PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63),
+"format": 34359738391,
+"material": SubResource("StandardMaterial3D_woptc"),
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 3,
+"vertex_data": PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 111, 18, 131, 58, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 111, 18, 131, 58, 0, 0, 0, 0, 255, 127, 255, 127, 255, 255, 255, 191, 255, 127, 255, 127, 255, 255, 255, 191, 255, 127, 255, 127, 255, 255, 255, 191)
+}, {
+"aabb": AABB(0, 0, 0, 0.001, 0.001, 1e-05),
+"attribute_data": PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63),
+"format": 34359738391,
+"material": SubResource("StandardMaterial3D_fw8ka"),
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 3,
+"vertex_data": PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 111, 18, 131, 58, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 111, 18, 131, 58, 0, 0, 0, 0, 255, 127, 255, 127, 255, 255, 255, 191, 255, 127, 255, 127, 255, 255, 255, 191, 255, 127, 255, 127, 255, 255, 255, 191)
+}, {
+"aabb": AABB(0, 0, 0, 0.001, 0.001, 1e-05),
+"attribute_data": PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63),
+"format": 34359738391,
+"material": SubResource("StandardMaterial3D_wvlyh"),
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 3,
+"vertex_data": PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 111, 18, 131, 58, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 111, 18, 131, 58, 0, 0, 0, 0, 255, 127, 255, 127, 255, 255, 255, 191, 255, 127, 255, 127, 255, 255, 255, 191, 255, 127, 255, 127, 255, 255, 255, 191)
+}, {
+"aabb": AABB(0, 0, 0, 0.001, 0.001, 1e-05),
+"attribute_data": PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 63),
+"format": 34359738391,
+"material": SubResource("StandardMaterial3D_sfrvx"),
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 3,
+"vertex_data": PackedByteArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 111, 18, 131, 58, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 111, 18, 131, 58, 0, 0, 0, 0, 255, 127, 255, 127, 255, 255, 255, 191, 255, 127, 255, 127, 255, 255, 255, 191, 255, 127, 255, 127, 255, 255, 255, 191)
+}]

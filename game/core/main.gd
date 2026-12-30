@@ -17,6 +17,8 @@ var _portrait:Camera3D
 var _portrait_stage:Node3D
 var _portrait_lights:Array[DirectionalLight3D]=[]
 var _studio_active:=false
+# Model being read on a worker thread; the current one stays live until then.
+var _pending_model:=""
 var room: Node3D
 var rig: Camera3D
 var hud: Control
@@ -176,6 +178,7 @@ func _ready() -> void:
 	_load_room(false)
 	_dirty=false
 	_edit_status()
+	_warm_atelier_shaders()
 
 func _apply_options(value:Dictionary,mark_dirty:=true)->void:
 	options=graphics.apply(value)
@@ -186,6 +189,28 @@ func _apply_options(value:Dictionary,mark_dirty:=true)->void:
 	hud.set_settings(options)
 	hud.set_diagnostics(graphics.get_diagnostics())
 	if mark_dirty: _mark_dirty()
+
+# First draw of a new shader stalls for up to seconds; pay that behind the
+# splash. The hidden mesh stays because its materials keep the shaders alive.
+func _warm_atelier_shaders()->void:
+	var warm:=MeshInstance3D.new()
+	warm.name="AtelierWarmup"
+	warm.mesh=preload("res://scene/atelier_warmup.tres")
+	warm.layers=2
+	room.add_child(warm)
+	warm.global_position=room.get_character().global_position+Vector3.UP*.5
+	# Studio lamps need their own variants: draw that view once, never shown.
+	_studio_active=true
+	_update_fitting_lights()
+	_update_portrait()
+	_portrait.make_current()
+	for node in [warm,_portrait]+_portrait_lights:node.force_update_transform()
+	RenderingServer.force_draw(false)
+	_studio_active=false
+	_update_fitting_lights()
+	rig.make_current()
+	await RenderingServer.frame_post_draw
+	warm.hide()
 
 func _mark_dirty()->void:
 	if _loading_world:return
@@ -238,9 +263,25 @@ func _atelier_requested(design:Dictionary)->bool:
 	_refresh_character()
 	return ok
 
+func _finish_pending_model()->void:
+	var path:=Atelier.path_for(_pending_model)
+	var status:=ResourceLoader.load_threaded_get_status(path)
+	if status==ResourceLoader.THREAD_LOAD_IN_PROGRESS:return
+	var id:=_pending_model
+	_pending_model=""
+	# Held through the swap so the actor's own load() is served from cache.
+	var scene:Resource=ResourceLoader.load_threaded_get(path) if status==ResourceLoader.THREAD_LOAD_LOADED else null
+	if scene!=null and _atelier_requested({"model":id}):
+		room.set_character_idle(Motion.DEFAULT_IDLE)
+		hud.notify_status("Now wearing: "+str(Atelier.find_entry(id).name))
+	else:hud.notify_status("That look could not be loaded; previous look kept")
+
 func _character_model_requested(id:String)->void:
+	_pending_model=""
 	if Atelier.owns({"model":id}):
-		if _atelier_requested({"model":id}):room.set_character_idle(Motion.DEFAULT_IDLE)
+		if ResourceLoader.load_threaded_request(Atelier.path_for(id))==OK:
+			_pending_model=id
+			hud.notify_status("Getting her dressed…")
 		else:hud.notify_status("That look could not be loaded; previous look kept")
 		return
 	var preset:Dictionary={}
@@ -535,6 +576,7 @@ func _apply_world_data(state:Dictionary)->bool:
 	# The old layout is recoverable and the active-slot pointer isn't changed
 	# until the candidate is known spatially valid. Every layout reserves spawn.
 	if state.is_empty():return false
+	_pending_model=""
 	if not Collection.is_valid_state(state.get("character_design",{})) or not Motion.is_valid_idle(state.get("idle",Motion.DEFAULT_IDLE)) or not Motion.is_valid_mood(state.get("mood","neutral")) or not Motion.is_valid_locomotion(state.get("locomotion","walk")) or not WardrobeScript.is_valid_state(state.get("wardrobe",{})) or not WorldSaveScript.is_valid_autonomy(state.get("autonomy",{})):return false
 	var previous:=_capture_state()
 	var previous_history:Dictionary=placement.capture_editor_history()
@@ -803,6 +845,7 @@ func _edit_action(action:String)->void:
 func _process(delta:float)->void:
 	if _app_paused or options.is_empty():return
 	if _studio_active:_update_portrait()
+	if not _pending_model.is_empty():_finish_pending_model()
 	if _dirty:
 		_save_delay-=delta
 		if _save_delay<=0.0:_save_room(false)

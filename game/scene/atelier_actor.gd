@@ -26,6 +26,15 @@ static func find_entry(id:Variant)->Dictionary:
 		if row.id==id:return row
 	return {}
 
+static func path_for(id:String)->String:return DIR+str(find_entry(id).get("file",""))
+
+# Everything that makes Godot build a separate shader for a material.
+static func shader_kind(m:BaseMaterial3D)->String:
+	var k:=[m.transparency,m.cull_mode,m.shading_mode,m.diffuse_mode,m.specular_mode,m.blend_mode,m.depth_draw_mode,m.texture_filter,m.metallic_texture_channel,m.roughness_texture_channel]
+	for i in BaseMaterial3D.FEATURE_MAX:k.append(int(m.get_feature(i)))
+	for i in BaseMaterial3D.FLAG_MAX:k.append(int(m.get_flag(i)))
+	return str(k)
+
 static func owns(raw:Variant)->bool:
 	return raw is Dictionary and raw.get("model") is String and raw.model.begins_with("atelier_")
 
@@ -64,7 +73,7 @@ static func canonical_state(raw:Dictionary)->Dictionary:
 
 func setup(id:String)->bool:
 	entry=find_entry(id)
-	var scene:=load(DIR+str(entry.get("file",""))) as PackedScene
+	var scene:=load(path_for(id)) as PackedScene
 	if scene==null:return false
 	_model=scene.instantiate()
 	add_child(_model)
