@@ -173,8 +173,8 @@ func _rebuild() -> void:
 			_field = _line_edit("World name","")
 			_field.max_length = 48
 			_button("template","Blank bedroom","Choose new world template",func():
-				_template="furnished" if _template=="blank" else "blank"
-				_buttons["template"].text="Blank bedroom" if _template=="blank" else "Furnished")
+				_template={"blank":"furnished","furnished":"cottage","cottage":"blank"}[_template]
+				_buttons["template"].text={"blank":"Blank bedroom","furnished":"Furnished","cottage":"Cottage"}[_template])
 			_make_scroll()
 			_button("prev","Up","Scroll previous worlds",func(): _scroll(-1))
 			_button("next","Down","Scroll more worlds",func(): _scroll(1))
@@ -343,7 +343,7 @@ func _catalog_matches(d:Dictionary) -> bool:
 	if _category!="All" and str(d.get("category",""))!=_category:
 		return false
 	var needle := _search.strip_edges().to_lower()
-	return needle.is_empty() or needle in (str(d.get("name",""))+" "+str(d.get("id",""))+" "+str(d.get("category",""))+" "+str(d.get("mount",""))).to_lower()
+	return needle.is_empty() or needle in (str(d.get("name",""))+" "+str(d.get("id",""))+" "+str(d.get("category",""))+" "+str(d.get("mount",""))+" "+str(d.get("collection",""))).to_lower()
 
 func _list_button(text:String,hint:String,fn:Callable,active:bool=false) -> Button:
 	var v := Button.new()
@@ -560,6 +560,7 @@ func _refresh_tools() -> void:
 	var has_selection:=selected>0
 	var has_pending:=not str(_context.get("pending_label","")).is_empty() or bool(_context.get("moving",false))
 	var multi:=bool(_context.get("multi",false))
+	_tool_row(["cottage"],["Cottage map, finishes & storage"],[true])
 	_tool_row(["move","redo"],["Move item","Redo"],[has_selection,bool(_context.get("can_redo",false))])
 	_tool_section("How it moves")
 	_tool_row(["rotate_step","snap"],["Rotate: %d°" % roundi(float(_context.get("rotate_step",45))),"Snap: "+str(_context.get("snap_mode","grid")).capitalize()],[true,true])

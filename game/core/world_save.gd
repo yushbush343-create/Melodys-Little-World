@@ -455,6 +455,7 @@ func _new_world(name: String, data: Dictionary) -> String:
 
 func create_world(name: String, template: String = "blank") -> String:
 	var state:=default_state()
+	if template=="cottage":return _new_world(_name(name),House.unpack(state,House.complete(),0))
 	state.template=template
 	return _new_world(_name(name),state)
 

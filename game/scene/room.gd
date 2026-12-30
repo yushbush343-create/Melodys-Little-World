@@ -866,3 +866,6 @@ func _animate_plush() -> void:
 		eye.scale.y *= 1.0-0.91*blink
 
 	_motion.apply(_effective_idle(),_idle_motion_time,_character_emote,0.0 if _character_emote.is_empty() else clampf(_emote_elapsed/maxf(.01,Motion.duration(_character_emote)),0.,1.),_idle_weight,_motion_delta,_reduced_motion,_effective_gait() if _lean>.0001 else "",_stride_phase,_lean,_jump_elapsed/JUMP_TIME if _jump_elapsed>=0. else -1.,_character_mood,clampf(_emote_release/.18,0.,1.) if _emote_release>=0. else 1.)
+
+func set_custom_shell(enabled:bool):
+	_bedroom.visible=not enabled

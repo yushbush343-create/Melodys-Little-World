@@ -180,6 +180,7 @@ func _ready() -> void:
 	_refresh_wardrobe()
 	_refresh_character()
 	_refresh_world_ui()
+	_start_cottage()
 	_load_room(false)
 	_dirty=false
 	_edit_status()
@@ -241,6 +242,7 @@ func _placement_changed()->void:
 
 func _capture_state()->Dictionary:
 	var state:Dictionary={"settings":options.duplicate(true),"layout":placement.get_layout(),"playing":_was_playing if editing else playing,"style":room_style.get_style(),"favorites":favorites.duplicate(),"template":room.get_template()}
+	if not cottage.is_empty():state.cottage=cottage.duplicate(true)
 	if wardrobe!=null:
 		var look:Dictionary=wardrobe.get_state()
 		if not look.is_empty():state["wardrobe"]=look
@@ -647,6 +649,7 @@ func _apply_world_data(state:Dictionary)->bool:
 		editing=was_editing
 		_edit_status()
 		return false
+	_install_house(state)
 	_atelier_looks=state.get("atelier_looks",{}).duplicate(true)
 	_remember_atelier_look() # rooms saved before atelier_looks existed
 	favorites.assign(state.get("favorites",[]))
@@ -715,11 +718,11 @@ func _switch_world(id:String)->bool:
 
 func _world_requested(action:String,id:String,name:String)->void:
 	match action:
-		"new","new_blank","new_furnished":
+		"new","new_blank","new_furnished","new_cottage":
 			if _dirty and not world_save.get_active_id().is_empty() and not _save_room(false):
 				hud.notify_status("Save your current room before creating another")
 				return
-			var created:String=world_save.create_world(name,"furnished" if action=="new_furnished" else "blank")
+			var created:String=world_save.create_world(name,"cottage" if action=="new_cottage" else ("furnished" if action=="new_furnished" else "blank"))
 			if created.is_empty():
 				hud.notify_status("Enter a room name and try again")
 			else:
@@ -817,6 +820,9 @@ func _edit_status()->void:
 	if not _status.is_empty():hud.set_edit_status(_status)
 
 func _edit_action(action:String)->void:
+	if action=="cottage":
+		_show_cottage()
+		return
 	if not editing:return
 	if action!="place_cancel":
 		pending_sticker.clear()
@@ -1008,6 +1014,7 @@ func _notification(what: int) -> void:
 		_save_room(false)
 
 func _input(event: InputEvent) -> void:
+	if cottage_panel and cottage_panel.visible:return
 	# A second pointer can open the notebook during a world gesture. Never let
 	# its remaining captured drag/release rotate or move behind the modal.
 	if is_instance_valid(hud) and hud.call("is_menu_open"):
@@ -1027,6 +1034,7 @@ func _input(event: InputEvent) -> void:
 		_unhandled_input(event)
 
 func _unhandled_input(event: InputEvent) -> void:
+	if cottage_panel and cottage_panel.visible:return
 	if _app_paused:
 		return
 	if event.is_action_pressed("ui_cancel"):
@@ -1101,3 +1109,102 @@ func _unhandled_input(event: InputEvent) -> void:
 			rig.call("orbit", event.position - mouse_last)
 		mouse_last = event.position
 		get_viewport().set_input_as_handled()
+
+const House=preload("res://core/cottage.gd")
+const Shell=preload("res://scene/cottage_shell.gd")
+const CottagePanel=preload("res://ui/cottage_panel.gd")
+var cottage:Dictionary={}
+var cottage_panel:CottagePanel
+var shell:Shell
+
+func _start_cottage():
+	cottage_panel=CottagePanel.new()
+	add_child(cottage_panel)
+	cottage_panel.requested.connect(_commit_plan)
+	cottage_panel.inventory.connect(_inventory)
+	cottage_panel.cutaway_changed.connect(func(open):
+		if shell:shell.cutaway(open))
+	cottage_panel.visibility_changed.connect(func():
+		if shell and not cottage_panel.visible:shell.cutaway(true))
+
+func _show_cottage():
+	_cancel_placement()
+	cottage_panel.present(House.pack(_capture_state()),placement.get_selected_info())
+
+func _install_house(state:Dictionary):
+	cottage=state.get("cottage",{}).duplicate(true)
+	if shell:
+		room.remove_child(shell)
+		shell.queue_free()
+		shell=null
+	room.set_custom_shell(false)
+	placement.protected_ids=[]
+	if cottage.is_empty():return
+	var current:Dictionary=cottage.rooms[int(cottage.active)]
+	placement.protected_ids=current.storage.keys()
+	if current.template=="furnished":return
+	room.set_custom_shell(true)
+	shell=Shell.new()
+	room.add_child(shell)
+	shell.build(cottage)
+
+func _commit_plan(h:Dictionary,target:int):
+	if not House.valid(h) or target<0 or target>=h.rooms.size():return
+	if not _save_room(false):
+		cottage_panel.hint.text="Could not save the current room."
+		return
+	var previous=_capture_state()
+	var history:Dictionary=placement.capture_editor_history()
+	var next=House.unpack(previous,h,target)
+	if not _apply_world_data(next):
+		cottage_panel.hint.text="That arrangement does not fit."
+		return
+	if not _save_room(false):
+		_apply_world_data(previous)
+		placement.restore_editor_history(history)
+		_set_edit(true)
+		cottage_panel.hint.text="Could not save. Reverted changes."
+		return
+	_set_edit(true)
+	_show_cottage()
+
+func _inventory(owner:String,item:String,retrieve:bool):
+	var h=House.pack(_capture_state())
+	var r:Dictionary=h.rooms[h.active]
+	var bin:Array=r.storage.get(owner,[])
+	var container:Dictionary=placement._find(r.layout,owner)
+	if container.is_empty() or not container.state or Catalog.get_def(container.catalog).interactive!="drawer":return
+	if retrieve:
+		var record:Dictionary=placement._find(bin,item)
+		if record.is_empty():return
+		bin.erase(record)
+		record.id=placement._next_id("i",r.layout)
+		r.layout.append(record)
+		var found=false
+		for x in range(-6,7):
+			for z in range(-4,5):
+				record.x=x*.5
+				record.z=z*.5
+				if not placement._canonical(r.layout,false).is_empty():
+					found=true
+					break
+			if found:break
+		if not found:
+			cottage_panel.hint.text="Clear a floor space first."
+			return
+	else:
+		var record:Dictionary=placement._find(r.layout,item)
+		if record.is_empty() or item==owner:return
+		var spec:Dictionary=Catalog.get_def(record.catalog)
+		if spec.mount!="table" or spec.interactive=="drawer" or bin.size()>=12 or r.layout.any(func(row):return row.support==item):
+			cottage_panel.hint.text="Choose a loose tabletop item. Each container holds 12."
+			return
+		r.layout.erase(record)
+		record.id=placement._next_id("bin",bin)
+		record.support="floor"
+		record.y=.045
+		record.group=""
+		bin.append(record)
+	if bin.is_empty():r.storage.erase(owner)
+	else:r.storage[owner]=bin
+	_commit_plan(h,h.active)

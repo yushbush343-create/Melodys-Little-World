@@ -337,10 +337,15 @@ func _make(r:Dictionary,style:String)->Node3D:
 			return null
 	return prop
 
+var protected_ids:Array=[]
+
 func _commit(input:Array,fix_y:bool,style:String,record_history:bool)->bool:
 	var clean:=_canonical(input,fix_y)
 	if clean.is_empty(): return false
 	var rows:Array[Dictionary]=clean.rows
+	if record_history:
+		for id in protected_ids:
+			if _find(rows,id).is_empty():return _fail("Empty the drawer before removing it")
 	var blocks:Array[Rect2]=clean.blocks
 	if rows==_layout and style==_style:
 		last_error=""

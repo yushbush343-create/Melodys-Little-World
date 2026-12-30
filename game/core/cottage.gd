@@ -44,3 +44,53 @@ static func valid(h:Variant)->bool:
 		for side in SIDES:
 			if cells.has(p+side):queue.append(p+side)
 	return cells.is_empty()
+
+# Local coordinates keep existing furniture transforms intact across plan edits.
+const PRESETS={
+	"Bedroom":["sleigh_bed","wardrobe","nightstand","dressing_table","ottoman"],
+	"Kitchen":["farm_sink","refrigerator","range_oven","island","breakfast_stool"],
+	"Tea nook":["tea_table","china_hutch","bistro_chair","serving_cart","bistro_chair"],
+	"Bathroom":["soaking_tub","linen_cabinet","washstand","laundry_hamper","bath_mat"],
+	"Nursery":["cot","changing_station","stacking_tower","toy_chest","nursery_rocker"],
+	"Hobby room":["craft_desk","easel","art_trolley","studio_bench","yarn_basket"],
+	"Porch":["swing_bench","shoe_rack","boot_basket","porch_rocker","welcome_mat"],
+	"Garden":["gazebo","bird_fountain","flower_bed","garden_bridge","topiary"]
+}
+const SPOTS=[Vector2(-1.99,-1.19),Vector2(2.52,-1.65),Vector2(1.10,-1.65),Vector2(-1.99,1.45),Vector2(2.6,1.73)]
+static func furnished(kind:String,x:int,z:int)->Dictionary:
+	var r=room(kind,x,z)
+	var theme=TYPES.find(kind)
+	r.back=theme*3
+	r.left=theme*3
+	r.floor=theme*2
+	for i in SPOTS.size():
+		r.layout.append({"id":"starter_"+str(i),"catalog":"home_"+PRESETS[kind][i]+"_"+str((i+theme)%4),
+			"x":SPOTS[i].x,"y":.045,"z":SPOTS[i].y,"yaw":0,"scale":1,"variant":theme%4,"support":"floor","group":"","state":false})
+	return r
+
+static func complete()->Dictionary:
+	var h={"rooms":[],"active":0}
+	for i in TYPES.size():
+		h.rooms.append(furnished(TYPES[i],i%3,floori(i/3.0)))
+	return h
+
+static func pack(state:Dictionary)->Dictionary:
+	var h:Dictionary=state.get("cottage",start()).duplicate(true)
+	var r:Dictionary=h.rooms[int(h.active)]
+	r.layout=state.layout.duplicate(true)
+	r.template=state.template
+	return h
+
+static func unpack(state:Dictionary,h:Dictionary,index:int)->Dictionary:
+	var next=state.duplicate(true)
+	next.cottage=h.duplicate(true)
+	next.cottage.active=index
+	var r:Dictionary=next.cottage.rooms[index]
+	next.layout=r.layout
+	r.layout=[]
+	next.template=r.template
+	return next
+
+static func neighbor(h:Dictionary,index:int,side:int)->int:
+	var r:Dictionary=h.rooms[index]
+	return index_at(h,cell(r)+SIDES[(side+int(r.rotation))%4])
