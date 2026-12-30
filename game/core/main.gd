@@ -434,10 +434,16 @@ func _refresh_wardrobe()->void:
 func _wardrobe_choice(slot:String,choice:String)->void:
 	if room.get_atelier():
 		var design:Dictionary=room.get_character_design()
-		var removed:Array=design.get("removed",[])
-		removed.erase(slot)
-		if choice=="off":removed.append(slot)
-		design["removed"]=removed
+		if Atelier.SHARED.has(slot):
+			var shared:Dictionary=design.get("shared",{})
+			shared.erase(slot)
+			if choice!="original":shared[slot]=choice
+			design["shared"]=shared
+		else:
+			var removed:Array=design.get("removed",[])
+			removed.erase(slot)
+			if choice=="off":removed.append(slot)
+			design["removed"]=removed
 		if not _atelier_requested(design):hud.notify_status("That piece could not be changed")
 		return
 	var ok:bool=wardrobe.set_choice(slot,"original" if choice.is_empty() else choice)

@@ -13,6 +13,40 @@ const WALK_CYCLE := 78./60.
 const WALK_METRES := .238
 # Her short standing legs would sprint at the seated hero's pace.
 const PACE := .58
+# Pieces any model can borrow: spot -> id -> [name, donor model, donor slots].
+# scripts/make_atelier_shared.gd copies them out of the donor models.
+const SHARED := {
+	"shared_hat":{
+		"frog":["Frog rain hat","atelier_05",["rainhat"]],
+		"witch":["Witch hat","atelier_12",["headwear"]],
+		"mushroom":["Mushroom cap","atelier_19",["headwear"]],
+		"pudding":["Pudding hat","atelier_02",["headwear"]],
+		"beret":["Strawberry beret","atelier_22",["headwear"]],
+		"headphones":["Candy headphones","atelier_13",["headwear"]],
+		"halo":["Angel halo","atelier_11",["halo"]],
+		"moon":["Moon crown","atelier_04",["hero_headpiece"]],
+		"blossom":["Blossom crown","atelier_10",["petal_coronet"]],
+		"tiara":["Rose tiara","atelier_18",["signature_conservatory_diadem"]],
+	},
+	"shared_back":{
+		"fairy":["Fairy wings","atelier_10",["wings"]],
+		"angel":["Angel wings","atelier_11",["wing_l","wing_r"]],
+		"bee":["Bee wings","atelier_15",["wings"]],
+		"flower":["Flower wings","atelier_03",["hero_wings"]],
+		"duck":["Duck backpack","atelier_05",["duck_fieldpack"]],
+		"camp":["Camping backpack","atelier_09",["lodge_pack"]],
+		"soda":["Soda backpack","atelier_13",["soda_backpack"]],
+		"moon":["Moon cushion","atelier_40",["dream_cushion"]],
+		"harp":["Harp","atelier_35",["harp_backpiece"]],
+		"fan":["Folding fan","atelier_34",["large_folding_fan"]],
+	},
+}
+const SHARED_LABELS := {"shared_hat":"Shared hat","shared_back":"Shared back piece"}
+const SKULL := "Hood_and_inset_ivory_mask"
+# Pieces pinned to the body that fill the space a shared back piece needs.
+const BACK_SLOTS := ["pas_de_deux","petal_bustle","chanterelle_basket","sensu_fan","cream_ribbon_bustle"]
+# Head slots that are part of her face or hood, not something a hat replaces.
+const FACE_SLOTS := ["face","embroid","patchwork","cheek","eyewear","hood_","expression","finish","lash","blush"]
 
 var entry:Dictionary={}
 var _model:Node3D
@@ -20,6 +54,7 @@ var _player:AnimationPlayer
 var _eyes:Array[Node3D]=[]
 var _slots:Dictionary={}
 var _dyes:Dictionary={}
+var _shared:Dictionary={}
 var _state:Dictionary={}
 
 static func find_entry(id:Variant)->Dictionary:
@@ -47,12 +82,16 @@ static func get_presets()->Array[Dictionary]:
 
 static func is_valid_state(raw:Dictionary)->bool:
 	var row:=find_entry(raw.get("model"))
-	if row.is_empty() or raw.size()>3:return false
+	if row.is_empty() or raw.size()>4:return false
 	for key in raw:
-		if key not in ["model","removed","dyes"]:return false
+		if key not in ["model","removed","dyes","shared"]:return false
 	var removed:Variant=raw.get("removed",[])
 	var dyes:Variant=raw.get("dyes",{})
 	if not removed is Array or not dyes is Dictionary or removed.size()>row.slots.size() or dyes.size()>row.dyes.size():return false
+	var shared:Variant=raw.get("shared",{})
+	if not shared is Dictionary:return false
+	for spot in shared:
+		if not SHARED.has(spot) or not SHARED[spot].has(shared[spot]):return false
 	var slots:Array=row.slots.map(func(s):return s[0])
 	var parts:Array=row.dyes.map(func(d):return d[0])
 	for slot in removed:
@@ -70,6 +109,7 @@ static func canonical_state(raw:Dictionary)->Dictionary:
 	var dyes:Dictionary={}
 	for part in raw.get("dyes",{}):dyes[part]=raw.dyes[part].to_upper()
 	if not dyes.is_empty():out["dyes"]=dyes
+	if not raw.get("shared",{}).is_empty():out["shared"]=raw.shared.duplicate()
 	return out
 
 # Saved edits of every model, keyed by model id.
@@ -107,7 +147,8 @@ func apply(state:Dictionary)->void:
 	_state=canonical_state(state)
 	var removed:Array=_state.get("removed",[])
 	for slot in _slots:
-		for mesh in _slots[slot]:mesh.visible=slot not in removed
+		for mesh in _slots[slot]:mesh.visible=slot not in removed and not _covered(slot,mesh)
+	for spot in SHARED:_wear_shared(spot,_state.get("shared",{}).get(spot,""))
 	var colors:Dictionary=_state.get("dyes",{})
 	for part in _dyes:
 		var dyed:BaseMaterial3D=null
@@ -117,8 +158,39 @@ func apply(state:Dictionary)->void:
 				dyed.albedo_color=Color(Color(colors[part]),ref[2].albedo_color.a)
 			ref[0].set_surface_override_material(ref[1],dyed)
 
+# Her own hat or bag steps aside while a borrowed one is on.
+func _covered(slot:String,mesh:Node)->bool:
+	var worn:Dictionary=_state.get("shared",{})
+	if worn.has("shared_back") and (slot in BACK_SLOTS or _model.find_child("Back",true,false).is_ancestor_of(mesh)):return true
+	return worn.has("shared_hat") and _model.find_child("Head",true,false).is_ancestor_of(mesh) and not FACE_SLOTS.any(func(word):return word in slot)
+
+static func shared_path(spot:String,id:String)->String:return DIR+"shared/%s_%s.scn"%[spot,id]
+
+# Maps a unit box to the head, so a hat made on one head fits another.
+static func skull_fit(head:Node)->Transform3D:
+	var box:AABB=head.get_node(SKULL).get_aabb()
+	return Transform3D(Basis.from_scale(box.size),box.position)
+
+func _wear_shared(spot:String,id:String)->void:
+	if _shared.has(spot):
+		if _shared[spot].get_meta("piece")==id:return
+		_shared[spot].free()
+		_shared.erase(spot)
+	if id.is_empty():return
+	var piece:Node3D=load(shared_path(spot,id)).instantiate()
+	piece.set_meta("piece",id)
+	var hat:=spot=="shared_hat"
+	var bone:Node3D=_model.find_child("Head" if hat else "Back",true,false)
+	if hat:piece.transform=skull_fit(bone)
+	bone.add_child(piece)
+	_shared[spot]=piece
+
 func get_options()->Array[Dictionary]:
 	var out:Array[Dictionary]=[]
+	for spot in SHARED:
+		var choices:=[{"id":"original","name":"Her own"}]
+		for id in SHARED[spot]:choices.append({"id":id,"name":SHARED[spot][id][0]})
+		out.append({"slot":spot,"label":SHARED_LABELS[spot],"choices":choices})
 	for slot in entry.slots:
 		out.append({"slot":slot[0],"label":slot[1],"choices":[{"id":"original","name":"On"},{"id":"off","name":"Off"}]})
 	return out
@@ -131,7 +203,7 @@ func get_color_parts()->Array[Dictionary]:
 	return out
 
 func get_wardrobe_state()->Dictionary:
-	var choices:Dictionary={}
+	var choices:Dictionary=_state.get("shared",{}).duplicate()
 	for slot in _state.get("removed",[]):choices[slot]="off"
 	return {"choices":choices,"colors":_state.get("dyes",{}).duplicate()}
 

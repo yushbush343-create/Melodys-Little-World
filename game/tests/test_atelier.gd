@@ -73,6 +73,21 @@ func run()->void:
 		ok(actor._slots[slot].all(func(m):return not m.visible),id+" off")
 		var ref:Array=actor._dyes[part][0]
 		ok(ref[0].get_active_material(ref[1]).albedo_color.to_html(false)=="123456",id+" dyed")
+		# Borrow every shared piece; her own steps aside and returns.
+		var before:Array=actor._slots.values().map(func(list):return list.map(func(m):return m.visible))
+		for spot in Atelier.SHARED:
+			for piece in Atelier.SHARED[spot]:
+				game._wardrobe_choice(spot,piece)
+				var worn:Node3D=actor._shared.get(spot)
+				ok(worn!=null and worn.get_child_count()>0 and actor.get_wardrobe_state().choices[spot]==piece,id+" wears "+piece)
+		var bone:Node=actor.find_child("Back",true,false)
+		for list in actor._slots.values():
+			for mesh in list:
+				if bone.is_ancestor_of(mesh) and mesh.visible:ok(false,id+" own back piece still shows")
+		ok(Collection.canonical_state(JSON.parse_string(JSON.stringify(room.get_character_design())))==room.get_character_design(),id+" shared save round trip")
+		for spot in Atelier.SHARED:game._wardrobe_choice(spot,"original")
+		ok(actor._shared.is_empty() and not room.get_character_design().has("shared"),id+" gives shared pieces back")
+		ok(actor._slots.values().map(func(list):return list.map(func(m):return m.visible))==before,id+" own pieces return")
 		var saved:Dictionary=JSON.parse_string(JSON.stringify(room.get_character_design()))
 		ok(Collection.canonical_state(saved)==room.get_character_design(),id+" save round trip")
 		game._character_shapes_reset()
@@ -101,6 +116,7 @@ func run()->void:
 	print("foot z range ",stride)
 	ok(not Collection.is_valid_state({"model":"atelier_99"}),"unknown model")
 	ok(not Collection.is_valid_state({"model":"atelier_01","removed":["nope"]}),"unknown slot")
+	for bad in [[],{"nope":"witch"},{"shared_hat":"nope"},{"shared_hat":["witch"]}]:ok(not Collection.is_valid_state({"model":"atelier_01","shared":bad}),"bad shared piece")
 	ok(not Collection.is_valid_state({"model":"atelier_01","dyes":{Atelier.INDEX.data[0].dyes[0][0]:"#12345G"}}),"bad dye")
 	room.set_reduced_motion(true)
 	ok(room.get_atelier()._player.assigned_animation=="neutral","reduced motion")
@@ -145,6 +161,7 @@ func run()->void:
 	game._wardrobe_color(room.get_atelier().entry.dyes[0][0],"#ABCDEF")
 	# Durable save through the actual world store.
 	game._wardrobe_choice(room.get_atelier().entry.slots[1][0],"off")
+	game._wardrobe_choice("shared_hat","witch")
 	var design:Dictionary=room.get_character_design()
 	# Each model keeps its own edits, in play and through a save.
 	await pick(game,"atelier_07")
@@ -160,6 +177,7 @@ func run()->void:
 	game._dirty=false
 	ok(game._load_room(),"load")
 	ok(room.get_character_design()==design,"world reopens the saved model and clothes")
+	ok(room.get_atelier()._shared.has("shared_hat"),"world reopens with the shared hat on")
 	await pick(game,"atelier_07")
 	ok(room.get_character_design()==second,"unworn model edits survive a save")
 	game._wardrobe_reset()

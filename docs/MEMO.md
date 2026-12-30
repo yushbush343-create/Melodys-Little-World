@@ -102,3 +102,7 @@ Twenty additional reference-inspired plush costume assets IDs 61–80 completed.
 ## 2026-12-30 — Owner visual correction
 
 Owner rejected previous 61–80 technical pass as bland and not resembling the reference; first hat floating concern. All 61–80 prior draft artifacts preserved privately, not approved/final. New owner master prompt demands individual photo-accurate sculpt, fabrics, detailed layered clothing, props, personality, full 360-degree proof and three benchmark models 61/73/75 before mass production. The existing approved 60 remain unchanged. Actual photo-accurate correction underway; no deployment.
+
+## 2026-12-30: Sixty Collector models in the game (0.3.9-qa22b)
+
+Models 1-60 are integrated on the QA22B base: picker, removable clothing, dyes, per-model saved edits, background loading, and run, sneak and skip on the shared rig. First step of "mix and match across models" from the collection plan: ten hats and ten back pieces that any of the 60 can borrow, fitted to each head. Model test 10,817 checks, zero failures, on source and on the packed APK; 38 of 39 suites pass, and the furniture color-region suite keeps the 56 failures it has on the untouched checkpoint. The owner has tried model picking on a phone; frame rate, heat, battery and memory are not measured. Still open from the plan: dyes for borrowed pieces, sharing dresses and shoes, held props, auras, moods and the larger emote set for these models, and models 61-80 after the reference gate.
