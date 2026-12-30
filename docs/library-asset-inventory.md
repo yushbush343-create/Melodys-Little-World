@@ -1,66 +1,26 @@
 # Library asset migration inventory
 
-## Migration status (2026-12-30)
+## Migration status (2026-12-31)
 
-48 original files verified by Git blob hash and committed to `branch1`. The remaining rows are still candidates, not confirmed uploaded. Large archives can now be transferred via the verified GitHub Actions reassembly workflow. The 61–80 model archive set is complete; older archives and other rows remain pending.
+All 157 inventory entries are represented on branch1. The original table contains 148 entries. The nine additional Collector images are listed below.
 
-- [x] `docs/My-Melody-61-80-Master-Prompt.md`
-- [x] `qa/Melody-Reference-Plush-61-80-ARCHIVE-SHA256.json`
-- [x] `source/build-melody.mjs`
-- [x] `references/Melody-61-80-Reference-Plush-Signature-Poses.jpg`
-- [x] `docs/My-Melody-61-80-Master-Prompt(1).md`
-- [x] `references/Plush-Atelier-71-75(1).jpg`
-- [x] `references/Plush-Atelier-All-20.jpg`
-- [x] `references/Plush-Atelier-71-75-front-rear.jpg`
-- [x] `references/Plush-Atelier-71-75.jpg`
-- [x] `references/Plush-Atelier-66-70-front-rear.jpg`
-- [x] `references/Plush-Atelier-66-70.jpg`
-- [x] `references/Plush-Atelier-76-80-front-rear.jpg`
-- [x] `references/Plush-Atelier-76-80.jpg`
-- [x] `references/Plush-Atelier-61-65-front-rear.jpg`
-- [x] `references/Plush-Atelier-61-65.jpg`
-- [x] `references/Melody-60-Signature-Pose-41-60.jpg`
-- [x] `references/Melody-60-Signature-Pose-21-40.jpg`
-- [x] `references/Melody-60-Signature-Pose-01-20.jpg`
-- [x] `references/Creative-couture-lookbook-4.jpg`
-- [x] `references/Creative-couture-lookbook-3.jpg`
-- [x] `references/Creative-couture-lookbook-2.jpg`
-- [x] `references/Creative-couture-lookbook-1.jpg`
-- [x] `references/New-style-lookbook-4.jpg`
-- [x] `references/New-style-lookbook-3.jpg`
-- [x] `references/New-style-lookbook-2.jpg`
-- [x] `references/New-style-lookbook-1.jpg`
-- [x] `references/New-couture-lookbook-4.jpg`
-- [x] `references/New-couture-lookbook-3.jpg`
-- [x] `references/New-couture-lookbook-2.jpg`
-- [x] `references/New-couture-lookbook-1.jpg`
-- [x] `references/Couture-II-Lookbook-4.jpg`
-- [x] `references/Couture-II-Lookbook-3.jpg`
-- [x] `references/Couture-II-Lookbook-2.jpg`
-- [x] `references/Couture-II-Lookbook-1.jpg`
-- [x] `references/Refined-Lookbook-4.jpg`
-- [x] `references/Refined-Lookbook-3.jpg`
-- [x] `references/Refined-Lookbook-2.jpg`
-- [x] `references/Refined-Lookbook-1.jpg`
+155 files are stored directly. The two ZIPs above 100 MiB are stored as ordered parts alongside their original destination paths. Follow [the restore instructions](../migration/RESTORE.md) to reconstruct them. After restoring both, run `sha256sum -c migration/sha256.txt` at the repository root to check all 43 files from the final transfer batches.
 
-## Verified second batch (10 files)
+## Additional references
 
-- [x] `assets/characters/Melody-Reference-Plush-66-70-animated.zip` — 44048521 bytes
-- [x] `assets/characters/Melody-Reference-Plush-71-75-animated-prop-refinement.zip` — 46841780 bytes
-- [x] `assets/characters/Melody-Reference-Plush-76-80-animated.zip` — 63171521 bytes
-- [x] `assets/characters/Melody-Reference-Plush-61-65-editable-Blender.zip` — 51682140 bytes
-- [x] `assets/characters/Melody-Reference-Plush-66-70-editable-Blender.zip` — 49062856 bytes
-- [x] `assets/characters/Melody-Reference-Plush-71-75-editable-Blender-prop-refinement.zip` — 53217846 bytes
-- [x] `assets/characters/Melody-Reference-Plush-76-80-editable-Blender.zip` — 67261071 bytes
-- [x] `assets/characters/Melody-Reference-Plush-61-65-animated.zip` — 41273106 bytes
-- [x] `assets/characters/My-Melody.glb` — 2218540 bytes
-- [x] `qa/Melody-Fluid-Motion-Source-and-QA.zip` — 89941 bytes
+- [x] `references/Collector-01-10-three-quarter.jpg`
+- [x] `references/Collector-11-20-three-quarter.jpg`
+- [x] `references/Collector-21-30-three-quarter.jpg`
+- [x] `references/Collector-31-40-three-quarter.jpg`
+- [x] `references/Collector-41-50-three-quarter.jpg`
+- [x] `references/Collector-51-60-three-quarter.jpg`
+- [x] `references/Collector-before-after-01.jpg`
+- [x] `references/Collector-before-after-02.jpg`
+- [x] `references/Collector-before-after-03.jpg`
 
 ## Original inventory
 
-Original metadata inventory; see the migration status above for confirmed uploads. Proposed destinations preserve original filenames and revisions. Review generic names before migration. Recursive Google Drive listing unavailable.
-
-| Library filename | Bytes | Proposed destination |
+| Library filename | Bytes | Destination |
 |---|---:|---|
 | My-Melody-61-80-Master-Prompt(1).md | 21035 | docs/ |
 | My-Melody-61-80-Master-Prompt.md | 21035 | docs/ |
