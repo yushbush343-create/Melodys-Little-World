@@ -70,7 +70,8 @@ Phase 2 software scope complete; the owner-approved character collection refinem
 The complete [approved research and development plan](CHARACTER-COLLECTION-PLAN.md) defines 20 distinct model briefs, actual mesh design, customization, outfit/prop/fantasy accessories, animation, UI, local saves, seven waves, and acceptance criteria. Development status is planned unless separately verified.
 
 - [x] Research and owner approval of final twenty-model specification (2026-12-30).
-- [ ] Build two strongly contrasting fully modeled prototypes (Almond Bakery and Ribbon Ballet), neutral grayscale uncostumed/empty-hand front/side, complete outfit and differing grounded standing poses. User visual review before scaling the collection.
+- [x] Build two contrasting actual models (Almond Bakery and Ribbon Ballet), neutral grayscale uncostumed/empty-hand front/side/back, full outfits and distinct grounded standing poses: [prototype technical gate](PROTOTYPE-GATE-REPORT.md).
+- [ ] Owner visual acceptance of prototype art direction before scaling the remaining eighteen models.
 - [ ] Author all twenty actual distinct full-detail My Melody model sculpts, individually editable ears/face/body/limbs/materials, preserve original exact model and disable automatic character LOD.
 - [ ] Modular 20+ curated outfit sets, 120+ independently customizable wearable options, 40+ optional held props, 12+ wings, 10+ halos/headrings and 15+ auras, not palette swaps; default empty hands, real grip/cloth fit and effects quality toggles.
 - [ ] 26+ reusable idle/non-emote animations, 45+ distinct emotes, moods, walk/run/sneak/skip/jump, individual default standing pose, correct prop/hand/foot contact; actual in-room Animate menu independent of camera, optional independent random idle/emote/movement in autonomous mode.
