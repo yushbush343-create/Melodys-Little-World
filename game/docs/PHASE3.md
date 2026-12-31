@@ -6,6 +6,20 @@ Open **Room → Worlds**, enter a new name, cycle the bedroom template button to
 
 Open **Room → Arrange room → Tools → Cottage map, finishes & storage**. Select a room on the map and tap **Enter**. In play mode you can also tap a visible opening to visit a neighbor. The game saves before switching rooms. Use **Done** to close the panel.
 
+## Whole house
+
+Choose **Room → Views → Whole house** or **Whole house** in the cottage editor. From a standalone bedroom, the Worlds dialog opens with Cottage selected. Choose **New** to make a separate eight-room home, then open Whole house. Your previous world stays available.
+
+Drag to orbit. Pinch or use the wheel to zoom. Pan with two fingers or the right mouse button. Tap a floor or use the arrows to select a room, tap its name to focus, and choose **Enter** to play there. **Fly** lets the camera travel across the entire house with the stick or WASD. Use + and − for height. **Fit** returns to the full plan. Character movement and furniture editing take place in the room you enter.
+
+**Roofs** changes all roofs together. **Roof** changes the selected room only. The garden stays open. Each wall button controls one side of the selected room in its own orientation. Each surface cycles through Off, Glass (translucent) and On. Shared doorways have a wall on each side. **Exterior** closes the house and **Reset** restores the cutaway. Visibility choices last for the current session and reset when switching worlds or rearranging the plan.
+
+## Graphics
+
+New worlds start on Medium. Desktop requests a 1920 × 1080 window. Android uses the available display. Saved worlds retain their graphics preferences. In **Room → Settings → Graphics**, Low saves power at 65% and 30 FPS. Medium uses native resolution with effects off. High adds effects and 2× MSAA at native resolution. Ultra uses 150% rendering. Cycle the resolution control through 65%, 80%, 100%, 150% and 200%. The target shows internal render dimensions. A 1280 × 720 window can render at 1920 × 1080 or 2560 × 1440 and downsample to its physical size.
+
+In **Details**, toggle shadows, lighting, effects and diagnostics. The 2× MSAA switch is available at 100% scale. Supersampling and large furnished plans can increase memory use and reduce frame rate.
+
 ## Furnished rooms
 
 Each starter layout has 12 to 16 editable pieces. Look for the strawberry above the bedroom quilt, the teapot in the tea nook and the bear in the nursery. The wall emblems, curtains and garden borders belong to the room itself. You can rearrange the furniture and small props separately.
@@ -35,13 +49,13 @@ Version 6 retains the active room in the previous layout and template fields. Th
 Run each check from the game directory in an isolated Godot user-data directory. The runtime and editor tests create disposable worlds. The preview test writes a contact sheet to the test profile.
 
 ```sh
-for test in cottage cottage_rooms cottage_catalog cottage_previews cottage_editor cottage_runtime
+for test in cottage cottage_rooms cottage_catalog cottage_previews cottage_editor cottage_runtime cottage_travel whole_house
 do
     HOME="$(mktemp -d)" godot --headless --path . --script "res://tests/test_$test.gd" || exit 1
 done
 ```
 
-The development checks used Godot 4.7.2 with local QA2.1 resources and an empty Atelier index in a separate copy. These checks cover the original character path. The full Godot 4.8 build, Collector assets and Android touch and performance checks remain unverified. The map is a grid overview. The game renders one detailed room at a time.
+The development checks used Godot 4.7.2 with local QA2.1 resources and an empty Atelier index in a separate copy. These checks cover the original character path. The full Godot 4.8 build, Collector assets and Android touch and performance checks remain unverified. The editor uses a grid map. Whole house renders the assembled rooms together.
 
 ## Development test record
 

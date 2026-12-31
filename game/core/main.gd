@@ -723,6 +723,7 @@ func _switch_world(id:String)->bool:
 			_edit_status()
 		hud.notify_status("Could not select room; previous room restored")
 		return false
+	if shell:shell.visibility_modes=_house_modes(cottage).get(int(cottage.active),{})
 	_refresh_world_ui()
 	hud.notify_status("Room opened")
 	return true
@@ -893,6 +894,7 @@ func _edit_action(action:String)->void:
 
 func _process(delta:float)->void:
 	if _app_paused or options.is_empty():return
+	if house_view:return
 	if shell and not cottage_panel.visible:
 		shell.cutaway(rig.view_name in ["overhead","dollhouse","free"])
 	if rig.view_name in ["first","free"]:
@@ -915,6 +917,9 @@ func _process(delta:float)->void:
 			hud.set_diagnostics(graphics.get_diagnostics())
 
 func _set_view(view:String)->void:
+	if view=="house":
+		_open_house()
+		return
 	if editing and view in ["first","third","free"]:
 		hud.notify_status("Finish arranging to explore with Melody")
 		return
@@ -1036,9 +1041,12 @@ func _notification(what: int) -> void:
 		sound.set_paused(true)
 	if what == NOTIFICATION_APPLICATION_RESUMED and is_instance_valid(room) and _app_paused:
 		_app_paused = false
-		room.set_process(true)
+		room.set_process(not house_view)
 		sound.set_paused(false)
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST and is_instance_valid(hud):
+		if house_view:
+			_close_house(-1)
+			return
 		if not hud.call("close_menu"):
 			if editing:
 				if not pending_catalog.is_empty() or moving_item or not pending_sticker.is_empty():
@@ -1051,6 +1059,7 @@ func _notification(what: int) -> void:
 		_save_room(false)
 
 func _input(event: InputEvent) -> void:
+	if house_view:return
 	if cottage_panel and cottage_panel.visible:return
 	# A second pointer can open the notebook during a world gesture. Never let
 	# its remaining captured drag/release rotate or move behind the modal.
@@ -1071,6 +1080,10 @@ func _input(event: InputEvent) -> void:
 		_unhandled_input(event)
 
 func _unhandled_input(event: InputEvent) -> void:
+	if house_view:
+		if event.is_action_pressed("ui_cancel"):_close_house(-1)
+		get_viewport().set_input_as_handled()
+		return
 	if cottage_panel and cottage_panel.visible:
 		if event.is_action_pressed("ui_cancel"):
 			cottage_panel.hide()
@@ -1174,6 +1187,7 @@ var shell:Shell
 func _start_cottage():
 	cottage_panel=CottagePanel.new()
 	add_child(cottage_panel)
+	cottage_panel.overview_requested.connect(_open_house)
 	cottage_panel.requested.connect(_commit_plan)
 	cottage_panel.inventory.connect(_inventory)
 	cottage_panel.palette_requested.connect(_palette_requested)
@@ -1210,6 +1224,7 @@ func _install_house(state:Dictionary):
 	if current.template=="furnished":return
 	room.set_custom_shell(true)
 	shell=Shell.new()
+	shell.visibility_modes=_house_modes(cottage).get(int(cottage.active),{})
 	room.add_child(shell)
 	shell.build(cottage)
 
@@ -1294,3 +1309,62 @@ func _palette_requested(index:int,whole:bool):
 	_mark_dirty()
 	cottage_panel.plan=House.pack(_capture_state())
 	cottage_panel.refresh()
+
+const HouseView=preload("res://scene/house_view.gd")
+var house_view:HouseView
+var house_from_editor:=false
+var surface_preferences:Dictionary={}
+var surface_plan:Array=[]
+
+func _house_modes(h:Dictionary)->Dictionary:
+	var signature=[world_save.get_active_id()]
+	for r in h.rooms:signature.append([r.kind,r.x,r.z])
+	if signature!=surface_plan:
+		surface_preferences={}
+		surface_plan=signature
+	return surface_preferences
+
+func _open_house():
+	if house_view:return
+	house_from_editor=cottage_panel.visible
+	if cottage.is_empty() and not house_from_editor:
+		hud.new_cottage_dialog()
+		return
+	var h=House.pack(_capture_state())
+	house_view=HouseView.new()
+	add_child(house_view)
+	if not house_view.build(h,placement,_house_modes(h),options):
+		house_view.queue_free()
+		house_view=null
+		hud.notify_status("Could not assemble this floor plan")
+		return
+	house_view.finished.connect(_close_house)
+	touches.clear()
+	touch_start.clear()
+	mouse_active=false
+	room.steer(Vector2.ZERO)
+	room.set_process(false)
+	room.hide()
+	hud.hide()
+	cottage_panel.hide()
+
+func _close_house(target:int):
+	if not house_view:return
+	var plan=house_view.plan
+	remove_child(house_view)
+	house_view.queue_free()
+	house_view=null
+	rig.make_current()
+	room.show()
+	room.set_process(not _app_paused)
+	hud.show()
+	if shell:shell.visibility_modes=surface_preferences.get(int(cottage.active),{})
+	if target>=0:
+		if target!=int(plan.active):
+			_commit_plan(plan,target)
+			if cottage.is_empty() or int(cottage.active)!=target:
+				hud.notify_status("Could not enter that room")
+				return
+		cottage_panel.hide()
+		_set_edit(false)
+	elif house_from_editor:_show_cottage()

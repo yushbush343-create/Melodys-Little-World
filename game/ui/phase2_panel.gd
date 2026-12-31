@@ -328,7 +328,7 @@ func _rebuild()->void:
 			_header("Camera views")
 			_body_row(["dollhouse","overhead"],["Dollhouse","Top view"],[func():_choose_camera("dollhouse"),func():_choose_camera("overhead")],[_current_camera=="dollhouse",_current_camera=="overhead"])
 			_body_row(["first","third"],["First person","Third person"],[func():_choose_camera("first"),func():_choose_camera("third")],[_current_camera=="first",_current_camera=="third"])
-			_body_row(["free"],["Free camera"],[func():_choose_camera("free")],[_current_camera=="free"])
+			_body_row(["free","house"],["Free camera","Whole house"],[func():_choose_camera("free"),func():_choose_camera("house")],[_current_camera=="free",false])
 			_buttons["free"].disabled=_editing_camera
 			_buttons["first"].disabled=_editing_camera
 			_buttons["third"].disabled=_editing_camera

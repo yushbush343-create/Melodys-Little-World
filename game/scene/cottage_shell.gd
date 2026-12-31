@@ -6,6 +6,35 @@ var materials={}
 var doors={}
 var fronts:Array[Node3D]=[]
 var roof:Node3D
+var walls:Array[Node3D]=[]
+enum Surface { OFF, GLASS, ON }
+var visibility_modes:Dictionary={}
+var _last:Dictionary={}
+
+# Compatibility rendering needs alpha on the material itself. Never change
+# shared catalogue materials or the opaque version of a painted surface.
+func _surface(node:Node3D,mode:int):
+	if not node or _last.get(node)==mode:return
+	node.visible=mode!=Surface.OFF
+	if mode!=Surface.OFF and (mode==Surface.GLASS or node.get_meta("glass",false)):
+		var glass=mode==Surface.GLASS
+		for mesh in node.find_children("*","MeshInstance3D",true,false):
+			if glass:
+				if not mesh.has_meta("opaque"):
+					var opaque=mesh.material_override
+					var tint=opaque.duplicate()
+					tint.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+					tint.albedo_color.a=.28
+					mesh.set_meta("opaque",opaque)
+					mesh.set_meta("glass",tint)
+				mesh.material_override=mesh.get_meta("glass")
+				mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			elif mesh.has_meta("opaque"):
+				mesh.material_override=mesh.get_meta("opaque")
+				mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		for label in node.find_children("*","Label3D",true,false):label.visible=not glass
+		node.set_meta("glass",glass)
+	_last[node]=mode
 
 func block(parent:Node3D,p:Vector3,s:Vector3,color:Color)->MeshInstance3D:
 	var node=MeshInstance3D.new()
@@ -23,8 +52,9 @@ func block(parent:Node3D,p:Vector3,s:Vector3,color:Color)->MeshInstance3D:
 	return node
 
 func cutaway(open:bool):
-	for front in fronts:front.visible=not open
-	if roof:roof.visible=not open
+	for side in walls.size():
+		_surface(walls[side],visibility_modes.get(side,Surface.OFF if open and side in [1,2] else Surface.ON))
+	_surface(roof,visibility_modes.get(4,Surface.OFF if open else Surface.ON))
 
 func build(h:Dictionary,open:=true):
 	var r:Dictionary=h.rooms[int(h.active)]
@@ -51,6 +81,7 @@ func build(h:Dictionary,open:=true):
 	for side in 4:
 		var wall=Node3D.new()
 		add_child(wall)
+		walls.append(wall)
 		if side in [1,2]:fronts.append(wall)
 		wall.rotation.y=-side*PI/2
 		wall.position=wall.transform.basis*Vector3(0,0,-half_z-.06 if side%2==0 else -half_x-.06)
@@ -100,14 +131,41 @@ func build(h:Dictionary,open:=true):
 		if outside and side in [0,3] and link<0:details.pergola(width)
 		if side==3 and not outside:details.garland(width)
 		details.finish(wall)
+		if link<0 and not outside:
+			var exterior=Node3D.new()
+			wall.add_child(exterior)
+			exterior.rotation.y=PI
+			var facade=Trim.new(Color(COLORS[int(r.door)]))
+			facade.facade(width)
+			facade.finish(exterior)
+		if r.kind=="Porch":
+			for side_x in [-1,1]:
+				block(wall,Vector3(side_x*(width*.5-.16),1.58,.075),Vector3(.175,3.12,.175),cream)
+				block(wall,Vector3(side_x*(width*.5-.16),2.83,.075),Vector3(.282,.152,.282),Color(COLORS[int(r.door)]))
 	if not garden:
 		roof=Node3D.new()
 		add_child(roof)
+		var dormer=Trim.new(Color(COLORS[int(r.roof)]))
+		if r.kind!="Porch":
+			dormer.rooftop(half_x*2,half_z+.21,.19+int(r.roof)*.037,r.kind=="Kitchen")
+			dormer.finish(roof)
 		for sign_z in [-1,1]:
 			var pitch=.19+int(r.roof)*.037
-			var run=half_z+.28
+			var run=half_z+.21
 			var slab=block(roof,Vector3(0,3.1+run*.5*tan(pitch),run*.5*sign_z),Vector3(half_x*2+.46,.17,(run+.08)/cos(pitch)),Color(COLORS[int(r.roof)]))
 			slab.rotation.x=pitch*sign_z
+			var tile=Color(COLORS[int(r.roof)])
+			var ridges=Trim.new(tile)
+			for i in 9:
+				ridges.box(0,.09,(i-4)*run/9,half_x*2+.47,.041,.063,tile.darkened(.12))
+			ridges.box(0,.012,sign_z*run*.5,half_x*2+.49,.224,.124,Color("#fff1d0"))
+			ridges.finish(slab)
+			var gable=block(roof,Vector3(sign_z*half_x,3.06+run*.5*tan(pitch),0),Vector3.ONE,Color("#ffe5ca"))
+			var wedge=PrismMesh.new()
+			wedge.size=Vector3(run*2,run*tan(pitch)+.09,.14)
+			gable.mesh=wedge
+			gable.rotation.y=PI*.5
+		block(roof,Vector3(0,3.14+(half_z+.21)*tan(.19+int(r.roof)*.037),0),Vector3(half_x*2+.47,.187,.23),Color("#fff0d8"))
 	cutaway(open)
 
 func destination(origin:Vector3,direction:Vector3)->int:

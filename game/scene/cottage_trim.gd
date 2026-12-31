@@ -250,3 +250,46 @@ func orchard(width:float,side:int):
 		bead(px,py,.198,.143,.174,.133,ROSE)
 		bead(px-.039,py+.041,.259,.032,.048,.018,CREAM)
 		bead(px+.043,py+.089,.206,.106,.046,.055,LEAF,.51)
+
+# Outward-facing trim is a child of its wall. The cutaway and glass controls
+# therefore affect the entire window box, shutters and flowers in one pass.
+func facade(width:float):
+	box(0,.24,.074,width,.32,.09,trim)
+	box(0,.45,.097,width,.082,.14,CREAM)
+	for side in [-1,1]:
+		box(side*(width*.5-.09),1.54,.09,.152,3.03,.16,CREAM)
+		var x=side*width*.245
+		box(x,1.63,.091,1.375,1.42,.118,CREAM)
+		box(x,1.63,.163,1.18,1.26,.082,Color("#7296a5"))
+		for s in [-1,1]:
+			box(x+.835*s,1.61,.172,.31,1.31,.115,trim)
+			for j in 6:box(x+.835*s,1.12+j*.184,.242,.278,.067,.038,bloom)
+		box(x,1.63,.221,.064,1.31,.041,CREAM)
+		box(x,1.63,.222,1.28,.066,.041,CREAM)
+		box(x,2.38,.233,1.8,.118,.382,CREAM)
+		box(x,.922,.246,1.62,.244,.402,trim)
+		for j in 7:
+			var dx=x+(j-3)*.213
+			bead(dx,2.294,.362,.259,.247,.221,CREAM if j%2 else bloom)
+			bead(dx,1.095,.329,.323,.276,.284,LEAF)
+			bloom_at(dx,1.145+.052*cos(j*2),.454,.106,[PETAL,GOLD,CREAM][j%3])
+	bow(0,2.56,.157,.213)
+
+func rooftop(width:float,run:float,pitch:float,kitchen:bool):
+	var height=3.1+run*tan(pitch)
+	if kitchen:
+		box(width*.267,height+.235,-.67,.74,1.61,.77,PEACH)
+		for i in 3:box(width*.267,height+.769+i*.145,-.67,.87,.104,.94,CREAM if i==1 else ROSE)
+		box(width*.267,height+1.105,-.67,.52,.017,.6,INK)
+	var z=run*.62
+	var y=height-.34*tan(pitch)
+	box(0,y,z-.56,1.58,1.18,1.18,CREAM)
+	for s in [-1,1]:
+		box(.47*s,y+.65,z-.5,1.19,.166,1.41,bloom,-s*.419)
+		bead(.668*s,y,z+.048,.196,.73,.14,trim)
+	bead(0,y+.055,z+.039,1.003,1.005,.123,ROSE)
+	bead(0,y+.055,z+.092,.84,.84,.069,BLUE)
+	box(0,y+.055,z+.145,.825,.064,.069,CREAM)
+	box(0,y+.055,z+.145,.064,.827,.069,CREAM)
+	bow(0,y+.571,z+.137,.176)
+	for i in 7:bloom_at((i-3)*.195,y-.337,z+.162,.128,PETAL if i%2 else GOLD)

@@ -5,6 +5,7 @@ const Catalog=preload("res://scene/catalog.gd")
 signal requested(plan:Dictionary,target:int)
 signal finish_requested(all_items:bool,index:int)
 signal inventory(owner_id:String,item_id:String,retrieve:bool)
+signal overview_requested
 signal cutaway_changed(open:bool)
 var plan:Dictionary
 var selected:int
@@ -110,6 +111,7 @@ func refresh():
 	var active=int(plan.active)
 	var r:Dictionary=plan.rooms[selected]
 	hint.text="Here: "+plan.rooms[active].kind+"   /   "+str(plan.rooms.size())+" rooms"
+	button(list,"Whole house   ·   Roof & walls",func():overview_requested.emit(),true)
 	var map=ScrollContainer.new()
 	map.custom_minimum_size.y=174
 	list.add_child(map)

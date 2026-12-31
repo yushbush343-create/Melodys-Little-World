@@ -89,8 +89,8 @@ var _catalog_favorites: Array = []
 var _worlds: Array = []
 var _active_world := ""
 
-const DEFAULT_SETTINGS := {"preset": "high", "fps": 60, "scale": 1.0,
-	"shadows": true, "lighting": true, "effects": true, "reduced_motion": false,
+const DEFAULT_SETTINGS := {"preset": "balanced", "fps": 60, "scale": 1.0, "msaa": false,
+	"shadows": true, "lighting": true, "effects": false, "reduced_motion": false,
 	"audio": true, "volume": 0.7, "haptics": false, "diagnostics": false}
 var _settings: Dictionary = DEFAULT_SETTINGS.duplicate()
 var _safe_bounds := Rect2()
@@ -318,6 +318,13 @@ func set_edit_context(info:Dictionary) -> void:
 			_edit_tools[1].accessibility_name = "Snap mode: "+str(info["snap_mode"])+", tap to cycle"
 		if info.has("can_undo"):
 			_edit_tools[2].disabled = not bool(info["can_undo"])
+
+func new_cottage_dialog():
+	open_phase1("worlds")
+	_phase1._template="cottage"
+	_phase1._buttons.template.text="Cottage"
+	_phase1._field.text="My cottage"
+	_phase1._status.text="Create a cottage or choose a saved one"
 
 func open_phase1(mode:String) -> void:
 	if not is_instance_valid(_phase1):

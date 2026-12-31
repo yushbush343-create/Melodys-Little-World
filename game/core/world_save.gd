@@ -42,8 +42,7 @@ func _init(directory: String = ROOT, legacy_path: String = "user://phase0.json")
 	_bootstrap()
 
 static func default_state() -> Dictionary:
-	return {"settings":{"preset":"high","fps":60,"scale":1.0,"shadows":true,"lighting":true,"effects":true,
-		"reduced_motion":false,"audio":true,"volume":0.7,"haptics":false,"diagnostics":false},
+	return {"settings":preload("res://core/graphics.gd").default_options(),
 		"layout":[],"playing":false,"style":"plush","favorites":[],"template":"furnished"}
 
 # Optional, independent permissions for local autonomous variety. Off by
