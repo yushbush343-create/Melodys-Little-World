@@ -168,9 +168,12 @@ func show_pet()->void:
 func show_neighbor(id:String)->void:
 	var town:Node3D=play.town
 	_open(town.nick(id))
+	var mine:int=play.life.carrying(id)
+	if mine>=0 and play.life.ready(mine):_add("Here you go!",play.life.finish.bind(mine))
 	_add("Chat",town.chat.bind(id))
 	_add("Gift",sheet.open.bind("gift:"+id))
 	_add("Dance",town.together.bind(id))
+	if mine<0 and play.life.offer(id)>=0:_add("Can I help?",sheet.open.bind("favor:%d"%play.life.offer(id)))
 	_add("About",sheet.open.bind("neighbor:"+id))
 	_fit_card()
 
@@ -200,7 +203,7 @@ func _process(dt:float)->void:
 	_glance-=1
 	if _glance<=0:
 		_glance=10
-		var waits:bool=not play.plants(true).is_empty() or not play.plants(false).is_empty() or play.pets.pet!=null and play.pets.want!=""
+		var waits:bool=not play.plants(true).is_empty() or not play.plants(false).is_empty() or play.pets.pet!=null and play.pets.want!="" or play.life.waits()
 		if waits!=_keys.hub.dot:
 			_keys.hub.dot=waits
 			_keys.hub.queue_redraw()

@@ -26,13 +26,16 @@ static func all()->Dictionary:
 	if not _all.is_empty():return _all
 	for id in Things.TOYS:
 		var kind:String=id.get_slice("_",0)
-		if KINDS.has(kind) and "_" in id:_all["keep:"+id]={"name":Things.TOYS[id][0],"group":"keep","price":KINDS[kind][2],"art":"toy_"+id,"note":KINDS[kind][1]}
+		if KINDS.has(kind) and "_" in id and not "_fair_" in id:_all["keep:"+id]={"name":Things.TOYS[id][0],"group":"keep","price":KINDS[kind][2],"art":"toy_"+id,"note":KINDS[kind][1]}
 	for id in Pets.WEAR.keys().slice(OLD_WEAR):_all["pet:"+id]={"name":Pets.WEAR[id][0],"group":"pet","price":16,"art":"petwear_"+id,"note":"Dress up, "+Pets.SLOTS[Pets.WEAR[id][1]][0].to_lower()}
 	for id in TRAILS:_all["trail:"+id]={"name":TRAILS[id][0],"group":"trail","price":22,"art":"trail_"+id,"note":"Shows when your pet walks"}
 	for spot in Designs.SETS.data:
 		for id in SETS:
 			if Designs.SETS.data[spot].has(id):_all["wear:%s:%s"%[id,spot]]={"name":Designs.SETS.data[spot][id][0],"group":"wear","price":SPOT_PRICE.get(spot,20),"art":"wear_%s_%s"%[id,spot],"note":"Wear it from the wardrobe"}
 	return _all
+
+## Something to own: from the shop, or a festival globe that is never for sale.
+static func known(id:Variant)->bool:return all().has(id) or id is String and id.begins_with("keep:globe_fair_") and Things.TOYS.has(id.trim_prefix("keep:"))
 
 ## The shop id a wardrobe piece needs, or nothing when it is free.
 static func wear_id(spot:String,choice:String)->String:

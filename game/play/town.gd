@@ -6,6 +6,7 @@ const Atelier := preload("res://scene/atelier_actor.gd")
 const Moves := preload("res://scene/atelier_moves.gd")
 const Things := preload("res://play/things.gd")
 const Party := preload("res://play/party.gd")
+const Fest := preload("res://play/festival_data.gd")
 const DAILY := 6 # finds hidden on an island each day
 const HOMES := [[2.4,-.6],[-2.9,.6],[3.3,1.6]]
 const LASTS := {"squash":1.9,"pop":3.2,"spin":2.8,"tip":2.8,"launch":3.6,"ring":2.8}
@@ -32,19 +33,29 @@ var _chat := 6.
 var _clouds:Node3D
 var _sky:ShaderMaterial
 var _sails:Node3D
+var sign_post:Node3D # tap it to work here
+var _post_at := Vector2.ZERO
 var _clock := 0.
+var _about := {}
+var _rows:Array=[] # the spots, and the festival's big thing
 
 func on()->bool:return not here.is_empty()
-func about()->Dictionary:return Town.PLACES[here] if on() else {}
+func about()->Dictionary:return _about if on() else {}
 func _room()->Node3D:return play.main.room
 func _flat(v:Vector3)->Vector2:return Vector2(v.x,v.z)
 
 # --- coming and going ------------------------------------------------------
-func visit(id:String)->bool:
+## A festival can be asked for on any day. On its own day it is simply there.
+func visit(id:String,fest:="")->bool:
 	if not Town.PLACES.has(id) or play.main.editing or play.main.house_view:return false
 	if on():_clear()
 	else:_pack()
 	here=id
+	var today:String=Fest.today()
+	if fest.is_empty() and today!="" and Fest.DAYS[today][2]==id:fest=today
+	play.life.fest=fest
+	_about=Town.PLACES[id].duplicate()
+	if fest!="":_about.merge({"weather":Fest.DAYS[fest][8],"hour":Fest.DAYS[fest][9]},true)
 	var room:=_room()
 	room.unperch()
 	room._cancel_performance()
@@ -54,13 +65,20 @@ func visit(id:String)->bool:
 	room.set_room_margin(Town.SIZE)
 	room.place(Vector2(1.,3.),PI)
 	room.set_dynamic_blocks(Town.blocks(id))
+	_rows=about().spots+play.life.extra_spots()
+	_post_at=play.life.sign_spot(_rows)
+	fence()
 	play.main.placement.footprint=Rect2(-3.4,-2.48,6.8,4.96).grow(Town.SIZE)
 	var rig:Camera3D=play.main.rig
 	rig.open_air=true
 	rig.room_margin=Town.SIZE
 	_build()
 	play.main._set_view("third")
-	rig.look_along(PI)
+	var ahead:=PI
+	for r in _rows:
+		if r[0]=="fair":ahead=atan2(r[4]-1.,r[5]-3.)+.34 # the festival is the first thing seen, beside her
+	play.hero().rotation.y=ahead
+	rig.look_along(ahead)
 	play.main._refresh_world_ui()
 	play.refresh()
 	if id not in play.store.data.places:
@@ -68,9 +86,20 @@ func visit(id:String)->bool:
 		play.earn(3,"travel")
 	else:play.earn(0,"travel")
 	play.store.dirty=true
-	play.say(about().words)
+	play.life.note("visit",id)
+	play.say(about().words if fest=="" else "%s. %s"%[Fest.DAYS[fest][0],Fest.DAYS[fest][3]])
 	play.changed.emit()
 	return true
+
+## Where she cannot walk: the island's things, the festival, the sign and the cafe corners.
+func fence()->void:
+	var all:Array[Rect2]=[]
+	all.append_array(Town.blocks(here))
+	for r in _rows:
+		if r[0]=="fair":all.append(Rect2(r[4]-r[7]*.5,r[5]-r[8]*.5,r[7],r[8]))
+	all.append(Rect2(_post_at-Vector2(.28,.1),Vector2(.56,.2)))
+	all.append_array(play.life.decor_blocks())
+	_room().set_dynamic_blocks(all)
 
 func _pack()->void:
 	var main:Node=play.main
@@ -86,6 +115,7 @@ func leave()->void:
 	if not on():return
 	_clear()
 	here=""
+	play.life.fest=""
 	var main:Node=play.main
 	var room:=_room()
 	room.unperch()
@@ -119,6 +149,8 @@ func _clear()->void:
 	folk.clear()
 	spots.clear()
 	treasure.clear()
+	play.life.bits.clear()
+	sign_post=null
 	_kept.clear()
 	_speaker={}
 	_sails=null
@@ -155,8 +187,8 @@ func _build()->void:
 		_clouds.add_child(c)
 	var boxes:Array[AABB]=[]
 	for r in Town.blocks(here).slice(0,1):boxes.append(AABB(global_position+Vector3(r.position.x,0,r.position.y),Vector3(r.size.x,3.2,r.size.y)))
-	for row in about().spots:
-		var node:Node3D=play.piece("spot_%s_%s"%[here,row[0]])
+	for row in _rows:
+		var node:Node3D=play.piece("spot_fair_"+play.life.fest if row[0]=="fair" else "spot_%s_%s"%[here,row[0]])
 		node.position=Vector3(row[4],0,row[5])
 		node.rotation.y=deg_to_rad(row[6])
 		add_child(node)
@@ -166,7 +198,13 @@ func _build()->void:
 		spots.append(s)
 		if row[7]>0.:boxes.append(_bounds(node))
 	play.main.rig.set_obstacle_boxes(boxes)
+	sign_post=play.piece("tool_jobsign")
+	sign_post.position=Vector3(_post_at.x,0,_post_at.y)
+	sign_post.rotation.y=.25
+	add_child(sign_post)
+	play.life.decorate()
 	_hide_treasure()
+	play.life.scatter()
 	var me:=str(_room().get_character_design().get("model",""))
 	_waiting=Town.neighbors(here).filter(func(id):return id!=me)
 	_bubble=Party.make_bubble(play)
@@ -228,6 +266,7 @@ func _things()->Array:
 	for f in folk:out.append(["folk",f,f.node.global_position+Vector3(0,.62*play.tall(),0),.42*play.tall(),nick(f.id)])
 	for t in treasure:out.append(["find",t,t.node.global_position+Vector3(0,.15,0),.34,Town.find(t.id)[0]])
 	for s in spots:out.append(["spot",s,s.node.global_position+Vector3(0,.55,0),maxf(.55,.55*maxf(s.row[7],s.row[8])),s.row[1]])
+	if is_instance_valid(sign_post) and sign_post.visible:out.append(["sign",{},sign_post.global_position+Vector3(0,.55,0),.42,"Work here"])
 	return out
 
 func tap(origin:Vector3,direction:Vector3)->bool:
@@ -248,6 +287,9 @@ func touch(t:Array)->void:
 		"find":
 			if not _room().set_character_target(t[1].node.global_position):pick(t[1])
 		"spot":use(t[1])
+		"sign":
+			var ask:=func():play.main.hud.play_pad.sheet.open("job:"+here)
+			if not _room().approach(to_global(Vector3(_post_at.x,0,_post_at.y)),Vector2(.3,.12),0.,ask):ask.call()
 
 ## What the Use button would do from where she stands.
 func in_reach()->Dictionary:
@@ -307,6 +349,8 @@ func _start(s:Dictionary)->void:
 	play.burst(s.node.global_position+Vector3(0,.9,0),s.row[9],14)
 	play.main.sound.feedback("pet",false,1.2)
 	play.earn(0,"use")
+	play.life.note("spot",here+"_"+s.row[0])
+	if s.row[0]=="fair":play.life.celebrate()
 	var once:="treat:%s_%s"%[here,s.row[0]]
 	if extra.has("dish") and not play.store.data.counts.has(once):
 		play.store.data.counts[once]=1
@@ -436,7 +480,7 @@ func grow_closer(id:String,by:int)->void:
 	play.store.dirty=true
 	var level:=Town.level(points(id))
 	if level<=was:return
-	play.say("%s: %s!"%[nick(id),Town.TITLES[level]])
+	play.say("%s: %s!%s"%[nick(id),Town.TITLES[level]," You have mail" if play.life.deliver()>0 else ""])
 	if level%3==0:play.store.add(play.store.data.pantry,Town.NEIGHBORS[id][3])
 	play.earn(2*level,"friend")
 
@@ -557,11 +601,15 @@ func greet(f:Dictionary)->void:
 		if _today("met:"+f.id):
 			grow_closer(f.id,1)
 			play.earn(1,"talk")
-		speak(f,Town.HEARTS[Town.NEIGHBORS[f.id][1]][2].pick_random())
+		if not play.life.met(f.id):speak(f,_news(f.id))
 		play.main.sound.feedback("pet",true,1.3)
 		play.main.hud.play_pad.show_neighbor(f.id)
 	var gap:=_flat(play.hero().position-f.node.position).length()
 	if gap<1.25*play.tall() or not _room().approach(f.node.global_position,Vector2.ONE*.05,0.,arrive):arrive.call()
+
+## What is on their mind: the festival first, then a warm hello.
+func _news(id:String)->String:
+	return Fest.DAYS[play.life.fest][12].pick_random() if play.life.fest!="" and randf()<.7 else Town.HEARTS[Town.NEIGHBORS[id][1]][2].pick_random()
 
 func chat(id:String)->void:
 	var f:=find_folk(id)
@@ -633,7 +681,7 @@ func _process(dt:float)->void:
 	if _chat<=0.: # they talk among themselves too
 		_chat=randf_range(9.,16.)
 		var f:Dictionary=folk.pick_random()
-		if not _bubble[0].visible and f.busy<=0.:speak(f,Town.HEARTS[Town.NEIGHBORS[f.id][1]][5].pick_random())
+		if not _bubble[0].visible and f.busy<=0.:speak(f,_news(f.id) if play.life.fest!="" else Town.HEARTS[Town.NEIGHBORS[f.id][1]][5].pick_random())
 	if _said>4.6 or play.main.hud.is_menu_open():_bubble[0].hide()
 	if _bubble[0].visible:
 		_bubble[0].modulate.a=clampf(minf(_said*4.,(4.5-_said)*3.),0.,1.)

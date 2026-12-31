@@ -201,8 +201,8 @@ func tick(dt:float)->void:
 func paint()->void:
 	if meter()>=0.:bar(Rect2(200,14,200,11),meter(),Color("#f28ba6"))
 	var wide:=FONT.get_string_size(hint,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x+34.
-	box(Rect2(300-wide*.5,250,wide,28),Color(PAPER,.94),14,PINK,2)
-	word(hint,Vector2(300,264),15,INK)
+	box(Rect2(300-wide*.5,hint_y-14,wide,28),Color(PAPER,.94),14,PINK,2)
+	word(hint,Vector2(300,hint_y),15,INK)
 
 func _exit_tree()->void:
 	for n in _hidden:

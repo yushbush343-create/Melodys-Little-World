@@ -1,6 +1,7 @@
 extends RefCounted
 ## The town map, the neighbors, gifts and the collection book.
 const Town := preload("res://play/town_data.gd")
+const Fest := preload("res://play/festival_data.gd")
 const Things := preload("res://play/things.gd")
 var s # the sheet
 
@@ -35,7 +36,7 @@ func place(id:String)->void:
 		s.close()
 		if there:s.play.town.leave()
 		else:s.play.town.visit(id)
-	s._fill(p.name,"%d of 15 finds"%_found(id),s.column([s.text(p.words,16),s.line([s.btn("Go home" if there else "Go there",go,true,150),s.btn("Finds",s.open.bind("finds:"+id),false,100)]),
+	s._fill(p.name,"%d of 15 finds"%_found(id),s.column([s.text(p.words,16),s.line([s.btn("Go home" if there else "Go there",go,true,150),s.btn("Work here",s.open.bind("job:"+id),false,110),s.btn("Festival",s.open.bind("day:"+Fest.on(id)),false,100),s.btn("Finds",s.open.bind("finds:"+id),false,90)]),
 		s.grid(faces+p.spots.map(func(row):return s.tile(s.art("spot_%s_%s"%[id,row[0]]),row[1],go,row[2])))],10))
 
 func _face(id:String)->Button:

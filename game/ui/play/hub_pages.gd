@@ -4,9 +4,10 @@ extends RefCounted
 const Things := preload("res://play/things.gd")
 const Shop := preload("res://play/shop_data.gd")
 const Pets := preload("res://play/pets_data.gd")
+const Fest := preload("res://play/festival_data.gd")
 const Backup := preload("res://play/backup.gd")
 const GROUPS := {"you":"For you","make":"Make","play":"Play","melody":"Melody","home":"Home"}
-const ALSO := {"town":"visit places island beach forest cafe travel map outside","neighbors":"friends birthday gift people","finds":"treasure book shells collect","cook:meal":"food recipe eat","pantry":"food eat snack","shop":"buy hearts store","outfits":"clothes dress wardrobe look","ease":"left handed large size settings","backup":"save restore copy file","weather":"rain snow season","time":"night lamp melody size","pets":"animal cat dog","photo":"camera picture"}
+const ALSO := {"town":"visit places island beach forest cafe travel map outside","neighbors":"friends birthday gift people","finds":"treasure book shells collect","jobs":"work shift barista baker cafe hearts","favors":"help quest task neighbor","days":"calendar event party christmas halloween new year birthday lantern","mail":"post recipe letter friend","cook:meal":"food recipe eat","pantry":"food eat snack","shop":"buy hearts store","outfits":"clothes dress wardrobe look","ease":"left handed large size settings","backup":"save restore copy file","weather":"rain snow season","time":"night lamp melody size","pets":"animal cat dog","photo":"camera picture"}
 var s # the sheet
 var idea:=0
 
@@ -26,6 +27,8 @@ func _card(row:Array)->Button:
 	match row[1]:
 		"wishes":note="%d of 3 done"%data.claimed.size()
 		"shop":note="%d hearts"%s.play.store.purse()
+		"mail":note="%d new"%s.play.life.unread() if s.play.life.unread()>0 else ""
+		"favors":note="%d of 5 taken"%data.favors.size() if not data.favors.is_empty() else ""
 		"outfits":note="%d looks"%s.play.outfits.looks.size()
 	return s.tile(s.art(row[2]),row[0],_go.bind(row),note)
 
@@ -90,7 +93,7 @@ func search(words:String)->Array:
 	for r in s.HUB:
 		if fits.call(r[0]+" "+ALSO.get(r[1],"")):out.append([r[0],r[1],r[2],"Menu"])
 	for id in Things.DISHES:
-		if fits.call(Things.DISHES[id][0]+" recipe"):out.append([Things.DISHES[id][0],"recipe:"+id,"dish_"+id,"Recipe"])
+		if s.play.life.knows(id) and fits.call(Things.DISHES[id][0]+" recipe"):out.append([Things.DISHES[id][0],"recipe:"+id,"dish_"+id,"Recipe"])
 	for id in Things.CROPS:
 		if fits.call(Things.CROPS[id][0]+" seed"):out.append([Things.CROPS[id][0],"garden","crop_"+id,"Garden"])
 	for id in s.Games.LIST:
@@ -111,6 +114,11 @@ func ideas()->Array:
 	var out:=[]
 	var ripe:int=play.plants(true).size()
 	var dry:int=play.plants(false).size()
+	var fest:String=Fest.today()
+	if fest!="" and not d.fests.has(fest):out.append(["Today is %s!"%Fest.DAYS[fest][0],"Let us go",s.open.bind("day:"+fest)])
+	if play.life.unread()>0:out.append(["The mail is here","Read it",s.open.bind("mail")])
+	for f in d.favors:
+		if play.life.ready(f.i):out.append(["A favor is ready to give","Look",s.open.bind("favor:%d"%f.i)])
 	if ripe>0:out.append(["%d plant%s ready to pick"%[ripe," is" if ripe==1 else "s are"],"Pick all",func():
 		play.care(true)
 		s._show_page("hub")])
@@ -123,7 +131,7 @@ func ideas()->Array:
 		var w:Array=Things.WISHES[i]
 		out.append(["Wish: "+w[2],"Do it",wish.bind(w[0])])
 	if store.purse()>=Shop.BOX and not store.missing().is_empty():out.append(["You can open a surprise box","Open one",s.open.bind("box")])
-	var cookable:=Things.DISHES.keys().filter(func(id):return play.lacking(id).is_empty() and not d.stars.has(id))
+	var cookable:=Things.DISHES.keys().filter(func(id):return play.life.knows(id) and play.lacking(id).is_empty() and not d.stars.has(id))
 	if not cookable.is_empty():
 		var id:String=cookable[posmod(play._today(),cookable.size())]
 		out.append(["You have never made %s"%Things.DISHES[id][0].to_lower(),"Cook it",s.open.bind("recipe:"+id)])
@@ -135,7 +143,7 @@ func ideas()->Array:
 	out.append(["The fish are biting","Go fishing",s.open.bind("fish")])
 	return out
 
-const PLACES := {"cook":"cook:meal","eat":"pantry","water":"garden","harvest":"garden","fish":"fish","clean":"chores","game":"arcade","paint":"paint","write":"notebook","party":"party","season":"weather","pet_feed":"pet_food","pet_wash":"pet","pet_fetch":"toys","pet_stroke":"pet"}
+const PLACES := {"cook":"cook:meal","eat":"pantry","water":"garden","harvest":"garden","fish":"fish","clean":"chores","game":"arcade","paint":"paint","write":"notebook","party":"party","season":"weather","pet_feed":"pet_food","pet_wash":"pet","pet_fetch":"toys","pet_stroke":"pet","job":"jobs","favor":"favors"}
 
 ## A wish takes you to where it can be granted.
 func wish(kind:String)->void:

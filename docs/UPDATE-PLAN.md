@@ -52,16 +52,16 @@ Part 1 (0.3.18) holds the first three boxes, built and tested on a computer; a p
 
 ## v17: A little town
 
-Part 1 (0.3.20) holds the ticked boxes, built and tested on a computer; a phone test by the owner is still open. Part 2 holds the rest.
+Part 1 (0.3.20) and part 2 (0.3.21) are built and tested on a computer; a phone test by the owner is still open.
 
 - [x] **20 places**
   - Town (8): cafe, bakery, flower market, toy shop, boutique, library, train station, post office
   - Nature (8): beach, forest, lake, meadow, snowy hill, berry farm, bamboo garden, hot spring
   - Special (4): night festival, fun park, aquarium, lighthouse
 - [x] 60 neighbors (the 60 models), each with a personality, favorite gift, birthday and 10 friendship levels.
-- [ ] 20 small jobs, such as barista, baker, florist and mail carrier. Cafe: take orders, cook in 3D, decorate, unlock menus.
+- [x] 20 small jobs, such as barista, baker, florist and mail carrier. Cafe: take orders, cook in 3D, decorate, unlock menus.
 - [x] Collection book with 300 finds: shells, bugs, mushrooms, flowers, stars and more.
-- [ ] 100 favors, letters and recipes by mail, and 20 festival days.
+- [x] 100 favors, letters and recipes by mail, and 20 festival days.
 
 ## v18: 3D games
 

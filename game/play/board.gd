@@ -24,6 +24,7 @@ var clock := 0.
 var over := false
 var still := false # reduced motion
 var hint := ""
+var hint_y := 264.
 var sound:=Callable() # kind, pitch
 var _pops:Array=[]
 static var _pictures:={}

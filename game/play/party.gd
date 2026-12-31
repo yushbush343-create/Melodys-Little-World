@@ -148,14 +148,15 @@ static func make_bubble(play_)->Array:
 
 static func place_bubble(play_,panel:PanelContainer,head:Vector3)->void:
 	var cam:Camera3D=play_.main.rig
-	if cam.is_position_behind(head):
+	var view:=play_.get_viewport().get_visible_rect().size as Vector2
+	if cam.is_position_behind(head) or not Rect2(Vector2.ZERO,Vector2(view.x,view.y*.8)).grow(view.x*.08).has_point(cam.unproject_position(head)):
 		panel.modulate.a=0.
 		return
 	panel.scale=Vector2.ONE*play_.main.hud.play_sheet._unit*(1. if play_.main.rig.view_name in ["first","third"] else .72)
 	panel.reset_size()
 	var box:=panel.size*panel.scale
-	var view:=play_.get_viewport().get_visible_rect().size as Vector2
-	panel.global_position=(cam.unproject_position(head)-Vector2(box.x*.5,box.y)).clamp(Vector2(8,view.y*.155),(view-box-Vector2(8,8)).max(Vector2(8,view.y*.155))) # below the top buttons
+	var left_:=view.x*.19 if cam.unproject_position(head).y-box.y<view.y*.33 else 8. # clear of the round buttons
+	panel.global_position=(cam.unproject_position(head)-Vector2(box.x*.5,box.y)).clamp(Vector2(left_,view.y*.155),(Vector2(view.x,view.y*.84)-box-Vector2(8,8)).max(Vector2(left_,view.y*.155))) # below the top buttons
 
 ## In the room views the camera leans in for the party and back out after it.
 func _look_closer()->void:
@@ -252,7 +253,7 @@ func _finish()->void:
 		friends[id]=int(friends.get(id,0))+1
 		play.town.grow_closer(id,2)
 		play.burst(play.main.room.to_global(_middle)+Vector3(0,.5,0),"heart",12)
-	var sweets:=Things.DISHES.keys().filter(func(d):return Things.DISHES[d][1]=="sweet")
+	var sweets:=Things.DISHES.keys().filter(func(d):return Things.DISHES[d][1]=="sweet" and play.life.knows(d))
 	var gift:String=sweets.pick_random()
 	play.store.add(play.store.data.pantry,gift)
 	play.say("%s left you a present: %s"%[Atelier.find_entry(_who[0]).name,Things.DISHES[gift][0]])

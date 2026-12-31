@@ -40,6 +40,7 @@ var party:=Party.new()
 var routine:=Routine.new()
 var pets:=Pets.new()
 var town:=Town.new()
+var life:=preload("res://play/errands.gd").new()
 var _ride:={}
 var seeking:={}
 var _lamp:=OmniLight3D.new()
@@ -61,7 +62,7 @@ func setup(owner_:Node,folder:="user://play/")->void:
 	main=owner_
 	store=Store.new(folder)
 	add_child(decor)
-	for part in [works,toys,keeps,weather,party,routine,pets,town]:
+	for part in [works,toys,keeps,weather,party,routine,pets,town,life]:
 		part.play=self
 		add_child(part)
 	_lamp.name="CeilingLamp"
@@ -79,6 +80,7 @@ func setup(owner_:Node,folder:="user://play/")->void:
 	set_size(store.data.size)
 	refresh()
 	pets.setup_pet()
+	life.deliver()
 	outfits=preload("res://play/outfits.gd").new(self)
 
 func _today()->int:return int(Time.get_unix_time_from_system()+Time.get_time_zone_from_system().bias*60)/86400
@@ -605,7 +607,7 @@ func _wash(id:String)->void:
 func _treat(id:String)->void:
 	if has_node("Treat") or not is_instance_valid(node_of(id)):return
 	var kinds:=["sweet"] if Catalog.get_def(row_of(id).catalog).get("kind","")=="candy" else ["sweet","drink","bake"]
-	var dish:String=Things.DISHES.keys().filter(func(d):return Things.DISHES[d][1] in kinds).pick_random()
+	var dish:String=Things.DISHES.keys().filter(func(d):return Things.DISHES[d][1] in kinds and life.knows(d)).pick_random()
 	var from:Vector3=node_of(id).global_transform*Works.More.SPOTS[Catalog.get_def(row_of(id).catalog).kind].slot
 	var d:=piece("dish_"+dish)
 	d.name="Treat"

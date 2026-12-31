@@ -51,6 +51,11 @@ func run()->void:
 	if part in ["","f"]:
 		town_data()
 		await town()
+	if part in ["","g"]:await shifts(0,10)
+	if part in ["","h"]:await shifts(10,20)
+	if part in ["","i"]:
+		await errands()
+		await festivals()
 	if part in ["","e"]:
 		await shop()
 		await keepsakes()
@@ -947,7 +952,7 @@ func shop()->void:
 func keepsakes()->void:
 	play.toys.tidy()
 	var ids:=Things.TOYS.keys().filter(func(id):return "_" in id)
-	check(ids.size()==48,"48 keepsakes")
+	check(ids.size()==68,"48 keepsakes and 20 festival globes")
 	for id in ids:
 		if play.toys.bodies.size()>12:play.toys.tidy()
 		check(play.toys.add(id,Vector3(0,.6,.6)),"keepsake "+id)
@@ -1180,6 +1185,245 @@ func backup()->void:
 	check(not DirAccess.dir_exists_absolute(base),"cleans up")
 
 # --- the little town ---------------------------------------------------------
+## One step of a good worker's finger. Returns what to do now: [] or [[kind,place],...].
+func _worker(p:String,b)->Array:
+	var at:=func(v:Vector3)->Vector3:return Vector3(v.x,b.plane,v.z)
+	var drag:=func(from:Vector3,to:Vector3)->Array:return [["down",at.call(from)],["move",at.call(from.lerp(to,.5))],["move",at.call(to)],["up",at.call(to)]]
+	match p:
+		"cafe":
+			if b.step_==2:return [["down",at.call(b.tops.filter(func(t):return t.kind==b.order[3])[0].node.position)]]
+			if b.step_<2 and b.held<0:return [["down",at.call(b.jugs.filter(func(j):return j.kind==b.order[1+b.step_])[0].home)]]
+			if b.held>=0 and b.level>=.5*(b.step_+1)-.01:return [["up",Vector3.ZERO]]
+		"bakery":
+			for k in b.buns:
+				if k.t>.68 and k.t<.86:return [["down",at.call(k.at)]]
+		"flowers":
+			for w in b.want:
+				if not w[1]:return [["down",at.call(b.pots.filter(func(k):return k.kind==w[0])[0].node.position)]]
+		"toyshop":
+			for e in b.parts:
+				if e.done:continue
+				for o in b.parts:
+					if not o.has("full") and o.row[0]==e.row[0] and o.row[1]==e.row[1] and absf(o.row[4]-e.row[4])<.01 and absf(o.row[5]-e.row[5])<.01:
+						return drag.call(e.home+b.all_.position,Vector3(o.row[2],0,o.row[3])+b.all_.position)
+		"boutique":
+			if b.at_<b.dots.size():return [["move" if b.at_>0 else "down",at.call(b.dots[b.at_].at)],["move",at.call(b.dots[b.at_].at)]]
+		"library":
+			for i in b.row.size():
+				if b.row[i].tall!=i:
+					var from:Vector3=b.row.filter(func(k):return k.tall==i)[0].node.position
+					return drag.call(from,Vector3(b._x(i,b.row.size()),0,from.z))
+		"station":
+			if b.next_ and b.falling<0. and absf(b.next_.position.x-(b.pile[-1].position.x if not b.pile.is_empty() else 0.))<.03:return [["down",Vector3.ZERO]]
+		"post":
+			for e in b.mail:
+				if e.node.position.x>-.38:return drag.call(e.node.position,b.bags[e.kind].node.position)
+		"beach":
+			if not b.sand.is_empty():
+				var s:Vector3=at.call(b.sand[0].node.position)
+				return [["down",s],["move",s+Vector3(.06,0,0)],["move",s-Vector3(.06,0,0)],["move",s+Vector3(.06,0,0)],["up",s]]
+		"forest":
+			for h in b.holes:
+				if h.state=="up" and h.t>.2:return [["down",at.call(h.at)]]
+		"lake":
+			if b.show_<=-9. and b.at_<b.song.size():return [["down",at.call(b.frogs[b.song[b.at_]].node.position)]]
+		"meadow":
+			for l in b.flock:
+				if l.home:continue
+				var n:=Vector2(l.node.position.x,l.node.position.z)
+				var goal:Vector2=b.PEN if n.x<b.PEN.x-.1 else Vector2(b.PEN.x-.25,n.y)
+				var hand:Vector2=n+(n-goal).normalized()*.09
+				return [["move" if b.hand_!=Vector3.INF else "down",Vector3(hand.x,b.plane,hand.y)]]
+		"snow":
+			if b.ball==null:return []
+			if absf(b.size_-b.goal)<.012:return [["up",Vector3.ZERO]]
+			var a:float=b.clock*9.
+			return [["move" if b.size_>.05 else "down",Vector3(sin(a)*.1,b.plane,cos(a)*.1)],["move",Vector3(sin(a+.6)*.1,b.plane,cos(a+.6)*.1)]]
+		"farm":
+			for w in b.want:
+				if w[1]:continue
+				for e in b.beds:
+					if e.kind==w[0]:return drag.call(e.at,e.at+Vector3(0,0,-.3))
+		"bamboo":
+			for c in b.cups:
+				if c.fill>=b.LINE:continue
+				if b.pouring and Vector2(b.hand_.x-c.at.x,b.hand_.z-c.at.z).length()>.03:return [["up",at.call(c.at)]]
+				return [] if b.pouring else [["down",at.call(c.at)]]
+		"spring":
+			var off:float=b.goal-b.heat_
+			return [["up",Vector3.ZERO]] if absf(off)<.03 else [["down",Vector3(signf(off)*.3,b.plane,.1)]]
+		"festival":
+			if b.rocket and absf(b.rocket.position.y+.06-b.high)<.02:return [["down",Vector3.ZERO]]
+		"park":
+			for i in 6:
+				if b.cabins[i].rider==null and b._low(i)<.08 and not b.riders.is_empty():return [["down",Vector3.ZERO]]
+		"aquarium":
+			return drag.call(b.bowls.filter(func(k):return k.kind==b.fish[0].want)[0].at,b.fish[0].node.position)
+		"lighthouse":
+			for k in b.boats:
+				if not k.home:return [["down",at.call(k.node.position)]]
+	return []
+
+## Every town job, three customers long, worked well by a finger and paid.
+func shifts(from:int,to:int)->void:
+	var J:=preload("res://play/jobs_data.gd")
+	var t:Node3D=play.town
+	var life=play.life
+	for p in J.JOBS.keys().slice(from,to):
+		check(t.visit(p),"go to work at "+p)
+		await frames(4)
+		var ran:int=life.shifts(p)
+		var hearts:int=play.store.data.hearts
+		main.hud.open_play("work:"+p)
+		await frames(3)
+		var b=sheet.find_children("*","Control",true,false).filter(func(c):return c.get_script() and "ROUNDS" in c).front()
+		check(b!=null,p+" has a table")
+		if b==null:continue
+		b.rng.seed=5
+		var stars:=[0]
+		b.finished.connect(func(s,_p):stars[0]=s)
+		Engine.time_scale=3.
+		var todo:=[]
+		var began:=Time.get_ticks_msec()
+		while not b.over and Time.get_ticks_msec()-began<45000:
+			await process_frame
+			if not is_instance_valid(b) or b.over:break
+			if b.wait>0.:todo.clear()
+			elif todo.is_empty():todo=_worker(p,b)
+			if not todo.is_empty():
+				var now:Array=todo.pop_front()
+				_finger(b,now[1],now[0])
+		Engine.time_scale=1.
+		await create_timer(2.2).timeout
+		check(stars[0]>=2,"%s earns good stars: %d"%[p,stars[0]])
+		check(life.shifts(p)==ran+1 and play.store.data.hearts>hearts,p+" is paid once")
+		sheet.close()
+		await frames(2)
+		check(main.rig.is_current() and t.on() and t.treasure.all(func(f):return f.node.visible),p+" gives the island back")
+	t.leave()
+	await frames(3)
+
+func errands()->void:
+	var J:=preload("res://play/jobs_data.gd")
+	var M:=preload("res://play/mail_data.gd")
+	var T:=preload("res://play/town_data.gd")
+	var S:=preload("res://play/play_store.gd")
+	var life=play.life
+	var d:Dictionary=play.store.data
+	check(J.JOBS.size()==20 and M.FAVORS.size()==100 and M.LETTERS.size()==60 and M.RECIPES.size()==20 and J.MENU.size()==20,"job, favor and mail sizes")
+	for r in J.NEED.size():check(J.rank(J.NEED[r])==r and (r==0 or J.rank(J.NEED[r]-1)==r-1),"rank %d starts on time"%r)
+	for slot in J.DECOR:
+		for piece in J.DECOR[slot][2]:check(ResourceLoader.exists("res://assets/play/%s.scn"%piece),"decor art "+piece)
+		check(J.choices(slot,5).size()==J.DECOR[slot][2].size(),slot+" opens fully")
+	for m in J.MENU:check(J.POURS.has(m[1]) and J.POURS.has(m[2]) and J.TOPS.has(m[3]),"drink "+m[0])
+	for id in M.LETTERS:check(T.NEIGHBORS.has(id),"letter from "+id)
+	for dish in M.RECIPES:check(Things.DISHES.has(dish) and T.NEIGHBORS.has(M.RECIPES[dish][0]) and ResourceLoader.exists("res://assets/play/dish_%s.scn"%dish),"recipe "+dish)
+	var W:=preload("res://play/jobs.gd")
+	var art:=W.Bedtime.WHO.map(func(x):return "pet_"+x)+W.Bath.GUESTS.map(func(x):return "pet_"+x)+W.Wheel.RIDERS.map(func(x):return "pet_"+x)+W.Feed.FISH.map(func(x):return "fish_"+x)
+	art+=W.Farm.KINDS.map(func(x):return "crop_"+x)+W.Flowers.KINDS.map(func(x):return "crop_"+x)+W.Sew.LOOKS.map(func(x):return "trail_"+x[2])
+	for a in art:check(ResourceLoader.exists("res://assets/play/%s.scn"%a),"shift art "+a)
+	d.helped=[]
+	d.favors=[]
+	d.post={}
+	d.bond={}
+	var own:String=life._me()
+	for i in M.FAVORS.size():
+		var row:Array=M.FAVORS[i]
+		var what:String=row[2]
+		var real:bool={"job":J.JOBS.has(what),"visit":T.PLACES.has(what),"dish":Things.DISHES.has(what),"crop":Things.CROPS.has(what),"fish":Things.FISH.has(what),
+			"find":what in T.finds(what.get_slice("_",0)),"carry":T.NEIGHBORS.has(what) and what!=row[0],
+			"spot":T.PLACES.keys().any(func(p):return T.PLACES[p].spots.any(func(s):return p+"_"+s[0]==what))}.get(row[1],false)
+		check(T.NEIGHBORS.has(row[0]) and real and row[3]>0,"favor %d %s %s can be done"%[i,row[1],what])
+		if row[1]=="dish":check(not M.RECIPES.has(what),"favor %d needs no secret recipe"%i)
+		d.pantry.erase(what)
+		d.basket.erase(what)
+		d.fish.erase(what)
+		d.finds.erase(what)
+		check(life.accept(i) and not life.accept(i) and (life.ready(i)==(row[1]=="carry" and what==own)),"favor %d starts open"%i)
+		check(life.ready(i) or not life.finish(i),"favor %d cannot be claimed early"%i)
+		for k in row[3]:
+			match row[1]:
+				"dish":play.store.add(d.pantry,what)
+				"crop":play.store.add(d.basket,what)
+				"fish":play.store.add(d.fish,what)
+				"find":play.store.add(d.finds,what)
+				"carry":life.met(what)
+				_:life.note(row[1],what)
+		var hearts:int=d.hearts
+		d.bond[row[0]]=1 # far from a level, whose present could be the same dish
+		var close:int=play.town.points(row[0])
+		check(life.ready(i) and life.finish(i),"favor %d is finished"%i)
+		check(d.hearts>hearts and play.town.points(row[0])==close+3 and not life.accept(i),"favor %d is paid once"%i)
+		if row[1] in ["dish","crop"]:check(int(d[{"dish":"pantry","crop":"basket"}[row[1]]].get(what,0))==0,"favor %d takes the gift"%i)
+	check(T.NEIGHBORS.keys().all(func(id):return life.offer(id)<0),"no favor is left over")
+	d.helped=[]
+	for i in 5:check(life.accept(i),"carry five")
+	check(not life.accept(5),"six is too many")
+	life.forget(0)
+	check(life.accept(5),"room again")
+	d.post={}
+	d.bond={}
+	life.deliver()
+	check(d.post.is_empty() and M.RECIPES.keys().all(func(x):return not life.knows(x)),"strangers do not write")
+	for id in T.NEIGHBORS:d.bond[id]=9999
+	check(life.deliver()==80 and life.unread()==80 and life.deliver()==0,"all mail comes once")
+	check(M.RECIPES.keys().all(func(x):return life.knows(x)),"recipes are learned by mail")
+	life.read("l:atelier_01")
+	check(life.unread()==79,"one is read")
+	var before:int=d.hearts
+	life.answer("l:atelier_01",0)
+	life.answer("l:atelier_01",1)
+	check(d.hearts==before+1 or d.hearts>before,"an answer is paid")
+	var after:int=d.hearts
+	life.answer("l:atelier_01",2)
+	check(d.hearts==after,"an answer is paid once")
+	d.jobs={"cafe":999}
+	play.town.visit("cafe")
+	await frames(4)
+	for slot in J.DECOR:
+		for piece in J.DECOR[slot][2]:life.set_decor(slot,piece)
+		check(play.town._open(Vector2(1.,3.)) and life.decor_blocks().size()>0,slot+" leaves the way in open")
+	check(life._decor.size()==5,"five things in the cafe")
+	check(JSON.stringify(S._clean(JSON.parse_string(JSON.stringify(d))).cafe)==JSON.stringify(d.cafe),"the cafe is saved")
+	for page in ["jobs","menu","favors","mail","days","letter:l/atelier_02","letter:r/cloud_latte","note"]+J.JOBS.keys().map(func(p):return "job:"+p)+J.DECOR.keys().map(func(s):return "decor:"+s)+range(100).map(func(i):return "favor:%d"%i)+preload("res://play/festival_data.gd").DAYS.keys().map(func(f):return "day:"+f):
+		main.hud.open_play(page)
+		await process_frame
+		check(sheet.is_visible_in_tree() and sheet.find_children("*","Label",true,false).size()>0,"page "+page)
+	sheet.close()
+	var c:Dictionary=S._clean({"jobs":{"cafe":2,"moon":4},"fests":{"tea":1,"x":2},"cafe":{"window":"toy_lamp_ghost","seat":"toy_plush_strawberry","x":"y"},"post":{"l:atelier_01":7,"l:x":1,"r:cloud_latte":1,"z":2},"helped":[1,1,400,"a",-2],"favors":[{"i":1,"n":0},{"i":3,"n":1},{"i":3,"n":1},7,{"i":900}]})
+	check(c.jobs=={"cafe":2} and c.fests=={"tea":1} and c.cafe=={"seat":"toy_plush_strawberry"} and c.helped==[1] and c.favors==[{"i":3,"n":1}] and c.post.keys()==["l:atelier_01","r:cloud_latte"],"broken save is cleaned: %s"%[[c.jobs,c.fests,c.cafe,c.helped,c.favors,c.post]])
+	var empty:Dictionary=S._clean({})
+	check(empty.jobs=={} and empty.favors==[] and empty.post=={},"an old save opens")
+	play.town.leave()
+	await frames(3)
+
+func festivals()->void:
+	var F:=preload("res://play/festival_data.gd")
+	var W:=preload("res://play/weather.gd")
+	var life=play.life
+	var d:Dictionary=play.store.data
+	d.fests={}
+	check(F.DAYS.size()==20,"20 festivals")
+	var seen:={}
+	for f in F.DAYS:
+		var row:Array=F.DAYS[f]
+		seen[row[1]]=true
+		check(W.KINDS.has(row[8]) and play.PARTICLES.has(row[7]) and Moves.EMOTES.has(row[6]),"%s weather, sparkle and moves"%f)
+		check(play.town.visit(row[2],f) and life.fest==f,"visit "+f)
+		await frames(3)
+		check(life.bits.size()==F.BITS and play.town.spots.any(func(s):return s.row[0]=="fair"),"%s has %d things to find"%[f,life.bits.size()])
+		check(life.bits.all(func(b):return play.town._open(b.at)),f+" things can be reached")
+		check(ResourceLoader.exists("res://assets/play/toy_globe_fair_%s.scn"%f),f+" globe")
+		var hearts:int=d.hearts
+		for b in life.bits.duplicate():life.gather(b)
+		check(int(d.fests.get(f,0))==1 and "keep:globe_fair_"+f in d.owned and d.hearts>hearts,f+" gives its globe")
+		play.town.use(play.town.spots.filter(func(s):return s.row[0]=="fair")[0])
+		await create_timer(.6).timeout
+	check(seen.size()==20,"20 different dates")
+	play.town.leave()
+	await frames(3)
+	check(life.fest.is_empty() and life.bits.is_empty(),"the festival packs up")
+
 func town_data()->void:
 	var T:=preload("res://play/town_data.gd")
 	var Moves:=preload("res://scene/atelier_moves.gd")

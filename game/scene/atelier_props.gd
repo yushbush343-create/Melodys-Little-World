@@ -136,13 +136,20 @@ static func _mesh(parent:Node3D,shape:String,mat:Material,at:Vector3,size:Vector
 	if parent:parent.add_child(out)
 	return out
 
-# A pillowy heart or star: an outline with a raised middle on both faces.
+# A pillowy heart, star, flower, cloud or drop: an outline with a raised middle on both faces.
 static func _flat(shape:String,size:Vector3)->ArrayMesh:
 	var rim:=PackedVector2Array()
-	if shape=="h":
+	if shape in ["h","heart"]:
 		for i in 28:
 			var a:=TAU*i/28.
 			rim.append(Vector2(.5*pow(sin(a),3.),(13.*cos(a)-5.*cos(2.*a)-2.*cos(3.*a)-cos(4.*a))/29.+.09))
+	elif shape in ["flower","cloud","drop"]:
+		for i in 40:
+			var a:=TAU*i/40.
+			match shape:
+				"flower":rim.append(Vector2(sin(a),cos(a))*(.39+.11*cos(a*5.)))
+				"cloud":rim.append(Vector2(sin(a),cos(a)*.66)*(.42+.08*absf(cos(a*3.))))
+				"drop":rim.append(Vector2(sin(a)*sin(a*.5)*.40,cos(a)*.5))
 	else:
 		for i in 10:rim.append(Vector2(sin(TAU*i/10.),cos(TAU*i/10.))*(.5 if i%2==0 else .25))
 	var tool:=SurfaceTool.new()

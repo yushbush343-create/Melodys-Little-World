@@ -25,7 +25,8 @@ const THREAD := Color("#845368")
 const BERRY := Color("#943951")
 const JAM := Color("#742b45")
 const TownPages := preload("res://ui/play/town_pages.gd")
-const HUB := [["Town","town","place_cafe","play"],["Neighbors","neighbors","guest_atelier_22","melody"],["Collection","finds","find_beach_0","play"],["Heart shop","shop","shop_box","melody"],["Outfit book","outfits","wear_carousel_shared_dress","melody"],["Today's wishes","wishes","thing_dust","melody"],["Pets","pets","icon_pets","melody"],["Toy box","toys","icon_toys","play"],["Kitchen","cook:meal","dish_omurice","make"],["Pantry","pantry","dish_shortcake","make"],["Garden","garden","icon_garden","make"],["Fishing","fish","fish_honey_koi","play"],["Games","arcade","icon_games","play"],["Notebook","notebook","icon_notebook","make"],["Painting","paint","icon_paint","make"],["Gallery","gallery","icon_photo","make"],["Cleaning","chores","icon_clean","home"],["Piano","piano","icon_piano","play"],["Photo","photo","icon_view","make"],["Letters","mail","icon_mail","melody"],["Houses","houses","icon_house","home"],["Light and size","time","icon_light","home"],["Hide and seek","seek","icon_seek","play"],["Treasures","kept","crop_starflower","melody"],["Weather","weather","icon_weather","home"],["Tea party","party","icon_party","play"],["Music box","music","icon_music","home"],["Her own day","routine","icon_routine","melody"],["Rooms","rooms","icon_run","home"],["Easy buttons","ease","icon_use","home"],["Backup","backup","trail_letter","home"]]
+const LifePages := preload("res://ui/play/life_pages.gd")
+const HUB := [["Town","town","place_cafe","play"],["Neighbors","neighbors","guest_atelier_22","melody"],["Town jobs","jobs","icon_jobs","play"],["Favors","favors","icon_favors","melody"],["Festivals","days","icon_calendar","play"],["Collection","finds","find_beach_0","play"],["Heart shop","shop","shop_box","melody"],["Outfit book","outfits","wear_carousel_shared_dress","melody"],["Today's wishes","wishes","thing_dust","melody"],["Pets","pets","icon_pets","melody"],["Toy box","toys","icon_toys","play"],["Kitchen","cook:meal","dish_omurice","make"],["Pantry","pantry","dish_shortcake","make"],["Garden","garden","icon_garden","make"],["Fishing","fish","fish_honey_koi","play"],["Games","arcade","icon_games","play"],["Notebook","notebook","icon_notebook","make"],["Painting","paint","icon_paint","make"],["Gallery","gallery","icon_photo","make"],["Cleaning","chores","icon_clean","home"],["Piano","piano","icon_piano","play"],["Photo","photo","icon_view","make"],["Letters","mail","icon_mail","melody"],["Houses","houses","icon_house","home"],["Light and size","time","icon_light","home"],["Hide and seek","seek","icon_seek","play"],["Treasures","kept","crop_starflower","melody"],["Weather","weather","icon_weather","home"],["Tea party","party","icon_party","play"],["Music box","music","icon_music","home"],["Her own day","routine","icon_routine","melody"],["Rooms","rooms","icon_run","home"],["Easy buttons","ease","icon_use","home"],["Backup","backup","trail_letter","home"]]
 
 var play # playground
 var row := {} # the furniture this was opened from
@@ -374,7 +375,7 @@ func _show_page(id:String)->void:
 	if old:_scrolled[page]=old.scroll_vertical
 	_leave()
 	page=id
-	_armed=id.get_slice(":",0) not in ["paint","notebook","game","recipe","clean","fish","piano","garden","box","photo"]
+	_armed=id.get_slice(":",0) not in ["paint","notebook","game","recipe","clean","fish","piano","garden","box","photo","work"]
 	_since=Time.get_ticks_msec()
 	_restore.call_deferred(id)
 	var arg:=id.get_slice(":",1) if ":" in id else ""
@@ -383,6 +384,7 @@ func _show_page(id:String)->void:
 		"hub","rooms","ease","backup":_hubs.show(id.get_slice(":",0),arg)
 		"shop","item","box","outfits","outfit":ShopPages.new(self).show(id.get_slice(":",0),arg)
 		"town","place","neighbors","neighbor","gift","finds","find":TownPages.new(self).show(id.get_slice(":",0),arg)
+		"jobs","job","work","menu","decor","favors","favor","mail","letter","note","days","day":LifePages.new(self).show(id.get_slice(":",0),arg)
 		"cook":_recipes(arg)
 		"recipe":_recipe(arg)
 		"pantry":_pantry()
@@ -422,7 +424,6 @@ func _show_page(id:String)->void:
 		"party":_party()
 		"music":_music()
 		"routine":_routine()
-		"mail":_mail()
 		"houses":_houses()
 		"wishes":_wishes()
 		"kept":_kept()
@@ -522,6 +523,9 @@ func _recipes(kind:String)->void:
 	var cards:=[]
 	for id in Things.DISHES:
 		if Things.DISHES[id][1]!=kind:continue
+		if not play.life.knows(id):
+			cards.append(tile(art("dish_"+id),"???",toast.bind("%s shares this recipe with good friends"%play.town.nick(play.life.sender("r:"+id))),"by mail",true))
+			continue
 		var got:int=play.store.data.stars.get(id,0)
 		var lacks:Array=play.lacking(id)
 		cards.append(tile(art("dish_"+id),Things.DISHES[id][0],open.bind("recipe:"+id),"needs "+_named(lacks) if not lacks.is_empty() else ("best: %d stars"%got if got else "new"),not lacks.is_empty()))
@@ -536,6 +540,7 @@ func _named(ids:Array)->String:
 
 func _recipe(id:String)->void:
 	if not Things.DISHES.has(id):return _hub()
+	if not play.life.knows(id):return _recipes(Things.DISHES[id][1])
 	var d:Array=Things.DISHES[id]
 	var lacks:Array=play.lacking(id)
 	var steps:=", then ".join(d[3].map(func(s):return Hands.STEP_NAMES[s].to_lower()))
@@ -887,7 +892,7 @@ func _mail()->void:
 		play.store.data.letter+=1
 		play.earn(1,"mail")
 		toast("Off it flies")
-		_show_page("mail"),true,150),btn("Write a note",open.bind("notebook"))])],16)))
+		_show_page("note"),true,150),btn("Write a note",open.bind("notebook"))])],16)))
 
 func _houses()->void:
 	var cards:=[]

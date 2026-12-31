@@ -49,7 +49,27 @@ const DISHES := {
 	"pudding":["Wobbly pudding","sweet","Tap the plate. Go on.",["mix","heat","pour"],[]],
 	"mochi":["Bunny mochi","sweet","Too round to be sad.",["mix","roll"],["rice"]],
 	"jelly":["Flower jelly","sweet","A blossom caught in a wobble.",["heat","pour","top"],["rose"]],
-	"dango":["Three-colour dango","sweet","Pink first. Those are the rules.",["mix","roll","heat"],["rice"]]
+	"dango":["Three-colour dango","sweet","Pink first. Those are the rules.",["mix","roll","heat"],["rice"]],
+	"cloud_latte":["Cloud latte","drink","The foam hums if you hold it close.",["pour","heat","mix"],[]],
+	"butterfly_pea":["Butterfly pea fizz","drink","Blue, then shy, then violet.",["chop","pour","mix"],["lemon"]],
+	"watermelon_punch":["Watermelon punch","drink","The bowl is also the snack.",["chop","mix","pour"],["melon"]],
+	"galaxy_soda":["Galaxy soda","drink","Comes with its own small planet.",["pour","mix","top"],["blueberry"]],
+	"pretzel_heart":["Heart pretzel","bake","It is hugging itself.",["mix","roll","heat"],[]],
+	"bee_cake":["Busy bee cake","bake","Striped, sweet and slightly buzzing.",["mix","heat","top"],["sunflower"]],
+	"snail_roll":["Snail roll","bake","Never in a hurry. Always on time.",["roll","heat","top"],[]],
+	"mushroom_puffs":["Mushroom puffs","meal","Three tiny houses for your tummy.",["chop","mix","heat"],["potato"]],
+	"stargazy_tart":["Stargazer tart","bake","Make a wish on every slice.",["roll","mix","heat"],["blueberry"]],
+	"rainbow_crepe":["Rainbow crepe cake","bake","Eight layers. Nobody eats just one.",["mix","heat","top"],["strawberry"]],
+	"panda_buns":["Panda buns","meal","They look up at you. Be strong.",["mix","roll","heat"],["rice"]],
+	"lantern_soup":["Lantern soup","meal","Glows a little on its own.",["chop","heat","top"],["tomato","carrot"]],
+	"seashell_pasta":["Seashell pasta","meal","You can hear the sea in it.",["heat","mix","top"],["tomato"]],
+	"cloud_stew":["Cloud dumpling stew","meal","The dumplings drift. Let them.",["chop","mix","heat"],["carrot","potato"]],
+	"taco_garden":["Garden taco","meal","Somebody planted flowers in lunch.",["chop","heat","top"],["tomato"]],
+	"hedgehog_rice":["Hedgehog rice","meal","Friendly prickles made of almonds.",["heat","mix","top"],["rice"]],
+	"unicorn_sundae":["Unicorn sundae","sweet","The horn is the best bite.",["mix","top"],["strawberry"]],
+	"peach_bun":["Peach pillow bun","sweet","Soft enough to nap on.",["mix","roll","heat"],[]],
+	"jewel_jelly":["Jewel jelly","sweet","Every side is another colour.",["mix","pour","top"],["lemon","blueberry"]],
+	"moon_cake":["Moon rabbit cake","sweet","The pattern is a map of the way home.",["roll","heat"],["pumpkin"]]
 }
 const DISH_KINDS := {"drink":"Drinks","bake":"Baking","meal":"Meals","sweet":"Sweets"}
 
@@ -95,9 +115,29 @@ const TOYS := {
 	"plush_strawberry":["Strawberry squeaker","#F0566F","ball",.165,.62,.25,1.],"plush_boba":["Boba squeaker","#D9A679","ball",.165,.62,.25,1.],"plush_croissant":["Croissant squeaker","#E3A45C","ball",.165,.62,.25,1.],"plush_dango":["Dango squeaker","#FFB9CC","ball",.165,.62,.25,1.],"plush_pudding":["Pudding squeaker","#FFDF8E","ball",.165,.62,.25,1.],"plush_peach":["Peach squeaker","#FFB59A","ball",.165,.62,.25,1.],"plush_pumpkin":["Pumpkin squeaker","#FF9A4D","ball",.165,.62,.25,1.],"plush_frog":["Frog squeaker","#8FD088","ball",.165,.62,.25,1.],
 	"wind_duck":["Wind-up duck","#F28BA6","box",.128,.20,.45,1.],"wind_snail":["Wind-up snail","#9BD9C0","box",.128,.20,.45,1.],"wind_penguin":["Wind-up penguin","#F6CF6B","box",.128,.20,.45,1.],"wind_whale":["Wind-up whale","#C9B0EE","box",.128,.20,.45,1.],"wind_rocket":["Wind-up rocket","#EE5F6E","box",.128,.20,.45,1.],"wind_goldfish":["Wind-up goldfish","#8CC8EC","box",.128,.20,.45,1.],"wind_bee":["Wind-up bee","#A5DD9A","box",.128,.20,.45,1.],"wind_acorn":["Wind-up acorn","#F9B27A","box",.128,.20,.45,1.],
 	"pop_bubbles":["Bubble whale","#8CC8EC","box",.150,.20,.60,1.],"pop_confetti":["Confetti cracker","#F28BA6","box",.150,.20,.60,1.],"pop_petals":["Petal basket","#D9A468","box",.150,.20,.60,1.],"pop_hearts":["Heart fountain","#F9C4CF","box",.150,.20,.60,1.],"pop_snow":["Snow cloud maker","#BFDDF5","box",.150,.20,.60,1.],"pop_stars":["Star wand stand","#C9B0EE","box",.150,.20,.60,1.],"pop_leaves":["Autumn acorn horn","#E59A5B","box",.150,.20,.60,1.],"pop_notes":["Singing gramophone","#F6CF6B","box",.150,.20,.60,1.],
+	"globe_fair_newyear":["First Light globe","#F6CF6B","ball",.165,.20,.60,1.],
+	"globe_fair_mitten":["Lost Mitten globe","#E9586B","ball",.165,.20,.60,1.],
+	"globe_fair_hearts":["Heart Post globe","#F0566F","ball",.165,.20,.60,1.],
+	"globe_fair_books":["Open Book globe","#8E7BE0","ball",.165,.20,.60,1.],
+	"globe_fair_blossom":["Blossom Picnic globe","#FFC2D6","ball",.165,.20,.60,1.],
+	"globe_fair_egg":["Hide and Egg globe","#FFD35C","ball",.165,.20,.60,1.],
+	"globe_fair_rain":["Puddle Parade globe","#7FC6E8","ball",.165,.20,.60,1.],
+	"globe_fair_tea":["Grand Tea globe","#F7B8C8","ball",.165,.20,.60,1.],
+	"globe_fair_bubbles":["Bubble Bath globe","#CDEBFA","ball",.165,.20,.60,1.],
+	"globe_fair_star":["Wish Star globe","#5C61B8","ball",.165,.20,.60,1.],
+	"globe_fair_icecream":["Melting globe","#FFB7C9","ball",.165,.20,.60,1.],
+	"globe_fair_splash":["Splash and Bubbles globe","#7FB2E5","ball",.165,.20,.60,1.],
+	"globe_fair_train":["Little Train globe","#E9586B","ball",.165,.20,.60,1.],
+	"globe_fair_harvest":["Big Pumpkin Fair globe","#FF9A3D","ball",.165,.20,.60,1.],
+	"globe_fair_mushroom":["Mushroom Ball globe","#E9394F","ball",.165,.20,.60,1.],
+	"globe_fair_boo":["Gentle Ghost globe","#8E7BE0","ball",.165,.20,.60,1.],
+	"globe_fair_lantern":["Bread Lantern globe","#F2C98A","ball",.165,.20,.60,1.],
+	"globe_fair_toys":["Toy Parade globe","#F0566F","ball",.165,.20,.60,1.],
+	"globe_fair_flower":["Winter Bloom globe","#F4F1FF","ball",.165,.20,.60,1.],
+	"globe_fair_cosy":["Cosy Lights globe","#5F9A6A","ball",.165,.20,.60,1.]
 }
 const TOYS_MAX := 24
-const TOOLS := ["table","board","knife","bowl","spoon","jug","glass","pan","stove","pin","can","sponge","rod","bobber","tub","tray","petbath","petsponge","petshower","petbrush","petbubble"]
+const TOOLS := ["table","board","knife","bowl","spoon","jug","glass","pan","stove","pin","can","sponge","rod","bobber","tub","tray","petbath","petsponge","petshower","petbrush","petbubble","teacup","kettle","bun_0","bun_1","bun_2","basket","vase_0","vase_1","book_0","book_1","book_2","book_3","book_4","book_5","book_end","trolley","trunk_0","trunk_1","trunk_2","trunk_3","mailbag","envelope","burrow","lily","pen","snowhat","bathtub","rocket","wheel_foot","wheel_ring","cabin_0","cabin_1","cabin_2","beacon","jobsign","token_newyear","token_mitten","token_hearts","token_books","token_blossom","token_egg","token_rain","token_tea","token_bubbles","token_star","token_icecream","token_splash","token_train","token_harvest","token_mushroom","token_boo","token_lantern","token_toys","token_flower","token_cosy"]
 
 # What each kind of furniture lets her do: [id, button, what it is, argument].
 # pose: she goes and does it until told to move. move: one emote, a burst and a
@@ -229,5 +269,5 @@ const LETTERS := [
 	["Little Cloud","I rained on your washing. Sorry! I will come back with sun."]
 ]
 # Small daily wishes: [what counts, how many, words].
-const WISHES := [["cook",1,"Cook something tasty"],["eat",2,"Share two snacks with Melody"],["water",3,"Water three plants"],["harvest",2,"Pick two things from the garden"],["fish",2,"Catch two fish"],["clean",1,"Clean something until it sparkles"],["game",2,"Play two games"],["paint",1,"Paint a picture"],["write",1,"Write or draw in the notebook"],["use",5,"Try five pieces of furniture"],["dust",3,"Catch three dust bunnies"],["nap",1,"Tuck Melody in for a nap"],["party",1,"Have a tea party"],["season",2,"Play with the season in the garden"],["pet_feed",1,"Give your pet a treat"],["pet_wash",1,"Give your pet a bubble bath"],["pet_fetch",2,"Play fetch twice with your pet"],["pet_stroke",3,"Stroke your pet until it purrs"]]
+const WISHES := [["cook",1,"Cook something tasty"],["eat",2,"Share two snacks with Melody"],["water",3,"Water three plants"],["harvest",2,"Pick two things from the garden"],["fish",2,"Catch two fish"],["clean",1,"Clean something until it sparkles"],["game",2,"Play two games"],["paint",1,"Paint a picture"],["write",1,"Write or draw in the notebook"],["use",5,"Try five pieces of furniture"],["dust",3,"Catch three dust bunnies"],["nap",1,"Tuck Melody in for a nap"],["party",1,"Have a tea party"],["season",2,"Play with the season in the garden"],["pet_feed",1,"Give your pet a treat"],["pet_wash",1,"Give your pet a bubble bath"],["pet_fetch",2,"Play fetch twice with your pet"],["pet_stroke",3,"Stroke your pet until it purrs"],["job",1,"Work a shift in town"],["favor",1,"Do a favor for a neighbor"]]
 const LEVELS := ["New friend","Tea friend","Garden friend","Cookie friend","Rainy day friend","Secret keeper","Best friend","Best friend with cake","Forever friend"]

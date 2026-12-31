@@ -34,7 +34,7 @@ func shop(tab:String)->void:
 			s.ring("place",1.3)
 			s._show_page("shop:today")
 		else:_poor(Shop.RESTOCK),false,210))
-	var sub:String="Ten things a day, and a box that never repeats. %d of %d are yours"%[store.data.owned.size(),Shop.all().size()] if tab=="today" else Shop.GROUPS[tab][1]
+	var sub:String="Ten things a day, and a box that never repeats. %d of %d are yours"%[store.data.owned.filter(func(id):return Shop.all().has(id)).size(),Shop.all().size()] if tab=="today" else Shop.GROUPS[tab][1]
 	s._fill("Heart shop",sub,s.column([s.line(tabs),s.grid(cards),s.line(foot)]))
 
 func _poor(price:int)->bool:

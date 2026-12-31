@@ -205,3 +205,11 @@ Not checked: a real phone, live motion, heat, and the pet voices by ear. Part 2 
 - Drawing load on an island with three neighbors went from about 3.0 to 0.8 million triangles a frame by merging colours and drawing lighter far versions. Not measured on a phone.
 - Open: phone test, live motion, sound by ear, heat. The three known old suite failures are unchanged.
 - Part 2 is next: 20 jobs and the cafe, 100 favors with mail, 20 festival days.
+
+## 2026-12-31: Update plan v17 part 2, town life (0.3.21-qa22b)
+
+- Added 20 town jobs worked by hand in 3D with six ranks, a cafe with 20 drinks and five places to decorate, 100 favors, 60 letters, 20 mailed recipes with new dishes, and 20 festival days with a globe to keep from each.
+- Fixed while building: heart sparkles were drawn as stars everywhere, and speech bubbles could sit behind the buttons.
+- A simulated finger works every shift to at least two stars. All 100 favors are finished and paid once in the tests.
+- Open: phone test, live motion, sound by ear, heat. The three known old suite failures are unchanged.
+- Next in the plan is v18. It starts when the owner says so.

@@ -6,6 +6,9 @@ const Pets := preload("res://play/pets_data.gd")
 const Weather := preload("res://play/weather.gd")
 const Town := preload("res://play/town_data.gd")
 const Shop := preload("res://play/shop_data.gd")
+const Jobs := preload("res://play/jobs_data.gd")
+const Mail := preload("res://play/mail_data.gd")
+const Fest := preload("res://play/festival_data.gd")
 const Sound := preload("res://core/cozy_sound.gd")
 const SILL := 6
 const PAGES := 24
@@ -52,7 +55,7 @@ static func _clean(raw:Dictionary)->Dictionary:
 	for key in ["owned","stock"]:
 		out[key]=[]
 		for id in _list(raw.get(key)):
-			if Shop.all().has(id) and id not in out[key]:out[key].append(id)
+			if (Shop.known(id) if key=="owned" else Shop.all().has(id)) and id not in out[key]:out[key].append(id)
 	out.stock_day=_whole(raw.get("stock_day"))
 	out.trail=raw.get("trail") if raw.get("trail") is String and "trail:"+str(raw.get("trail")) in out.owned else ""
 	out.left=raw.get("left")==true
@@ -79,6 +82,21 @@ static func _clean(raw:Dictionary)->Dictionary:
 		if Town.known(id) and _whole(raw.finds[id])>0:out.finds[id]=_whole(raw.finds[id])
 	out.places=Town.PLACES.keys().filter(func(id):return id in _list(raw.get("places")))
 	out.tastes=Town.NEIGHBORS.keys().filter(func(id):return id in _list(raw.get("tastes")))
+	out.jobs=_counts(raw.get("jobs"),Jobs.JOBS)
+	out.fests=_counts(raw.get("fests"),Fest.DAYS)
+	out.cafe={}
+	for slot in Jobs.DECOR:
+		if _dict(raw.get("cafe")).get(slot) in Jobs.choices(slot,Jobs.rank(int(out.jobs.get("cafe",0)))):out.cafe[slot]=raw.cafe[slot]
+	out.post={}
+	for key in _dict(raw.get("post")):
+		if str(key).begins_with("l:") and Mail.LETTERS.has(key.substr(2)) or str(key).begins_with("r:") and Mail.RECIPES.has(key.substr(2)):out.post[key]=_whole(raw.post[key],0,2)
+	out.helped=[]
+	for i in _list(raw.get("helped")):
+		if _whole(i,-1)>=0 and _whole(i)<Mail.FAVORS.size() and _whole(i) not in out.helped:out.helped.append(_whole(i))
+	out.favors=[]
+	for f in _list(raw.get("favors")).slice(0,5):
+		var i:=_whole(_dict(f).get("i",-1),-1)
+		if i>=0 and i<Mail.FAVORS.size() and i not in out.helped and not out.favors.any(func(g):return g.i==i):out.favors.append({"i":i,"n":_whole(f.get("n"),0,99)})
 	out.hidden={"day":_whole(_dict(raw.get("hidden")).get("day",-1),-1)}
 	for id in Town.PLACES:
 		if _dict(raw.get("hidden")).has(id):out.hidden[id]=Town.finds(id).filter(func(f):return f in _list(raw.hidden[id]))
