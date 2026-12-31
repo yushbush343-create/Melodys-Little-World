@@ -33,7 +33,7 @@ static func is_valid(sku: String, raw: Variant) -> bool:
 	if not raw is Dictionary or raw.size() > MAX_REGIONS: return false
 	# Load only on demand to avoid a circular preload with the catalog renderer.
 	var catalog: Script = load("res://scene/catalog.gd")
-	if not catalog.COLOR_PARTS.has(sku): return false
+	if catalog.get_color_parts(sku).is_empty(): return false
 	if raw.is_empty(): return true
 	var allowed := {}
 	for part in catalog.get_pattern_parts(sku): allowed[part.id] = true

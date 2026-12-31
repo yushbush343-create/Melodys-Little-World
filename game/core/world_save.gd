@@ -1,6 +1,7 @@
 extends RefCounted
 ## Phase 1 local worlds. Single-writer, file IDs never derived from player names.
 const Legacy = preload("res://core/local_save.gd")
+const Finish=preload("res://core/item_finish.gd")
 const Catalog = preload("res://scene/catalog.gd")
 const Wardrobe = preload("res://scene/wardrobe.gd")
 const FabricPatterns = preload("res://core/fabric_patterns.gd")
@@ -8,7 +9,8 @@ const SurfaceStickers = preload("res://scene/surface_stickers.gd")
 const CharacterCollection = preload("res://scene/character_collection.gd")
 const Atelier = preload("res://scene/atelier_actor.gd")
 const CharacterMotion = preload("res://scene/character_motion.gd")
-const VERSION := 5
+const House=preload("res://core/cottage.gd")
+const VERSION := 6
 const DECOR_WORLD_VERSION := 4
 const COLOR_WORLD_VERSION := 3
 const LEGACY_WORLD_VERSION := 2
@@ -40,8 +42,7 @@ func _init(directory: String = ROOT, legacy_path: String = "user://phase0.json")
 	_bootstrap()
 
 static func default_state() -> Dictionary:
-	return {"settings":{"preset":"high","fps":60,"scale":1.0,"shadows":true,"lighting":true,"effects":true,
-		"reduced_motion":false,"audio":true,"volume":0.7,"haptics":false,"diagnostics":false},
+	return {"settings":preload("res://core/graphics.gd").default_options(),
 		"layout":[],"playing":false,"style":"plush","favorites":[],"template":"furnished"}
 
 # Optional, independent permissions for local autonomous variety. Off by
@@ -103,7 +104,7 @@ func _validated(data: Variant) -> Dictionary:
 	# Sparse optional fields are the only expansion of the authored state; do
 	# not silently discard typos or future character preferences.
 	for key in data:
-		if key not in ["style","template","layout","favorites","settings","playing","wardrobe","character_design","atelier_looks","idle","mood","locomotion","autonomy"]:return {}
+		if key not in ["palettes","cottage","style","template","layout","favorites","settings","playing","wardrobe","character_design","atelier_looks","idle","mood","locomotion","autonomy"]:return {}
 	var style: Variant = data.get("style")
 	var template: Variant = data.get("template","furnished")
 	if not template is String or template not in ["furnished","blank"]:
@@ -122,6 +123,13 @@ func _validated(data: Variant) -> Dictionary:
 	if not wardrobe_result.get("ok",false):return {}
 	var wardrobe:Dictionary=wardrobe_result.state
 	var canonical := options
+	var swatches:Variant=data.get("palettes",[])
+	if not swatches is Array or swatches.size()>12:return {}
+	for palette in swatches:
+		if not palette is Array or palette.is_empty() or palette.size()>6:return {}
+		for color in palette:
+			if not Catalog._valid_rgb(color):return {}
+	if not swatches.is_empty():canonical.palettes=swatches.duplicate(true)
 	if not wardrobe.is_empty():
 		canonical["wardrobe"]=wardrobe
 	var design:Variant=data.get("character_design",{})
@@ -149,7 +157,7 @@ func _validated(data: Variant) -> Dictionary:
 	var ids: Dictionary = {}
 	var items: Array = []
 	for value in layout:
-		if not value is Dictionary or value.size()!=11+int(value.has("part_colors"))+int(value.has("patterns"))+int(value.has("stickers")):
+		if not value is Dictionary or value.size()!=11+int(value.has("part_colors"))+int(value.has("patterns"))+int(value.has("stickers"))+int(value.has("mirror"))+int(value.has("locked"))+int(value.has("finish"))+int(value.has("tray")):
 			return {}
 		var id: Variant = value.get("id")
 		var sku: Variant = value.get("catalog")
@@ -190,6 +198,7 @@ func _validated(data: Variant) -> Dictionary:
 			var records:Array=SurfaceStickers.canonical(sku,stickers)
 			if not _valid_anchors(sku,records):return {}
 			row["stickers"]=records
+		if not Finish.read(value,row):return {}
 		ids[id]=support
 		items.append(row)
 	# Every non-surface support must refer to a present item. Resolve chains in
@@ -215,6 +224,43 @@ func _validated(data: Variant) -> Dictionary:
 	canonical["style"]=style
 	canonical["template"]=template
 	canonical["favorites"]=favorite_values
+	# The active layout stays in the existing editor fields, never duplicated.
+	if data.has("cottage"):
+		if not House.valid(data.cottage):return {}
+		var h:Dictionary=data.cottage.duplicate(true)
+		h.active=int(h.active)
+		for i in h.rooms.size():
+			var r:Dictionary=h.rooms[i]
+			if i==h.active:
+				if not r.layout.is_empty():return {}
+				r.template=template
+			else:
+				var other=default_state()
+				other.layout=r.layout
+				var checked=_validated(other)
+				if checked.is_empty():return {}
+				r.layout=checked.layout
+			if r.storage.size()>MAX_ITEMS:return {}
+			var containers={}
+			for item in (items if i==h.active else r.layout):
+				var definition=Catalog.get_def(item.catalog)
+				if definition.get("interactive")=="drawer":containers[item.id]=definition.get("trays",1)
+			for owner in r.storage:
+				if not containers.has(owner):return {}
+				if not _slug(owner) or not r.storage[owner] is Array or r.storage[owner].size()>12:return {}
+				var stored=default_state()
+				stored.layout=r.storage[owner]
+				var verified=_validated(stored)
+				if verified.is_empty():return {}
+				for obj in verified.layout:
+					var spec=Catalog.get_def(obj.catalog)
+					var compartment=false
+					for tray in int(containers[owner]):
+						if obj.group=="tray_"+str(tray):compartment=true
+					if not compartment and obj.group!="":return {}
+					if spec.get("mount")!="table" or spec.get("interactive")=="drawer" or obj.support!="floor":return {}
+				r.storage[owner]=verified.layout
+		canonical.cottage=h
 	return canonical
 
 func _valid_anchors(sku:String,records:Array)->bool:
@@ -306,7 +352,7 @@ func _inspect(path: String, id: String, pointer := false) -> Dictionary:
 	var d: Dictionary = parser.data
 	var v: Variant=d.get("version")
 	if not _number(v) or float(v)!=floorf(float(v)): return {"status":"invalid"}
-	if v!=VERSION and v!=DECOR_WORLD_VERSION and v!=COLOR_WORLD_VERSION and v!=LEGACY_WORLD_VERSION: return {"status":"unsupported_version"}
+	if v!=VERSION and v!=5 and v!=DECOR_WORLD_VERSION and v!=COLOR_WORLD_VERSION and v!=LEGACY_WORLD_VERSION: return {"status":"unsupported_version"}
 	if pointer:
 		if not _slot_id(d.get("active")): return {"status":"invalid"}
 		return {"status":"loaded","value":{"version":VERSION,"active":d.active}}
@@ -316,7 +362,7 @@ func _inspect(path: String, id: String, pointer := false) -> Dictionary:
 	var updated: Variant = d.get("updated")
 	var raw_state:Variant=d.get("state")
 	# Version 2 predates region colors, wardrobe and new styles. Read its
-	# original plain shape without rewriting disk; next explicit save is v5.
+	# original plain shape without rewriting disk; next explicit save is v6.
 	if v==LEGACY_WORLD_VERSION:
 		if not raw_state is Dictionary or raw_state.get("style") not in ["plush","clay"] or raw_state.has("wardrobe") or not raw_state.get("layout") is Array:
 			return {"status":"invalid"}
@@ -324,7 +370,8 @@ func _inspect(path: String, id: String, pointer := false) -> Dictionary:
 			if item is Dictionary and item.has("part_colors"):return {"status":"invalid"}
 	# v3 added the original seven wardrobe slots and furniture colour regions.
 	# Never silently relabel newer fields under a legacy envelope, even if empty.
-	if v < VERSION:
+	if v < VERSION and raw_state is Dictionary and (raw_state.has("cottage") or raw_state.has("palettes")):return {"status":"invalid"}
+	if v < 5:
 		if not raw_state is Dictionary or not raw_state.get("layout") is Array:return {"status":"invalid"}
 		if raw_state.has("character_design") or raw_state.has("atelier_looks") or raw_state.has("idle") or raw_state.has("mood") or raw_state.has("locomotion") or raw_state.has("autonomy"):return {"status":"invalid"}
 		if v < DECOR_WORLD_VERSION:
@@ -428,6 +475,7 @@ func _new_world(name: String, data: Dictionary) -> String:
 
 func create_world(name: String, template: String = "blank") -> String:
 	var state:=default_state()
+	if template=="cottage":return _new_world(_name(name),House.unpack(state,House.complete(),0))
 	state.template=template
 	return _new_world(_name(name),state)
 

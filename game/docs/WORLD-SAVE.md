@@ -35,7 +35,7 @@ Regression: `tests/test_decor_storage_phase21.gd` runs real meshes, palette, fre
 
 ## Character studio schema v5
 
-The current writer uses **v5** for new/explicitly edited world files and active markers. The v4 format described above remains readable, as do v2, v3 and accessible v1 Phase 0 migration input. Reading any older supported file stays non-mutating; the next successful save or metadata rename upgrades it. The original QA2 and QA2.1 wardrobe choice/color namespaces are frozen for v3/v4 validation, including choice IDs inside existing slots (not just slot names). Legacy envelopes reject v5-only preference keys even if they contain defaults or empty maps. Future versions remain protected from overwrite.
+The current writer uses **v5** for new/explicitly edited world files and active markers. The v4 format described above remains readable, as do v2, v3 and accessible v1 Phase 0 migration input. Reading any older supported file stays non-mutating; the next successful save or metadata rename upgrades it. The original QA2 and QA2.1 wardrobe choice/color namespaces are frozen for v3/v4 validation, including choice IDs inside existing slots (not just slot names). Legacy envelopes reject v5-only preference keys even if they contain defaults or empty maps. Future versions remain protected from overwrite. Since 0.3.14 the writer uses **v6**, which adds the optional `cottage` and `palettes` fields; v5 stays readable, and builds before 0.3.14 report v6 worlds as unsupported.
 
 Each world independently owns these sparse optional fields, in addition to its existing authored decorations and wardrobe:
 

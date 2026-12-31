@@ -69,7 +69,7 @@ func test_disk()->void:
 		ck(false,"character world lost during initial write");return
 	assert_new_shape(result)
 	ck(eq(result,d),"all authored fields survive exact canonical roundtrip")
-	ck(payload(s._base(id)).version==5 and payload(s._active_path()).version==5,"writer emits v5 envelopes")
+	ck(payload(s._base(id)).version==6 and payload(s._active_path()).version==6,"writer emits v6 envelopes")
 	var reopened:=Store.new(base,base+"/absent.json")
 	ck(reopened.get_active_id()==id and eq(reopened.load_world(id),d),"reopened store keeps exact preset adjustments and preferences")
 	ck(not reopened.load_world(second).has("wardrobe") and not reopened.load_world(second).has("character_design"),"new independent slot untouched")
@@ -190,7 +190,7 @@ func test_disk()->void:
 			legacy.state.wardrobe.choices.erase("dress")
 		write(s._base(id),legacy)
 		var changed:=old.save_world(id,historic)
-		ck(changed and payload(s._base(id)).version==5,"legacy v%d next save upgrades envelope without changing state (%s)"%[version,old.last_status])
+		ck(changed and payload(s._base(id)).version==6,"legacy v%d next save upgrades envelope without changing state (%s)"%[version,old.last_status])
 		ck(eq(old.load_world(id),historic),"upgraded v%d exact state retained"%version)
 	# Actual backup recovery for structurally invalid new preference, including
 	# preservation when the previous primary is replaced with a corrupt file.
@@ -203,9 +203,9 @@ func test_disk()->void:
 	corrupt.state.character_design=d.character_design;corrupt.state.mood="nonexistent"
 	write(s._base(id),corrupt)
 	ck(eq(s.load_world(id),d) and s.last_status=="recovered_backup","invalid mood falls back atomically as complete world")
-	corrupt.version=6;write(s._base(id),corrupt)
+	corrupt.version=7;write(s._base(id),corrupt)
 	var future:=FileAccess.get_file_as_string(s._base(id))
-	ck(s.load_world(id).is_empty() and s.last_status=="unsupported_version" and not s.save_world(id,d) and not s.rename_world(id,"No overwrite"),"schema v6 refuses read, save, rename even with valid backup")
+	ck(s.load_world(id).is_empty() and s.last_status=="unsupported_version" and not s.save_world(id,d) and not s.rename_world(id,"No overwrite"),"schema v7 refuses read, save, rename even with valid backup")
 	ck(FileAccess.get_file_as_string(s._base(id))==future,"unsupported future payload byte-identical (not downgraded)")
 
 func test_named_presets(game:Node,desired:Dictionary)->void:
@@ -333,7 +333,7 @@ func test_runtime()->void:
 	# explicit seated choice survives scene reload even with no studio open.
 	game.hud.emit_signal("character_idle_requested","seated")
 	ck(game.room.get_character_performance().idle=="seated" and game._capture_state().get("idle","")=="seated","explicit gameplay sit is a durable preference")
-	ck(game._save_room(false) and game.world_save.load_world(current_id).idle=="seated" and int(payload(game.world_save._base(current_id)).version)==5,"gameplay sit upgrades to v5 and writes seated, not the sparse standing default")
+	ck(game._save_room(false) and game.world_save.load_world(current_id).idle=="seated" and int(payload(game.world_save._base(current_id)).version)==6,"gameplay sit upgrades to v6 and writes seated, not the sparse standing default")
 	ck(game._load_room() and game.room.get_character_performance().idle=="seated","explicit sitting survives actual scene world reload")
 	game.hud.emit_signal("character_idle_requested","upright")
 	ck(game._save_room(false) and not game.world_save.load_world(current_id).has("idle") and game.room.get_character_performance().idle=="upright","standing restores sparse storage and actual standing runtime")

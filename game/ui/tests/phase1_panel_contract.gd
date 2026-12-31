@@ -1,4 +1,5 @@
 extends SceneTree
+const Catalog=preload("res://scene/catalog.gd")
 ## Native touch routing and genuine data/ID dispatch. Not physical Android QA.
 var checks:=0
 var failures:=0
@@ -114,9 +115,12 @@ func run()->void:
 		p._favorite_only=false
 		p._refresh_catalog()
 		await process_frame
-		check(p._entry_rows.size()==40,"all catalog definitions visible")
+		var total:int=p._entry_rows.size()
+		check(total==Catalog.get_defs().size(),"all catalog definitions visible")
 		check(p._list is GridContainer and p._list.columns==(2 if p._panel.size.x>=572 else 1),"responsive scrapbook columns")
 		for id in p._entry_rows:
+			# Cottage pieces draw their own preview once they scroll into view.
+			if str(id).begins_with("home_"):continue
 			check(p._entry_rows[id][0].icon is AtlasTexture,"actual atlas mesh preview "+str(id))
 			check(p._entry_rows[id][0].icon.get_size()==Vector2(160,160),"thumbnail cell bounds")
 			var item:Button=p._entry_rows[id][0]
@@ -133,7 +137,12 @@ func run()->void:
 			check(item.accessibility_name.contains(label.text) and item.accessibility_name.contains(placement.text) and item.accessibility_name.contains(footprint.text),"accessible full item detail")
 		press(button("category"))
 		await process_frame
-		check(p._category=="Furniture" and p._entry_rows.size()==9,"actual category filter")
+		for pick in p._list.get_children():
+			if pick is Button and pick.text.ends_with("Furniture"):
+				pick.pressed.emit()
+				break
+		await process_frame
+		check(p._category=="Furniture" and p._entry_rows.size()>=9 and p._entry_rows.size()<total,"actual category filter")
 		p._category="All"
 		p._refresh_catalog()
 		await process_frame

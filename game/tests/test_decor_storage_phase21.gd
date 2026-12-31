@@ -67,7 +67,7 @@ func run_disk(layout:Array)->void:
 	var original:=FileAccess.get_file_as_string(s._base(id))
 	if not eq(d,expected):return
 	var payload:Dictionary=JSON.parse_string(original)
-	ck(int(payload.version)==5 and int(JSON.parse_string(FileAccess.get_file_as_string(s._active_path())).version)==5,"world and active marker now v5")
+	ck(int(payload.version)==6 and int(JSON.parse_string(FileAccess.get_file_as_string(s._active_path())).version)==6,"world and active marker now v6")
 	var reopened:=Store.new(world_dir,world_dir+"/none.json")
 	ck(reopened.get_active_id()==id and eq(reopened.load_world(id),expected),"new store restores complete design and original item IDs")
 	ck(place.replace_layout([]) and place.replace_layout(reopened.load_world(id).layout),"real scene rebuilds both drawn and sticker geometry from disk")
@@ -122,7 +122,7 @@ func run_disk(layout:Array)->void:
 			ck(s._inspect(s._base(id),id).status=="invalid","old v3 rejects future wardrobe slot")
 			old.state.wardrobe.choices.erase("dress")
 		save_payload(s._base(id),old)
-		ck(s.save_world(id,legacy_expected) and int(JSON.parse_string(FileAccess.get_file_as_string(s._base(id))).version)==5,"successful edit upgrades v%d to v5"%version)
+		ck(s.save_world(id,legacy_expected) and int(JSON.parse_string(FileAccess.get_file_as_string(s._base(id))).version)==6,"successful edit upgrades v%d to v6"%version)
 	# Real QA2.1 v4 commercial-era fixture uses actual ray-placed anchor and
 	# authored fabric. No new schema-5 keys or wardrobe additions are required.
 	var v4:=payload.duplicate(true);v4.version=4;v4.state=d
@@ -131,7 +131,7 @@ func run_disk(layout:Array)->void:
 	var old_decor:=Store.new(world_dir,world_dir+"/none.json")
 	ck(old_decor.get_active_id()==id and eq(old_decor.load_world(id),expected),"explicit v4 fixture retains actual paint, anchor and old outfit")
 	ck(FileAccess.get_file_as_string(s._base(id))==v4_bytes,"v4 decorated world is not rewritten during migration reads")
-	ck(s.save_world(id,d) and int(JSON.parse_string(FileAccess.get_file_as_string(s._base(id))).version)==5,"v4 decorated world next save upgrades version only")
+	ck(s.save_world(id,d) and int(JSON.parse_string(FileAccess.get_file_as_string(s._base(id))).version)==6,"v4 decorated world next save upgrades version only")
 	var plain_ink:=d.duplicate(true);plain_ink.layout[0].patterns.upper_drawer.cells=".".repeat(256)
 	plain_ink.layout[0].stickers=[]
 	ck(s.save_world(other,plain_ink),"eraser-only design saves as bare furniture")
@@ -146,7 +146,7 @@ func run_disk(layout:Array)->void:
 	broken.state=newer.duplicate(true);broken.state.layout[0].stickers[0].p=[0.0,0.0,0.0]
 	save_payload(s._base(id),broken)
 	ck(eq(s.load_world(id),expected) and s.last_status=="recovered_backup","corrupt geometric anchor in primary recovers valid backup")
-	broken.version=6;save_payload(s._base(id),broken)
+	broken.version=7;save_payload(s._base(id),broken)
 	ck(s.load_world(id).is_empty() and s.last_status=="unsupported_version" and not s.save_world(id,d),"unknown future primary not overwritten by otherwise valid backup")
 
 func run_world_switch_rollback(layout:Array)->void:

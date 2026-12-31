@@ -102,7 +102,7 @@ func same_contract(def:Dictionary,old:Dictionary)->bool:
 
 func _run()->void:
 	baseline=JSON.parse_string(BASELINE_JSON)
-	var defs:=Catalog.get_defs()
+	var defs:=Catalog.get_defs().filter(func(d):return not d.id.begins_with("home_"))
 	ck(defs.size()==40 and baseline.size()==40,"all original 40 SKUs retained")
 	var distinct:Dictionary={}
 	var start:=Time.get_ticks_msec()

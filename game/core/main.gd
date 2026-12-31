@@ -180,6 +180,7 @@ func _ready() -> void:
 	_refresh_wardrobe()
 	_refresh_character()
 	_refresh_world_ui()
+	_start_cottage()
 	_load_room(false)
 	_dirty=false
 	_edit_status()
@@ -241,6 +242,8 @@ func _placement_changed()->void:
 
 func _capture_state()->Dictionary:
 	var state:Dictionary={"settings":options.duplicate(true),"layout":placement.get_layout(),"playing":_was_playing if editing else playing,"style":room_style.get_style(),"favorites":favorites.duplicate(),"template":room.get_template()}
+	if not saved_palettes.is_empty():state.palettes=saved_palettes.duplicate(true)
+	if not cottage.is_empty():state.cottage=cottage.duplicate(true)
 	if wardrobe!=null:
 		var look:Dictionary=wardrobe.get_state()
 		if not look.is_empty():state["wardrobe"]=look
@@ -612,6 +615,13 @@ func _apply_world_data(state:Dictionary)->bool:
 	var was_editing:=editing
 	pending_sticker.clear()
 	_loading_world=true
+	var old_doors=placement.doorways
+	var old_bounds:Rect2=placement.footprint
+	var incoming:Dictionary=state.get("cottage",{})
+	var margin=House.margin(incoming,int(incoming.get("active",0)))
+	placement.footprint=Rect2(-3.4,-2.48,6.8,4.96).grow(margin)
+	room.set_room_margin(margin)
+	placement.doorways=House.thresholds(incoming,int(incoming.get("active",0)))
 	var ok:bool=placement.replace_layout([])
 	if ok:
 		ok=room.set_template(String(state.get("template","furnished")))
@@ -628,6 +638,9 @@ func _apply_world_data(state:Dictionary)->bool:
 	if ok:
 		ok=room.set_character_idle(state.get("idle",Motion.DEFAULT_IDLE)) and room.set_character_mood(state.get("mood","neutral")) and room.set_locomotion(state.get("locomotion","walk")) and room.set_autonomy_options(state.get("autonomy",{}))
 	if not ok:
+		placement.doorways=old_doors
+		placement.footprint=old_bounds
+		room.set_room_margin(House.margin(cottage,int(cottage.get("active",0))))
 		placement.replace_layout([])
 		room.set_template(previous.template)
 		placement.set_style(previous.style)
@@ -647,6 +660,7 @@ func _apply_world_data(state:Dictionary)->bool:
 		editing=was_editing
 		_edit_status()
 		return false
+	_install_house(state)
 	_atelier_looks=state.get("atelier_looks",{}).duplicate(true)
 	_remember_atelier_look() # rooms saved before atelier_looks existed
 	favorites.assign(state.get("favorites",[]))
@@ -709,21 +723,23 @@ func _switch_world(id:String)->bool:
 			_edit_status()
 		hud.notify_status("Could not select room; previous room restored")
 		return false
+	if shell:shell.visibility_modes=_room_surfaces()
 	_refresh_world_ui()
 	hud.notify_status("Room opened")
 	return true
 
 func _world_requested(action:String,id:String,name:String)->void:
 	match action:
-		"new","new_blank","new_furnished":
+		"new","new_blank","new_furnished","new_cottage":
 			if _dirty and not world_save.get_active_id().is_empty() and not _save_room(false):
 				hud.notify_status("Save your current room before creating another")
 				return
-			var created:String=world_save.create_world(name,"furnished" if action=="new_furnished" else "blank")
+			var created:String=world_save.create_world(name,"cottage" if action=="new_cottage" else ("furnished" if action=="new_furnished" else "blank"))
 			if created.is_empty():
 				hud.notify_status("Enter a room name and try again")
-			else:
-				_switch_world(created)
+			elif _switch_world(created) and action=="new_cottage":
+				hud.close_menu()
+				_open_house()
 		"select":_switch_world(id)
 		"rename":
 			hud.notify_status("Room renamed" if world_save.rename_world(id,name) else "Could not rename room")
@@ -769,6 +785,7 @@ func _catalog_item(id:String)->void:
 	_edit_status()
 
 func _cancel_placement()->void:
+	placement.clear_preview()
 	pending_sticker.clear()
 	pending_catalog=""
 	moving_item=false
@@ -780,8 +797,9 @@ func _toggle_edit()->void:
 
 func _set_edit(value:bool)->void:
 	if editing==value:return
+	placement.clear_preview()
 	if value:
-		if rig.get("view_name") in ["first","third"]:_set_view("dollhouse")
+		if rig.get("view_name") in ["first","third","free"]:_set_view("dollhouse")
 		room.cancel_cozy_action()
 		_was_playing=playing
 		_set_play(true)
@@ -817,6 +835,9 @@ func _edit_status()->void:
 	if not _status.is_empty():hud.set_edit_status(_status)
 
 func _edit_action(action:String)->void:
+	if action=="cottage":
+		_show_cottage()
+		return
 	if not editing:return
 	if action!="place_cancel":
 		pending_sticker.clear()
@@ -854,6 +875,7 @@ func _edit_action(action:String)->void:
 				_status="Tap a new floor, shelf or wall position"
 				_edit_status()
 			return
+		"lock","mirror","copy_finish","paste_finish","reset_finish":ok=placement.finish_action(action)
 		"interact":ok=placement.toggle_state()
 		"deselect":
 			placement.clear_selection()
@@ -873,6 +895,17 @@ func _edit_action(action:String)->void:
 
 func _process(delta:float)->void:
 	if _app_paused or options.is_empty():return
+	if house_view:return
+	if shell and not cottage_panel.visible:
+		shell.cutaway(rig.view_name in ["overhead","dollhouse","free"])
+	if rig.view_name in ["first","free"]:
+		var axis:=Vector2.ZERO
+		if hud.stick.is_visible_in_tree() and not hud.is_menu_open() and not cottage_panel.visible and not _studio_active and get_window().has_focus():
+			axis=hud.stick.direction
+			if axis.is_zero_approx():
+				axis=Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W))).normalized()
+		var motion:Vector2=rig.travel(axis,delta)
+		if rig.view_name=="first":room.steer(motion)
 	if _studio_active:_update_portrait()
 	if not _loading_model.is_empty():_finish_loading_model()
 	if _dirty:
@@ -885,10 +918,16 @@ func _process(delta:float)->void:
 			hud.set_diagnostics(graphics.get_diagnostics())
 
 func _set_view(view:String)->void:
-	if editing and view in ["first","third"]:
+	if view=="house":
+		_open_house()
+		return
+	if editing and view in ["first","third","free"]:
 		hud.notify_status("Finish arranging to explore with Melody")
 		return
-	if rig.switch_view(view):hud.set_view(view)
+	if rig.switch_view(view):
+		room.first_person=view=="first"
+		room.steer(Vector2.ZERO)
+		hud.set_view(view)
 
 func _toggle_play()->void:
 	if editing:return
@@ -901,7 +940,7 @@ func _set_play(value:bool)->void:
 	room.set_playing(playing)
 
 func _tap(where:Vector2)->void:
-	if _app_paused:return
+	if _app_paused or rig.view_name=="free" or not hud.stick.direction.is_zero_approx():return
 	var ray_origin:=rig.project_ray_origin(where)
 	var ray_direction:=rig.project_ray_normal(where)
 	if editing:
@@ -952,6 +991,14 @@ func _tap(where:Vector2)->void:
 	if rig.get("view_name")!="first" and in_front>0.0 and (ray_origin+in_front*ray_direction).distance_to(head)<.39:
 		if room.pet():sound.feedback("pet",true)
 		return
+	if shell and placement._ray_hit(rig,where).is_empty():
+		var dest=shell.destination(ray_origin,ray_direction)
+		if dest>=0:
+			_commit_plan(House.pack(_capture_state()),dest)
+			cottage_panel.hide()
+			_set_edit(false)
+			hud.notify_status(cottage.rooms[dest].kind if cottage.active==dest else "Room change failed")
+			return
 	var picked:String=placement.select_at(rig,where)
 	if not picked.is_empty():
 		var item:Dictionary=placement.get_selected_info()
@@ -979,6 +1026,8 @@ func _tap(where:Vector2)->void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
+		if is_instance_valid(hud):hud.stick.release()
+		if is_instance_valid(room):room.steer(Vector2.ZERO)
 		touches.clear()
 		touch_start.clear()
 		gesture_cancelled = true
@@ -993,9 +1042,12 @@ func _notification(what: int) -> void:
 		sound.set_paused(true)
 	if what == NOTIFICATION_APPLICATION_RESUMED and is_instance_valid(room) and _app_paused:
 		_app_paused = false
-		room.set_process(true)
+		room.set_process(not house_view)
 		sound.set_paused(false)
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST and is_instance_valid(hud):
+		if house_view:
+			_close_house(-1)
+			return
 		if not hud.call("close_menu"):
 			if editing:
 				if not pending_catalog.is_empty() or moving_item or not pending_sticker.is_empty():
@@ -1008,6 +1060,8 @@ func _notification(what: int) -> void:
 		_save_room(false)
 
 func _input(event: InputEvent) -> void:
+	if house_view:return
+	if cottage_panel and cottage_panel.visible:return
 	# A second pointer can open the notebook during a world gesture. Never let
 	# its remaining captured drag/release rotate or move behind the modal.
 	if is_instance_valid(hud) and hud.call("is_menu_open"):
@@ -1027,6 +1081,15 @@ func _input(event: InputEvent) -> void:
 		_unhandled_input(event)
 
 func _unhandled_input(event: InputEvent) -> void:
+	if house_view:
+		if event.is_action_pressed("ui_cancel"):_close_house(-1)
+		get_viewport().set_input_as_handled()
+		return
+	if cottage_panel and cottage_panel.visible:
+		if event.is_action_pressed("ui_cancel"):
+			cottage_panel.hide()
+			get_viewport().set_input_as_handled()
+		return
 	if _app_paused:
 		return
 	if event.is_action_pressed("ui_cancel"):
@@ -1048,11 +1111,14 @@ func _unhandled_input(event: InputEvent) -> void:
 			touches[event.index] = event.position
 			touch_start[event.index] = event.position
 			if touches.size() > 1:
+				placement.clear_preview()
 				gesture_cancelled = true
+			elif editing and pending_catalog!="":placement.preview_item(rig,event.position,pending_catalog)
 		else:
 			if touches.has(event.index):
 				var start: Vector2 = touch_start[event.index]
-				if not gesture_cancelled and not event.canceled and event.position.distance_to(start) < 12.0:
+				placement.clear_preview()
+				if not gesture_cancelled and not event.canceled and (event.position.distance_to(start) < 12.0 or pending_catalog!=""):
 					_tap(event.position)
 				touches.erase(event.index)
 				touch_start.erase(event.index)
@@ -1061,6 +1127,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		var previous: Vector2 = touches[event.index]
 		var positions := touches.values()
 		touches[event.index] = event.position
+		if touches.size()==1 and not gesture_cancelled and pending_catalog!="":
+			placement.preview_item(rig,event.position,pending_catalog)
+			get_viewport().set_input_as_handled()
+			return
 		if event.position.distance_to(touch_start[event.index]) >= 12.0:
 			gesture_cancelled = true
 		if touches.size() == 1:
@@ -1089,15 +1159,219 @@ func _unhandled_input(event: InputEvent) -> void:
 				mouse_last = event.position
 				mouse_drag = false
 				mouse_active = true
+				if pending_catalog!="":placement.preview_item(rig,event.position,pending_catalog)
 			elif mouse_active:
-				if not mouse_drag and event.position.distance_to(mouse_start) < 12.0:
+				placement.clear_preview()
+				if pending_catalog!="" or (not mouse_drag and event.position.distance_to(mouse_start) < 12.0):
 					_tap(event.position)
 				mouse_active = false
 		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseMotion and mouse_active:
+		if pending_catalog!="":
+			placement.preview_item(rig,event.position,pending_catalog)
+			get_viewport().set_input_as_handled()
+			return
 		if event.position.distance_to(mouse_start) >= 12.0:
 			mouse_drag = true
 		if mouse_drag:
 			rig.call("orbit", event.position - mouse_last)
 		mouse_last = event.position
 		get_viewport().set_input_as_handled()
+
+const House=preload("res://core/cottage.gd")
+const Shell=preload("res://scene/cottage_shell.gd")
+const CottagePanel=preload("res://ui/cottage_panel.gd")
+var cottage:Dictionary={}
+var cottage_panel:CottagePanel
+var shell:Shell
+
+func _start_cottage():
+	cottage_panel=CottagePanel.new()
+	add_child(cottage_panel)
+	cottage_panel.overview_requested.connect(_open_house)
+	cottage_panel.requested.connect(_commit_plan)
+	cottage_panel.inventory.connect(_inventory)
+	cottage_panel.palette_requested.connect(_palette_requested)
+	cottage_panel.finish_requested.connect(func(all_items,index):
+		if placement.finish_action("room_finish" if all_items else "finish",index):
+			_mark_dirty()
+			cottage_panel.plan=House.pack(_capture_state())
+			cottage_panel.hint.text="Finish applied"
+		else:cottage_panel.hint.text=placement.last_error)
+	cottage_panel.cutaway_changed.connect(func(open):
+		if shell:shell.cutaway(open))
+	cottage_panel.visibility_changed.connect(func():
+		if shell and not cottage_panel.visible:shell.cutaway(true))
+
+func _show_cottage():
+	_cancel_placement()
+	cottage_panel.palettes=saved_palettes
+	cottage_panel.present(House.pack(_capture_state()),placement.get_selected_info())
+
+func _install_house(state:Dictionary):
+	placement.clear_preview()
+	saved_palettes=state.get("palettes",[]).duplicate(true)
+	cottage=state.get("cottage",{}).duplicate(true)
+	rig.room_margin=House.margin(cottage,int(cottage.get("active",0)))
+	if shell:
+		room.remove_child(shell)
+		shell.queue_free()
+		shell=null
+	room.set_custom_shell(false)
+	placement.protected_ids=[]
+	if cottage.is_empty():return
+	var current:Dictionary=cottage.rooms[int(cottage.active)]
+	placement.protected_ids=current.storage.keys()
+	if current.template=="furnished":return
+	room.set_custom_shell(true)
+	shell=Shell.new()
+	shell.visibility_modes=_room_surfaces()
+	room.add_child(shell)
+	shell.build(cottage)
+
+func _commit_plan(h:Dictionary,target:int):
+	if not House.valid(h) or target<0 or target>=h.rooms.size():return
+	for i in h.rooms.size():
+		if not placement.fits_doors(h.rooms[i].layout,House.thresholds(h,i)):
+			cottage_panel.hint.text="Move furniture away from the doorway in "+h.rooms[i].kind
+			return
+	if not _save_room(false):
+		cottage_panel.hint.text="Could not save the current room."
+		return
+	var previous=_capture_state()
+	var history:Dictionary=placement.capture_editor_history()
+	var next=House.unpack(previous,h,target)
+	if not _apply_world_data(next):
+		cottage_panel.hint.text="That arrangement does not fit."
+		return
+	if not _save_room(false):
+		_apply_world_data(previous)
+		placement.restore_editor_history(history)
+		_set_edit(true)
+		cottage_panel.hint.text="Could not save. Reverted changes."
+		return
+	_set_edit(true)
+	_show_cottage()
+
+func _inventory(owner:String,item:String,retrieve:bool):
+	var h=House.pack(_capture_state())
+	var r:Dictionary=h.rooms[h.active]
+	var bin:Array=r.storage.get(owner,[])
+	var container:Dictionary=placement._find(r.layout,owner)
+	if container.is_empty() or not container.state or Catalog.get_def(container.catalog).interactive!="drawer":return
+	var compartment="tray_"+str(int(container.get("tray",0)))
+	if retrieve:
+		var record:Dictionary=placement._find(bin,item)
+		if record.is_empty() or record.group not in ["",compartment]:return
+		bin.erase(record)
+		record.group=""
+		record.id=placement._next_id("i",r.layout)
+		r.layout.append(record)
+		var found=false
+		for x in range(-6,7):
+			for z in range(-4,5):
+				record.x=x*.5
+				record.z=z*.5
+				if not placement._canonical(r.layout,false).is_empty():
+					found=true
+					break
+			if found:break
+		if not found:
+			cottage_panel.hint.text="Clear a floor space first."
+			return
+	else:
+		var record:Dictionary=placement._find(r.layout,item)
+		if record.is_empty() or item==owner:return
+		var spec:Dictionary=Catalog.get_def(record.catalog)
+		if record.get("locked",false) or spec.mount!="table" or spec.interactive=="drawer" or bin.size()>=12 or r.layout.any(func(row):return row.support==item):
+			cottage_panel.hint.text="Choose a loose tabletop item. Each container holds 12."
+			return
+		r.layout.erase(record)
+		record.id=placement._next_id("bin",bin)
+		record.support="floor"
+		record.y=.045
+		record.group=compartment
+		bin.append(record)
+	if bin.is_empty():r.storage.erase(owner)
+	else:r.storage[owner]=bin
+	_commit_plan(h,h.active)
+
+var saved_palettes:Array=[]
+func _palette_requested(index:int,whole:bool):
+	if index==-1:
+		var colors:Array=placement.capture_palette()
+		if colors.is_empty() or colors in saved_palettes or saved_palettes.size()>=12:return
+		saved_palettes.append(colors)
+	elif index<0:
+		saved_palettes.remove_at(-index-2)
+	elif not placement.apply_palette(saved_palettes[index],whole):
+		cottage_panel.hint.text=placement.last_error
+		return
+	_mark_dirty()
+	cottage_panel.plan=House.pack(_capture_state())
+	cottage_panel.refresh()
+
+const HouseView=preload("res://scene/house_view.gd")
+var house_view:HouseView
+var house_from_editor:=false
+var surface_preferences:Dictionary={}
+var surface_plan:Array=[]
+
+func _house_modes(h:Dictionary)->Dictionary:
+	var signature=[world_save.get_active_id()]
+	for r in h.rooms:signature.append([r.kind,r.x,r.z])
+	if signature!=surface_plan:
+		surface_preferences={}
+		surface_plan=signature
+	return surface_preferences
+
+func _room_surfaces()->Dictionary:
+	# The outside and walking presets should never obscure the room editor.
+	var prefs=_house_modes(cottage)
+	var surfaces:Dictionary=prefs.get(int(cottage.active),{})
+	return {} if prefs.get("closed",false) or surfaces.get(4)==2 else surfaces.duplicate()
+
+func _open_house():
+	if house_view:return
+	house_from_editor=cottage_panel.visible
+	if cottage.is_empty() and not house_from_editor:
+		hud.new_cottage_dialog()
+		return
+	var h=House.pack(_capture_state())
+	house_view=HouseView.new()
+	add_child(house_view)
+	if not house_view.build(h,placement,_house_modes(h),options):
+		house_view.queue_free()
+		house_view=null
+		hud.notify_status("Could not assemble this floor plan")
+		return
+	house_view.finished.connect(_close_house)
+	touches.clear()
+	touch_start.clear()
+	mouse_active=false
+	room.steer(Vector2.ZERO)
+	room.set_process(false)
+	room.hide()
+	hud.hide()
+	cottage_panel.hide()
+
+func _close_house(target:int):
+	if not house_view:return
+	var plan=house_view.plan
+	remove_child(house_view)
+	house_view.queue_free()
+	house_view=null
+	rig.make_current()
+	room.show()
+	room.set_process(not _app_paused)
+	hud.show()
+	if shell:shell.visibility_modes=_room_surfaces()
+	if target>=0:
+		if target!=int(plan.active):
+			_commit_plan(plan,target)
+			if cottage.is_empty() or int(cottage.active)!=target:
+				hud.notify_status("Could not enter that room")
+				return
+		cottage_panel.hide()
+		_set_edit(false)
+	elif house_from_editor:_show_cottage()

@@ -10,8 +10,8 @@ const Atelier = preload("res://scene/atelier_actor.gd")
 const PICNIC := preload("res://assets/room/picnic_plate.scn")
 const FLOOR_Y := 0.045
 const STEP := 0.20
-const ORIGIN := Vector2(-3.24,-2.30)
-const MAP_SIZE := Vector2i(33,23)
+var walk_origin := Vector2(-3.24,-2.30)
+var walk_size := Vector2i(33,23)
 const IDLE_SECONDS := 8.5
 const DYNAMIC_RADIUS := 0.55
 const GRID_MARGIN := STEP * 0.51
@@ -300,7 +300,7 @@ func _choose_auto(rows:Array,current:String)->String:
 	return choices[_auto_rng.randi_range(0,choices.size()-1)] if not choices.is_empty() else current
 
 func _tick_autonomy(dt:float,moving:bool)->void:
-	if _playing or _studio or not _cozy_action.is_empty() or _pet_time>0. or _jump_elapsed>=0. or moving or not _character_emote.is_empty():return
+	if first_person or _playing or _studio or not _cozy_action.is_empty() or _pet_time>0. or _jump_elapsed>=0. or moving or not _character_emote.is_empty():return
 	if _autonomy.get("idle",false):
 		_auto_idle_timer-=dt
 		if _auto_idle_timer<=0.:
@@ -599,13 +599,13 @@ func set_playing(value: bool) -> void:
 	_clear_route()
 
 func _build_walk_grid() -> void:
-	_grid.region = Rect2i(Vector2i.ZERO,MAP_SIZE)
+	_grid.region = Rect2i(Vector2i.ZERO,walk_size)
 	_grid.cell_size = Vector2.ONE * STEP
-	_grid.offset = ORIGIN
+	_grid.offset = walk_origin
 	_grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	_grid.update()
-	for iz in range(MAP_SIZE.y):
-		for ix in range(MAP_SIZE.x):
+	for iz in range(walk_size.y):
+		for ix in range(walk_size.x):
 			var cell := Vector2i(ix,iz)
 			# AStarGrid2D.update() may preserve old solids if dimensions are
 			# unchanged; explicitly reset every cell when a footprint moves.
@@ -646,14 +646,14 @@ func _dynamic_line_free(a: Vector2, b: Vector2) -> bool:
 	return true
 
 func _map_cell(p: Vector2) -> Vector2i:
-	return Vector2i(((p-ORIGIN)/STEP).round()).clamp(Vector2i.ZERO,MAP_SIZE-Vector2i.ONE)
+	return Vector2i(((p-walk_origin)/STEP).round()).clamp(Vector2i.ZERO,walk_size-Vector2i.ONE)
 
 func set_character_target(world_point: Vector3) -> bool:
 	if not is_inside_tree() or not world_point.is_finite():
 		return false
 	var local := to_local(world_point)
 	var dest := Vector2(local.x,local.z)
-	if not Rect2(ORIGIN,Vector2(MAP_SIZE-Vector2i.ONE)*STEP).has_point(dest):
+	if not Rect2(walk_origin,Vector2(walk_size-Vector2i.ONE)*STEP).has_point(dest):
 		return false
 	if not _free(dest):
 		return false
@@ -684,6 +684,35 @@ func set_character_target(world_point: Vector3) -> bool:
 	_index = start
 	_idle_clock = 0.0
 	return true
+
+var first_person:=false
+var steering:=Vector2.ZERO
+
+func steer(axis:Vector2):
+	if steering.is_zero_approx() and not axis.is_zero_approx():
+		_clear_route()
+		_cancel_performance()
+		cancel_cozy_action()
+		_auto_locomotion=""
+		_pet_time=0.
+	elif not steering.is_zero_approx() and axis.is_zero_approx():
+		_speed=0.
+		_settle=.2
+	steering=axis.limit_length()
+
+func _slide(start:Vector2,step:Vector2)->Vector2:
+	var end:=start
+	for i in 2:
+		var next:=end
+		next[i]=clampf(end[i]+step[i],walk_origin[i],walk_origin[i]+(walk_size[i]-1)*STEP)
+		if not _dynamic_line_free(end,next):continue
+		var blocked:=false
+		for box in _static_blocks:
+			if _intersects_block(end,next,box):
+				blocked=true
+				break
+		if not blocked:end=next
+	return end
 
 func _process(delta: float) -> void:
 	if not _visual:
@@ -716,12 +745,14 @@ func _process(delta: float) -> void:
 		if _cozy_remaining<=0.0:
 			_cozy_action=""
 			_idle_clock=0.0
-	var moving := _index < _waypoints.size()
-	_tick_autonomy(dt,moving)
+	var manual:=not steering.is_zero_approx()
+	var moving := manual or _index < _waypoints.size()
+	if manual:_idle_clock=0.
+	else:_tick_autonomy(dt,moving)
 	var gait:=_effective_gait()
 	if moving:
 		var old := Vector2(_character.position.x,_character.position.z)
-		var target := _waypoints[_index]
+		var target := old+steering if manual else _waypoints[_index]
 		var distance := old.distance_to(target)
 		var remaining := distance
 		if _index < _waypoints.size()-1:
@@ -736,7 +767,9 @@ func _process(delta: float) -> void:
 		var pace:=_gait_pace(gait)
 		var desired := minf(pace,maxf(0.24,sqrt(3.8*remaining)))
 		_speed = move_toward(_speed,desired,dt*(6.0 if gait=="run" else 3.8))
-		var step := old.move_toward(target,dt*_speed)
+		if manual:_speed=pace*steering.length()
+		var step := _slide(old,steering*dt*pace) if manual else old.move_toward(target,dt*_speed)
+		if manual and step.is_equal_approx(old):moving=false
 		var displacement := step-old
 		if not _dynamic_line_free(old,step):
 			_clear_route()
@@ -746,7 +779,7 @@ func _process(delta: float) -> void:
 			_character.position = Vector3(step.x,FLOOR_Y,step.y)
 			# Distance, not wall time, governs gait (no sliding at standstill).
 			_stride_phase = fposmod(_stride_phase+displacement.length()*TAU/Motion.stride_length(gait),TAU)
-		if moving and step.distance_to(target)<0.004:
+		if moving and not manual and step.distance_to(target)<0.004:
 			_index += 1
 			if _index >= _waypoints.size():
 				_settle = 0.32
@@ -755,7 +788,7 @@ func _process(delta: float) -> void:
 				if not _pending_cozy.is_empty():
 					var next:=_pending_cozy
 					request_cozy_action(next)
-	elif not _studio and not _playing and _pet_time <= 0.0 and _cozy_action.is_empty() and _character_emote.is_empty() and _jump_elapsed<0.:
+	elif not first_person and not _studio and not _playing and _pet_time <= 0.0 and _cozy_action.is_empty() and _character_emote.is_empty() and _jump_elapsed<0.:
 		_idle_clock += dt
 		if _idle_clock>IDLE_SECONDS:
 			var spots := [Vector3(0.77,0,0.67),Vector3(1.75,0,1.43),Vector3(-0.47,0,1.16),Vector3(2.70,0,0.12)]
@@ -866,3 +899,12 @@ func _animate_plush() -> void:
 		eye.scale.y *= 1.0-0.91*blink
 
 	_motion.apply(_effective_idle(),_idle_motion_time,_character_emote,0.0 if _character_emote.is_empty() else clampf(_emote_elapsed/maxf(.01,Motion.duration(_character_emote)),0.,1.),_idle_weight,_motion_delta,_reduced_motion,_effective_gait() if _lean>.0001 else "",_stride_phase,_lean,_jump_elapsed/JUMP_TIME if _jump_elapsed>=0. else -1.,_character_mood,clampf(_emote_release/.18,0.,1.) if _emote_release>=0. else 1.)
+
+func set_custom_shell(enabled:bool):
+	_bedroom.visible=not enabled
+
+
+func set_room_margin(extra:float):
+	walk_origin=Vector2(-3.24,-2.30)-Vector2.ONE*extra
+	walk_size=Vector2i(33,23)+Vector2i.ONE*roundi(2*extra/STEP)
+	_build_walk_grid()

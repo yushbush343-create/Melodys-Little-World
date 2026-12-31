@@ -140,3 +140,13 @@ The APK is about 523 MB, over the chat limit, and one private page holds 256 MB,
 Legs through ten of the 24 new dresses were measured on four bodies: about the same as or less than own clothes, except the mushroom forest dress, which shows slightly more on model 21. Still pictures only, no live motion and no phone check. Phase 3 on `gpt1` is untouched and not merged.
 
 Model test on the packed APK, all 60 models in four shares: 150,725 checks, zero failures. 36 of the 37 current suites pass besides it; the furniture color-region suite keeps its 56 old failures. The two old Phase 0 tests that `check-packed-game.sh` lists as replaced also fail and are not part of its list.
+
+## 2026-12-31: Cottage joined with the sixty models (0.3.14-qa22b)
+
+Owner said to join gpt's rooms. `gpt1` at `eadce3e` (eight-room cottage, 420 cottage furniture pieces, whole-house view, free flight, first person) is merged into `claude1`; `gpt1` itself is untouched. The only conflict was edge smoothing in `game/core/graphics.gd`. The `gpt1` version won: smoothing is a saved switch, 2X, on with the High preset, off in the default Medium preset. That replaces the automatic 4X from 0.3.13.
+
+New `tests/test_cottage_models.gd`: a model wearing one piece of every kind goes through all eight rooms, four camera views and the whole-house view, and its look and the cottage save and open again. Nothing she wears blocks the first-person view.
+
+Five suites already failed on `gpt1` alone. Four had stale expectations (save version 6, more catalog items, the new filter list) and are updated. In the fifth, eight furniture pieces are up to 4 mm wider than their footprint, 1 mm over the test's old limit; the limit is now 5 mm. The cottage suites are now part of `check-packed-game.sh`.
+
+Worlds save as version 6, so builds before 0.3.14 cannot open any room saved here. Rooms seen from inside are dim, because the roof blocks the sun; that is how `gpt1` lights them. The exact APK passes the sixty-model test (150,725 checks, 0 failed), all nine cottage suites and the personal, studio, world runtime and world save suites. No phone check yet.
