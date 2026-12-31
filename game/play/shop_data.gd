@@ -3,6 +3,7 @@ extends RefCounted
 const Things := preload("res://play/things.gd")
 const Pets := preload("res://play/pets_data.gd")
 const Designs := preload("res://scene/atelier_designs.gd")
+const Arcade := preload("res://play/arcade_data.gd")
 ## Wardrobe sets that only the shop has.
 const SETS := {"carousel":26,"clouddragon":26}
 const GROUPS := {"keep":["Keepsakes","Put it in the room, then tap it"],"pet":["Pet clothes","For any of your pets"],"trail":["Pet trails","Little things that follow its paws"],"wear":["Dream sets","For Melody, all 60 models"]}
@@ -35,7 +36,7 @@ static func all()->Dictionary:
 	return _all
 
 ## Something to own: from the shop, or a festival globe that is never for sale.
-static func known(id:Variant)->bool:return all().has(id) or id is String and id.begins_with("keep:globe_fair_") and Things.TOYS.has(id.trim_prefix("keep:"))
+static func known(id:Variant)->bool:return all().has(id) or id is String and id.begins_with("keep:globe_fair_") and Things.TOYS.has(id.trim_prefix("keep:")) or id is String and id.begins_with("keep:") and Arcade.prize(id.trim_prefix("keep:"))
 
 ## The shop id a wardrobe piece needs, or nothing when it is free.
 static func wear_id(spot:String,choice:String)->String:

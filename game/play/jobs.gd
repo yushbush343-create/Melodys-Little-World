@@ -17,12 +17,10 @@ var rank:=0
 var turn:=0
 var wait:=0.
 var part:=0. # how much of this round is done
-var loose:Array=[] # what the next customer does not need
 var card:Array=[] # pictures on the order
 var said:=["",0.]
 var line:Array=[] # neighbors in the queue
 var _from:Array=[] # where they stood
-var _size:={}
 
 # What each job fills in.
 func open()->void:pass
@@ -86,10 +84,6 @@ func _deal()->void:
 	deal()
 	for n in loose:_near_layer(n)
 
-func _near_layer(n:Node)->void:
-	for m in n.find_children("*","MeshInstance3D",true,false):m.layers=1
-	if n is MeshInstance3D:n.layers=1
-
 func served(good:float,at:=Vector3(0,.42,0))->void:
 	if wait>0. or over:return
 	part=1.
@@ -145,67 +139,6 @@ func _exit_tree()->void:
 				line[i].busy=0.
 				line[i].until=0.
 	super()
-
-# --- small helpers ---------------------------------------------------------
-## A baked piece that is `size` across at its longest, standing on the table.
-func put(name_:String,at:Vector3,size:float,turn_:=0.,stay:=false)->Node3D:
-	var n:=prop(name_,at,1.,Vector3(0,turn_,0))
-	if not _size.has(name_):
-		var b:=AABB()
-		var back_:=n.global_transform.affine_inverse()
-		for m:MeshInstance3D in n.find_children("*","MeshInstance3D",true,false):
-			var one:AABB=back_*m.global_transform*m.get_aabb()
-			b=one if b.size==Vector3.ZERO else b.merge(one)
-		_size[name_]=maxf(.001,b.get_longest_axis_size())
-	n.scale=Vector3.ONE*size/_size[name_]
-	n.set_meta("full",n.scale)
-	_near_layer(n)
-	if not stay:loose.append(n)
-	return n
-
-## A plain shape inside a holder, so it can wobble as one thing.
-func bit(on:Node3D,mesh:Mesh,color:Color,at:Vector3,s:Vector3,glow:=false)->MeshInstance3D:
-	var n:=shape3(mesh,color,at,s,glow)
-	stage.remove_child(n)
-	on.add_child(n)
-	n.layers=1
-	return n
-
-func holder(at:Vector3,stay:=false)->Node3D:
-	var n:=Node3D.new()
-	stage.add_child(n)
-	n.position=at
-	if not stay:loose.append(n)
-	return n
-
-func token(kind:String,color:Color,at:Vector3,size:float,flat:=true,stay:=false)->Node3D:
-	var n:=Props.sprite(kind,color,size)
-	stage.add_child(n)
-	n.position=at
-	if flat:n.rotation.x=-PI*.42
-	_near_layer(n)
-	if not stay:loose.append(n)
-	return n
-
-func cloth(hex:String)->void:
-	shape3(disc_mesh(),Color(hex),Vector3(0,.0045,.03),Vector3(.955,.004,.80))
-
-func nearest(list:Array,p:Vector3,reach:float,where:=func(e):return e.node.position)->int:
-	var best:=-1
-	for i in list.size():
-		var q:Vector3=where.call(list[i])
-		var d:=Vector2(q.x-p.x,q.z-p.z).length()
-		if d<reach:
-			reach=d
-			best=i
-	return best
-
-func puff(kind:String,at:Vector3,n:=8)->void:play.burst(stage.global_position+at,kind,n)
-func squash(n:Node3D,by:float)->void:
-	var s:Vector3=n.get_meta("full",Vector3.ONE)
-	n.scale=Vector3(s.x*(1.+by*.5),s.y*(1.-by),s.z*(1.+by*.5))
-func note(half_steps:int)->void:play.main.sound.note(pow(2.,half_steps/12.))
-func fair(good:float,all:float)->float:return clampf(good/maxf(1.,all),0.,1.)
 
 # --- cafe: two layers and a topping ----------------------------------------
 class Cafe extends "res://play/jobs.gd":

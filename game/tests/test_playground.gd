@@ -53,6 +53,13 @@ func run()->void:
 		await town()
 	if part in ["","g"]:await shifts(0,10)
 	if part in ["","h"]:await shifts(10,20)
+	if part in ["","j"]:await fair_games(0,5)
+	if part in ["","k"]:await fair_games(5,10)
+	if part in ["","l"]:await fair_games(10,15)
+	if part=="x":await fair_games(int(OS.get_cmdline_user_args()[1]),int(OS.get_cmdline_user_args()[1])+1)
+	if part in ["","m"]:
+		await fair_courses()
+		await fair_pages()
 	if part in ["","i"]:
 		await errands()
 		await festivals()
@@ -952,7 +959,7 @@ func shop()->void:
 func keepsakes()->void:
 	play.toys.tidy()
 	var ids:=Things.TOYS.keys().filter(func(id):return "_" in id)
-	check(ids.size()==68,"48 keepsakes and 20 festival globes")
+	check(ids.size()==118,"48 keepsakes and 20 festival globes")
 	for id in ids:
 		if play.toys.bodies.size()>12:play.toys.tidy()
 		check(play.toys.add(id,Vector3(0,.6,.6)),"keepsake "+id)
@@ -1550,3 +1557,280 @@ func town()->void:
 	await frames(3)
 	main._switch_world(main.world_save.create_house("Other",{"active":0,"rooms":[play.House.furnished("Tea nook",0,0)]}))
 	check(not t.on() and main.placement.visible and main.cottage.rooms[0].kind=="Tea nook","another house opens from the town")
+
+# --- the little fair --------------------------------------------------------
+## Plays one frame of a fair game the way a good player would: [[kind, point]].
+func _fairhand(id:String,b)->Array:
+	var pull:=func(d:Vector2)->Array:
+		var from:=Vector3(0,0,.12)
+		return [["down",from],["move",from+Vector3(d.x*.5,0,d.y*.5)],["move",from+Vector3(d.x,0,d.y)],["up",from+Vector3(d.x,0,d.y)]]
+	match id:
+		"golf":
+			if b.ball.v!=Vector2.ZERO or b.sunk>0.:return []
+			var way:Vector2=(b.cup-b.ball.p)
+			if way.length()<.001:return []
+			return pull.call(-way.normalized().rotated((b.strokes%3-1)*.25*mini(1,b.strokes))*clampf(way.length()*1.35,.25,1.4)/5.)
+		"bowling":
+			if b.thrown:return []
+			var x:float=[.018,-.03][b.throws] if b.throws==0 or b.pins.is_empty() else clampf(b.pins[0].p.x,-.13,.13)
+			return [["down",Vector3(x,0,.36)],["move",Vector3(x,0,.2)],["move",Vector3(x,0,.0)],["up",Vector3(x,0,.0)]]
+		"basket":
+			if b.mine==null:return []
+			var low:=0.
+			var high:=1.
+			var t:=0.
+			for i in 20:
+				var k:=(low+high)/2.
+				var vy:=lerpf(1.7,3.1,k)
+				t=(vy+sqrt(maxf(0.,vy*vy-10.*(b.hoop.y-.055))))/5.
+				if .32-lerpf(.45,1.05,k)*t>b.hoop.z:low=k
+				else:high=k
+			var wide:float=0. if b.level<4 else minf(.24,.05+.012*b.level)
+			var x:float=sin((b.clock+t+.1)*.9*b.pace())*wide
+			var dx:float=-x/t/3.
+			return pull.call(Vector2(dx,sqrt(maxf(.0004,pow(low*.26,2.)-dx*dx))))
+		"rings":
+			if not b.fly.is_empty():return []
+			var best=b.bunnies.reduce(func(a,c):return c if c.n+(5 if c.got==0 else 0)>=a.n+(5 if a.got==0 else 0) else a)
+			var i:int=b.bunnies.find(best)
+			var x:float=best.home.x+(sin((b.clock+.75)*.8*b.pace()+i*2.)*(.02+.05*b.lv()) if b.level>5 else 0.)
+			var dx:float=-x/.659/2.4
+			var l:float=clampf(((.36-best.p.z)/.659-.45)/1.05,0.,1.)*.26
+			return pull.call(Vector2(dx,sqrt(maxf(.0005,l*l-dx*dx))))
+		"archery":
+			if b.fly>=0.:return []
+			var m:Dictionary=b.marks_[0]
+			var w:float=(b.clock+.36)*b.pace()*.9
+			var at:Vector3=m.home+(Vector3(sin(w)*(.05+.16*b.lv()),sin(w*1.4)*.05*b.lv(),0) if b.level>2 else Vector3.ZERO)-Vector3(b.wind,0,0)
+			if not b.hold:return [["down",at]]
+			return [["move",at]] if Vector2(b.spot.x-at.x,b.spot.y-at.y).length()>.022 else [["up",at]]
+		"soccer":
+			if not b.path.is_empty() or not b.line.is_empty():return []
+			for n in 120:
+				var mid:=Vector2(randf_range(-.36,.36),randf_range(.02,.16))
+				var aim_:=Vector2(randf_range(-.24,.24),-.31)
+				var p:Vector2=b.ball.p
+				var kx:float=b.kx
+				var t:=.12
+				var free:=true
+				for q in [mid,aim_]:
+					while p.distance_to(q)>.001 and free:
+						p=p.move_toward(q,.019)
+						t+=.02
+						kx=move_toward(kx,clampf(p.x,-.18,.18),.02*(.16+.20*b.lv())*b.pace())
+						for h in b.hogs:
+							if Vector2(sin((b.clock+t)*.7*b.pace()+h.i*2.2)*.20,-.02-.055*h.i).distance_to(p)<.066:free=false
+						if p.y<-.24 and absf(p.x-kx)<.075:free=false
+				if free:
+					var at:=func(q:Vector2)->Vector3:return Vector3(q.x,0,q.y)
+					return [["down",at.call(b.ball.p)],["move",at.call(mid)],["move",at.call(mid.lerp(aim_,.5))],["move",at.call(aim_)],["up",at.call(aim_)]]
+			return []
+		"pingpong":return [["down",Vector3(b.to+(.045 if b.x[1]>0. else -.045),0,.3)]] if b.side==0 else [["move",Vector3(0,0,.3)]]
+		"hockey":
+			var p:Vector2=b.puck.p
+			var c:Vector2=b.cups[0].p
+			if p.y<-.01:return [["down",Vector3(p.x*.6,0,.26)]]
+			if b.puck.v.y>.12:return [["down",Vector3(p.x+b.puck.v.x*.08,0,.29)]] # catch it first
+			var way:=(Vector2(.10 if p.x<=0. else -.10,-.40)-p).normalized()
+			var from:=c-p
+			if from.normalized().dot(way)<-.93:return [["down",Vector3(p.x+way.x*.06,0,p.y+way.y*.06)]]
+			var behind:=p-way*.10
+			if from.y<.03:behind.x+=.09*(1. if c.x>p.x else -1.)
+			return [["down",Vector3(behind.x,0,minf(.31,behind.y))]]
+		"claw":
+			if b.act!="steer":return []
+			var best=null
+			for e in b.toys:
+				if not e.gone and (best==null or e.n>best.n):best=e
+			var a:float=best.a+(.90*(.10+.45*b.lv())*b.pace() if b.level>3 else 0.)
+			var at:=Vector3(sin(a)*best.r-.03,.0,cos(a)*best.r*.8-.04)
+			if not b.has_meta("on") or b.get_meta("on")!=b.shot:
+				b.set_meta("on",b.shot)
+				return [["down",at]]
+			return [["move",at]] if Vector2(b.at.x-at.x,b.at.z-at.z).length()>.03 else [["up",at]]
+		"balloons":
+			if Engine.get_process_frames()%6:return []
+			var best=null
+			var most:=0.
+			for e in b.air:
+				if e.kind<0 or e.p.y<.1 or b.air.any(func(o):return o.kind<0 and Vector2(o.p.x-e.p.x,o.p.y-e.p.y).length()<.12):continue
+				var worth:float=1.+(5. if e.kind==b.last_ else 0.)+(9. if e.gold else 0.)+b.air.filter(func(o):return o.kind==e.kind).size()
+				if worth>most:
+					most=worth
+					best=e
+			return [] if best==null else [["down",best.p],["up",best.p]]
+		"marble":
+			if not b.run_.is_empty() or b.on_>0:return []
+			var answer:Dictionary=b.plan(b.level).answer
+			for c in answer:
+				if b.set_[c]!=answer[c]:return [["down",b.spot(c)],["up",b.spot(c)]]
+			var h:Vector3=b.hop_.position+Vector3(0,.04,0)
+			return [["down",h],["up",h]]
+		"pinball":
+			if not b.launched:return [["down",Vector3(0,0,.2)],["up",Vector3(0,0,.2)]]
+			if b.ball.p.y>.27 and b.ball.v.y>0. and absf(b.ball.p.x)<.13:
+				var at:=Vector3(signf(b.ball.p.x)*.1,0,.3)
+				return [["down",at],["up",at]]
+			return []
+		"coins":
+			if b.coin.live:return []
+			return [["down",Vector3(0,.5,-.10)],["up",Vector3(0,.5,-.10)]]
+		"ducks":
+			if b.dip!=0. or not b.held.is_empty():return []
+			var best=null
+			for d in b.flock:
+				if d.away<=0. and d.under<.1 and (best==null or d.n>best.n):best=d
+			var a:float=best.a+.24*(1. if best.lane==0 else -1.)*(.32+.30*b.lv()+(.35 if best.gold else 0.))*b.pace()
+			var r:=Vector2(.36,.26) if best.lane==0 else Vector2(.19,.12)
+			var at:=Vector3(sin(a)*r.x,0,cos(a)*r.y+.02)
+			return [["down",at],["up",at]]
+		"stack":
+			if b.cat.is_empty() or b.cat.fall:return []
+			var under:float=b.pile.back().x if not b.pile.is_empty() else 0.
+			return [["down",Vector3(0,.1,0)],["up",Vector3(0,.1,0)]] if absf(b.cat.x-under)<.012 else []
+	return []
+
+func _fairplay(id:String,way:String,most:=60000)->Array:
+	main.hud.open_play("fairplay:"+way)
+	await frames(3)
+	var b=sheet._board
+	check(b!=null and is_instance_valid(b) and "shot" in b,way+" has a table")
+	if b==null or not is_instance_valid(b):return [0,0,null]
+	b.rng.seed=7
+	var stars:=[0]
+	b.finished.connect(func(s,_p):stars[0]=s)
+	Engine.time_scale=2.5
+	var todo:=[]
+	var began:=Time.get_ticks_msec()
+	while is_instance_valid(b) and not b.over and Time.get_ticks_msec()-began<most:
+		await process_frame
+		if not is_instance_valid(b) or b.over:break
+		if not b.ready_:todo.clear()
+		elif todo.is_empty():todo=_fairhand(id,b)
+		if not todo.is_empty():
+			var now:Array=todo.pop_front()
+			_finger(b,now[1],now[0])
+	Engine.time_scale=1.
+	check(is_instance_valid(b) and b.over,way+" comes to an end")
+	var got:=[stars[0],b.score.duplicate(),b.goal,b.shot]
+	await create_timer(1.6).timeout
+	return got
+
+func fair_games(from:int,to:int)->void:
+	var A:=preload("res://play/arcade_data.gd")
+	var d:Dictionary=play.store.data
+	for id in A.GAMES.keys().slice(from,to):
+		d.fair[id]=[]
+		for i in 19:d.fair[id].append(1)
+		for lv in [1,10,20]:
+			var tickets:int=d.tickets
+			var hearts:int=d.hearts
+			var got:Array=await _fairplay(id,"%s:%d"%[id,lv])
+			print("FAIR %s %d: %d stars, %s of %d"%[id,lv,got[0],got[1],got[2]])
+			check(got[0]>=2 or id in ["golf","pinball","hockey"] and got[0]>=1,"%s level %d can be won: %d"%[id,lv,got[0]])
+			check(d.tickets>tickets and d.hearts>hearts,id+" pays tickets and hearts")
+			check(d.fair[id][lv-1]>=got[0],id+" keeps its stars")
+			check(main.rig.is_current() or not sheet._board,id+" gives the room back")
+		if A.GAMES[id][5]:
+			var kept:Array=d.fair[id].duplicate()
+			var got:Array=await _fairplay(id,id+":1:duo")
+			check(got[1][0]+got[1][1]>0,id+" for two scores: %s"%[got[1]])
+			check(d.fair[id]==kept,id+" for two leaves the levels alone")
+		if A.GAMES[id][6]:
+			d.calm=true
+			d.hard=0
+			var got:Array=await _fairplay(id,id+":1")
+			check(got[0]>=2,id+" without a clock: %d"%got[0])
+			d.calm=false
+			d.hard=2
+			got=await _fairplay(id,id+":3")
+			check(got[0]>=1,id+" on hard")
+			d.hard=1
+		sheet.close()
+		await frames(2)
+
+## Every golf course can be done in par plus two and every marble board has an answer.
+func fair_courses()->void:
+	var A:=preload("res://play/arcade_data.gd")
+	var Booth:=preload("res://play/arcade_booth.gd")
+	for lv in range(1,A.LEVELS+1):
+		var p:Dictionary=Booth.Marble.plan(lv)
+		check(Booth.Marble.ends_of(p.from,p.rows,p.answer,lv>7)==p.to and Booth.Marble.ends_of(p.from,p.rows,p.ways,lv>7)!=p.to,"marble board %d"%lv)
+	play.store.data.fair.golf=[]
+	for i in 20:play.store.data.fair.golf.append(1)
+	for lv in range(1,A.LEVELS+1):
+		main.hud.open_play("fairplay:golf:%d"%lv)
+		await frames(2)
+		var b=sheet._board
+		b.set_process(false)
+		b.still=true
+		b.sound=Callable()
+		var beam:=[b.start_]
+		var need:=0
+		for stroke in int(b.course.par)+2:
+			var next:=[]
+			for at in beam:
+				for a in 40:
+					for v in [.45,.8,1.15,1.5]:
+						b.ball.p=at
+						b.ball.v=Vector2.from_angle(TAU*a/40.)*v
+						b.warp=0.
+						b.strokes=0
+						for i in 200:
+							b.clock+=.03
+							b.go(.03)
+							if b.sunk>0. or b.ball.v==Vector2.ZERO:break
+						if b.sunk>0.:
+							need=stroke+1
+							b.sunk=0.
+							b.score=[0,0]
+							break
+						if not next.any(func(q):return q.distance_to(b.ball.p)<.05):next.append(b.ball.p)
+					if need:break
+				if need:break
+			if need:break
+			next.sort_custom(func(q,w):return q.distance_to(b.cup)<w.distance_to(b.cup))
+			beam=next.slice(0,3)+next.slice(3).filter(func(_q):return randf()<.10).slice(0,5)
+		check(need>0,"golf course %d can be done"%lv)
+		print("GOLF %d par %d solved in %d"%[lv,b.course.par,need])
+		sheet.close()
+		await frames(1)
+
+func fair_pages()->void:
+	var A:=preload("res://play/arcade_data.gd")
+	var S:=preload("res://play/play_store.gd")
+	var P:=preload("res://ui/play/arcade_pages.gd")
+	var d:Dictionary=play.store.data
+	d.fair={}
+	d.tickets=0
+	for page in ["fair","prizes"]+A.GAMES.keys().map(func(i):return "booth:"+i)+A.HUGS.keys().map(func(i):return "prize:hug_"+i)+A.GAMES.keys().map(func(i):return "prize:cup_"+i)+["booth:nope","prize:nope","fairplay:nope"]:
+		main.hud.open_play(page)
+		await frames(1)
+		check(sheet._panel.visible and sheet._body.get_child_count()>0,"page "+page)
+	for id in A.HUGS:check(ResourceLoader.exists("res://assets/play/toy_hug_%s.scn"%id) and sheet.art("toy_hug_"+id)!=null and play.Things.TOYS.has("hug_"+id),"plush "+id)
+	for id in A.GAMES:check(ResourceLoader.exists("res://assets/play/toy_cup_%s.scn"%id) and sheet.art("toy_cup_"+id)!=null and sheet.art(A.GAMES[id][3])!=null,"cup "+id)
+	var pages=P.new(sheet)
+	pages.buy("hug_moonbear")
+	check(not "keep:hug_moonbear" in d.owned,"no tickets, no plush")
+	d.tickets=100
+	pages.buy("hug_moonbear")
+	pages.buy("hug_moonbear")
+	check(d.tickets==100-A.HUGS.moonbear[2] and d.owned.count("keep:hug_moonbear")==1,"a plush is paid once")
+	for id in ["hug_moonbear","cup_golf"]:
+		d.owned.append("keep:"+id)
+		check(sheet.toss(id),"put %s in the room"%id)
+		await frames(20)
+		play.keeps.tap(play.toys.find_children("*","RigidBody3D",true,false).back())
+		await frames(20)
+	main.hud.open_play("fairplay:golf:9")
+	await frames(2)
+	check(sheet._board.level==1,"a locked level opens the first new one")
+	sheet.close()
+	d.fair={"golf":[3,2,1]}
+	d.hard=2
+	d.calm=true
+	var back:Dictionary=S._clean(JSON.parse_string(JSON.stringify(d)))
+	check(back.fair==d.fair and back.tickets==d.tickets and back.hard==2 and back.calm and "keep:hug_moonbear" in back.owned,"the fair is saved")
+	back=S._clean({"fair":{"golf":[9,"x",-4],"nope":[1],"claw":7},"tickets":-5,"hard":8,"calm":"yes"})
+	check(back.fair=={"golf":[3,1,1]} and back.tickets==0 and back.hard==2 and not back.calm,"a broken fair save is mended: %s"%[back.fair])
+	check(S._clean({}).hard==1 and S._clean({}).fair=={},"an old save opens")

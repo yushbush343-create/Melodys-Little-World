@@ -17,6 +17,7 @@ var data := {}
 var pages: Array = []
 var dirty := false
 var pages_dirty := false
+const Arcade := preload("res://play/arcade_data.gd")
 
 func _init(folder:="user://play/")->void:
 	root=folder
@@ -82,6 +83,13 @@ static func _clean(raw:Dictionary)->Dictionary:
 		if Town.known(id) and _whole(raw.finds[id])>0:out.finds[id]=_whole(raw.finds[id])
 	out.places=Town.PLACES.keys().filter(func(id):return id in _list(raw.get("places")))
 	out.tastes=Town.NEIGHBORS.keys().filter(func(id):return id in _list(raw.get("tastes")))
+	out.tickets=_whole(raw.get("tickets"))
+	out.calm=raw.get("calm") is bool and raw.calm
+	out.hard=_whole(raw.get("hard",1),0,2)
+	out.fair={}
+	for id in Arcade.GAMES:
+		var won:=_list(_dict(raw.get("fair")).get(id)).slice(0,Arcade.LEVELS).map(func(n):return _whole(n,1,3))
+		if not won.is_empty():out.fair[id]=won
 	out.jobs=_counts(raw.get("jobs"),Jobs.JOBS)
 	out.fests=_counts(raw.get("fests"),Fest.DAYS)
 	out.cafe={}

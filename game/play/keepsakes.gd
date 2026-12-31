@@ -19,7 +19,11 @@ func tap(b:RigidBody3D)->void:
 	b.angular_velocity=Vector3.ZERO
 	b.rotation=Vector3(0,b.rotation.y,0)
 	play.main.sound.feedback("pet",true,1.3)
+	if kind=="hug":kind="plush"
 	match kind:
+		"cup":
+			play.main.sound.feedback("pet",true,1.8)
+			play.burst(b.global_position+Vector3(0,.18,0),"confetti",18)
 		"globe":play.burst(b.global_position+Vector3(0,.06,0),"snow",18)
 		"lamp":
 			_light(b,not b.has_meta("lit"))

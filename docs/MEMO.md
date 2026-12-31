@@ -213,3 +213,10 @@ Not checked: a real phone, live motion, heat, and the pet voices by ear. Part 2 
 - A simulated finger works every shift to at least two stars. All 100 favors are finished and paid once in the tests.
 - Open: phone test, live motion, sound by ear, heat. The three known old suite failures are unchanged.
 - Next in the plan is v18. It starts when the owner says so.
+
+## 2026-12-31: Update plan v18 part 1, the little fair (0.3.22-qa22b)
+
+- 15 of the 25 games: 8 sport and 7 arcade, each with 20 levels, easy/normal/hard and a no-timer mode. Two players on one phone where it fits.
+- Tickets buy 35 plushies; 30 stars in a game earn its cup (15 cups). The other 50 prizes, the 5 races and the 5 party games are part 2.
+- Tickets, stars and fair settings live in the play data (`tickets`, `fair`, `calm`, `hard`). Old data opens as before.
+- Levels were tuned with a robot player, so real fingers may find some too easy or too hard. Phone test open.
