@@ -397,6 +397,8 @@ func furniture()->void:
 					main.room._arrive=Callable()
 					if arrive.is_valid():arrive.call()
 					if a[2]=="pose":
+						play.store.data.hearts=0
+						play.earn(10,"test") # a new level must not lift her off the seat
 						check(main.room.perched() in [a[3],"boing"],"%s %s"%[row.catalog,a[0]])
 						var y:float=main.room._perch.get("seat",0.)
 						check(y>=-.01 and y<1.4,"%s seat height %.2f"%[row.catalog,y])

@@ -99,7 +99,7 @@ func earn(hearts:int,deed:String)->void:
 	if store.level()>was:
 		say("New: %s!"%Things.LEVELS[store.level()])
 		burst(hero().global_position+Vector3(0,tall(),0),"heart",16)
-		cheer()
+		if main.room.perched().is_empty():cheer() # never out of her bed or bath
 	elif not granted.is_empty():
 		say("Wish done: %s"%granted[0])
 		burst(hero().global_position+Vector3(0,tall(),0),"star",14)
