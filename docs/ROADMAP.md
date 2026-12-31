@@ -96,7 +96,12 @@ See the [gpt1 cottage editor guide](../game/docs/PHASE3.md) for controls, save c
 - [ ] Optional routines, gentle animation and original/cleared audio. Built in 0.3.17, awaiting visual/Android acceptance.
 - [ ] Local photography if desired, no required network. Built (Photo page, saved on the device), awaiting visual/Android acceptance.
 
+## Next: updates v16 to v21
+The owner chose these over Phase 5 on 2026-12-31. See [UPDATE-PLAN.md](UPDATE-PLAN.md). Each one starts only when the owner says so.
+
 ## Phase 5 — Quality and release readiness
+On hold, owner decision 2026-12-31.
+
 - [ ] Optimize render settings, repeated furniture, materials, physics and load time; stress tests on the target phone. Do not decrease My Melody’s triangle count.
 - [ ] Save migrations, multiple independent worlds, recovery, accessibility and settings.
 - [ ] Device acceptance checklist and regression evidence for every build.
