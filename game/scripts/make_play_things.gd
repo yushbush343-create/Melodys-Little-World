@@ -1,10 +1,12 @@
 extends SceneTree
 ## Sews every dish, crop and fish of play/things.gd, saves them under assets/play
 ## and photographs each one for the menus. Needs a display (xvfb-run is enough).
+const TownPack := preload("res://scripts/town_pack.gd")
 const Things := preload("res://play/things.gd")
 const Atelier := preload("res://scene/atelier_actor.gd")
 const Zoo := preload("res://scripts/pet_tailor.gd")
-const Boutique := preload("res://scripts/shop_tailor.gd")
+const Boutique := preload("res://scripts/town_tailor.gd")
+const Town := preload("res://play/town_data.gd")
 const Shop := preload("res://play/shop_data.gd")
 const Pets := preload("res://play/pets_data.gd")
 
@@ -41,6 +43,10 @@ func run()->void:
 	for id in Pets.WEAR:jobs.append(["petwear",id])
 	for id in Shop.TRAILS:jobs.append(["trail",id])
 	for id in ["box"]:jobs.append(["shop",id])
+	for place in Town.PLACES:
+		jobs.append(["place",place])
+		for spot in Town.PLACES[place].spots:jobs.append(["spot",place+"_"+spot[0]])
+		for id in Town.finds(place):jobs.append(["find",id])
 	for id in Shop.all():
 		if id.begins_with("wear:"):jobs.append(["wear",id.trim_prefix("wear:").replace(":","_")])
 	for id in ["hub","light","view","run","use","notebook","paint","piano","clean","house","mail","games","photo","seek","garden","toys","physics","weather","party","music","routine","pets"]:jobs.append(["icon",id])
@@ -80,6 +86,7 @@ func run()->void:
 			"petwear":made=Boutique.new().small("wear",job[1])
 			"wear":made=_model(job[1])
 			_:made=Boutique.new().make(job[0],job[1])
+		if job[0] in ["place","spot","find"] or job[1]=="cloud":TownPack.pack(made,4.5 if job[0]=="place" else 0.)
 		for m in made.find_children("*","",true,false):m.owner=made
 		var pack:=PackedScene.new()
 		pack.pack(made)
@@ -92,7 +99,7 @@ func run()->void:
 			box=b if first else box.merge(b)
 			first=false
 		var mid:=box.get_center()
-		cam.position=mid+Vector3(.35,.62,1.).normalized()*2.
+		cam.position=mid+Vector3(.35,.62,1.).normalized()*maxf(2.,box.size.length())
 		cam.look_at(mid)
 		cam.size=box.size.length()*.86
 		if job[0]=="wear":
@@ -110,7 +117,7 @@ func run()->void:
 				for x in 512:
 					var px:=shot.get_pixel(x,y)
 					if px.a>.02 and px.a<1.:shot.set_pixel(x,y,Color(px.r/px.a,px.g/px.a,px.b/px.a,px.a))
-		var wide:=320 if job[0]=="wear" else 192
+		var wide:=320 if job[0] in ["wear","place"] else 192
 		shot.resize(wide,wide,Image.INTERPOLATE_LANCZOS)
 		if ResourceSaver.save(ImageTexture.create_from_image(shot),Things.DIR+name+".res",ResourceSaver.FLAG_COMPRESS)!=OK:failed+=1
 		view.remove_child(made)

@@ -362,6 +362,12 @@ func set_diagnostics(text: String) -> void:
 
 func notify_status(text: String) -> void:
 	_notice.text = text
+	# A long message gets a second line, upwards.
+	var bottom:=_notice.position.y+_notice.size.y
+	var tall:=62. if _notice.get_theme_font("font").get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x>_notice.size.x-24. else 32.
+	_notice.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART if tall>32. else TextServer.AUTOWRAP_OFF
+	_notice.size.y=tall
+	_notice.position.y=bottom-tall
 	_notice.visible = not text.is_empty()
 	if is_instance_valid(_notice_clock):
 		_notice_clock.start()
@@ -474,6 +480,7 @@ func set_room_name(value: String) -> void:
 	_room_name = value
 	if is_instance_valid(_name):
 		_name.text = value
+		_name.add_theme_font_size_override("font_size",clampi(230/maxi(1,value.length()),10,18))
 
 func set_view(value: String) -> void:
 	_current_view = value if value in ["dollhouse","overhead","first","third","free"] else "dollhouse"

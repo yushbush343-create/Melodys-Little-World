@@ -197,3 +197,11 @@ Not checked: a real phone, live motion, heat, and the pet voices by ear. Part 2 
 - A backup, change, restore and restart round trip was run on a computer: rooms, pet, looks and shop items came back.
 - Open: phone test, the Android file picker, sound by ear, heat. The three known old suite failures are unchanged (`test_catalog_color_regions_phase2`, `test_phase0_integration`, `test_save_runtime_phase0`).
 - Older builds do not know the new shop pieces, so rooms that use them should not be opened in 0.3.18 or earlier.
+
+## 2026-12-31: Update plan v17 part 1, a little town (0.3.20-qa22b)
+
+- Added 20 places with 80 things to use, 60 neighbors with 10 friendship levels, gifts and birthdays, and a collection book of 300 finds. Six finds hide on every island each day.
+- A visit never writes to the home room. Pages that need the room (garden, cooking, tea party and others) take her home first.
+- Drawing load on an island with three neighbors went from about 3.0 to 0.8 million triangles a frame by merging colours and drawing lighter far versions. Not measured on a phone.
+- Open: phone test, live motion, sound by ear, heat. The three known old suite failures are unchanged.
+- Part 2 is next: 20 jobs and the cafe, 100 favors with mail, 20 festival days.

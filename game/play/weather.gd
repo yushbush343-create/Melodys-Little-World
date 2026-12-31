@@ -48,9 +48,11 @@ static func pick(season_:String,day:int,part:int,hour:String)->String:
 
 func sky()->String:
 	if play.store.data.weather!="auto":return play.store.data.weather
+	if play.town.on() and play.town.about().has("weather"):return play.town.about().weather
 	return pick(season(),play.store.data.day,int(Time.get_time_dict_from_system().hour)/3,play.hour_name())
 
 func outdoors()->bool:
+	if play.town.on():return true
 	var rooms:Array=play.main.cottage.get("rooms",[])
 	return not rooms.is_empty() and rooms[play.room_index()].kind in ["Garden","Porch"]
 
@@ -65,7 +67,7 @@ func _choose(what:String,value:Variant)->void:
 	play.refresh()
 	play.changed.emit()
 
-func _sign()->String:return "%s %s %s %s %s"%[sky(),season(),play.hour_name(),outdoors(),play.still()]
+func _sign()->String:return "%s %s %s %s %s %s"%[play.town.here,sky(),season(),play.hour_name(),outdoors(),play.still()]
 
 ## Once a second: follow the clock, and let rain water the outdoor plants.
 func tick()->void:
@@ -260,7 +262,7 @@ static func _drifts()->ImageTexture:
 
 func _season_pieces(foot:Rect2)->void:
 	_wheels.clear()
-	if not play.store.data.garland:return
+	if not play.store.data.garland or play.town.on():return
 	var s:=season()
 	if not outdoors():
 		var n:=maxi(2,int(foot.size.x-.3))

@@ -6,7 +6,7 @@ const Shop := preload("res://play/shop_data.gd")
 const Pets := preload("res://play/pets_data.gd")
 const Backup := preload("res://play/backup.gd")
 const GROUPS := {"you":"For you","make":"Make","play":"Play","melody":"Melody","home":"Home"}
-const ALSO := {"cook:meal":"food recipe eat","pantry":"food eat snack","shop":"buy hearts store","outfits":"clothes dress wardrobe look","ease":"left handed large size settings","backup":"save restore copy file","weather":"rain snow season","time":"night lamp melody size","pets":"animal cat dog","photo":"camera picture"}
+const ALSO := {"town":"visit places island beach forest cafe travel map outside","neighbors":"friends birthday gift people","finds":"treasure book shells collect","cook:meal":"food recipe eat","pantry":"food eat snack","shop":"buy hearts store","outfits":"clothes dress wardrobe look","ease":"left handed large size settings","backup":"save restore copy file","weather":"rain snow season","time":"night lamp melody size","pets":"animal cat dog","photo":"camera picture"}
 var s # the sheet
 var idea:=0
 

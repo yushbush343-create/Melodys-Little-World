@@ -241,7 +241,7 @@ func _mark_dirty()->void:
 	_save_delay=1.0
 
 func _refresh_camera_obstacles()->void:
-	if placement==null or not is_instance_valid(rig):return
+	if placement==null or not is_instance_valid(rig) or play and play.town.on():return
 	var boxes:Array[AABB]=room.get_static_camera_boxes()
 	for row in placement.get_layout():
 		var def:Dictionary=Catalog.get_def(row.catalog)
@@ -606,7 +606,7 @@ func _refresh_world_ui()->void:
 	hud.set_worlds(worlds,active)
 	for w:Dictionary in worlds:
 		if w.id==active:
-			hud.set_room_name(w.name)
+			hud.set_room_name(play.town.about().name if play and play.town.on() else w.name)
 			return
 
 func _save_room(show_notice:=true)->bool:
@@ -631,6 +631,7 @@ func _apply_world_data(state:Dictionary)->bool:
 	# The old layout is recoverable and the active-slot pointer isn't changed
 	# until the candidate is known spatially valid. Every layout reserves spawn.
 	if state.is_empty():return false
+	if play:play.town.leave()
 	_pending_model=""
 	if not Collection.is_valid_state(state.get("character_design",{})) or not Motion.is_valid_idle(state.get("idle",Motion.DEFAULT_IDLE)) or not Motion.is_valid_mood(state.get("mood","neutral")) or not Motion.is_valid_locomotion(state.get("locomotion","walk")) or not WardrobeScript.is_valid_state(state.get("wardrobe",{})) or not WorldSaveScript.is_valid_autonomy(state.get("autonomy",{})):return false
 	var previous:=_capture_state()
@@ -724,6 +725,7 @@ func _load_room(show_notice:=true)->bool:
 
 func _switch_world(id:String)->bool:
 	if id.is_empty():return false
+	if play:play.town.leave()
 	var previous:=_capture_state()
 	var old_history:Dictionary=placement.capture_editor_history()
 	var old_pose:Transform3D=room.get_character().transform
@@ -822,6 +824,7 @@ func _toggle_edit()->void:
 
 func _set_edit(value:bool)->void:
 	if editing==value:return
+	if value and play:play.town.leave()
 	placement.clear_preview()
 	if value:
 		if rig.get("view_name") in ["first","third","free"]:_set_view("dollhouse")
@@ -1022,6 +1025,11 @@ func _tap(where:Vector2)->void:
 	var in_front:=maxf(0.,(head-ray_origin).dot(ray_direction))
 	if rig.get("view_name")!="first" and in_front>0.0 and (ray_origin+in_front*ray_direction).distance_to(head)<.39*room.get_tall():
 		if room.pet():sound.feedback("pet",true)
+		return
+	if play and play.town.on():
+		hud.play_pad.dismiss()
+		var ground:Variant=rig.ground_point(where)
+		if ground is Vector3 and room.set_character_target(ground):sound.feedback("select")
 		return
 	if shell and placement._ray_hit(rig,where).is_empty():
 		var dest=shell.destination(ray_origin,ray_direction)
@@ -1443,6 +1451,7 @@ func _room_surfaces()->Dictionary:
 	return {} if prefs.get("closed",false) or surfaces.get(4)==2 else surfaces.duplicate()
 
 func _open_house():
+	if play:play.town.leave()
 	if house_view:return
 	house_from_editor=cottage_panel.visible
 	if cottage.is_empty() and not house_from_editor:

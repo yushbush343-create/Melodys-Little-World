@@ -12,6 +12,7 @@ const Weather := preload("res://play/weather.gd")
 const Party := preload("res://play/party.gd")
 const Routine := preload("res://play/routine.gd")
 const Pets := preload("res://play/pets.gd")
+const Town := preload("res://play/town.gd")
 # clock name: [sun strength, sun colour, room light, room tint, lamp strength]
 const TIMES := {
 	"day":[1.,"#fff3df",1.,"#ffffff",.34],
@@ -38,6 +39,7 @@ var weather:=Weather.new()
 var party:=Party.new()
 var routine:=Routine.new()
 var pets:=Pets.new()
+var town:=Town.new()
 var _ride:={}
 var seeking:={}
 var _lamp:=OmniLight3D.new()
@@ -59,7 +61,7 @@ func setup(owner_:Node,folder:="user://play/")->void:
 	main=owner_
 	store=Store.new(folder)
 	add_child(decor)
-	for part in [works,toys,keeps,weather,party,routine,pets]:
+	for part in [works,toys,keeps,weather,party,routine,pets,town]:
 		part.play=self
 		add_child(part)
 	_lamp.name="CeilingLamp"
@@ -82,9 +84,10 @@ func setup(owner_:Node,folder:="user://play/")->void:
 func _today()->int:return int(Time.get_unix_time_from_system()+Time.get_time_zone_from_system().bias*60)/86400
 func now()->int:return int(Time.get_unix_time_from_system())
 func world()->Dictionary:return store.world(main.world_save.get_active_id())
-func room_index()->int:return int(main.cottage.get("active",0))
+## -1 while she is out in the town, where the home's things do not count.
+func room_index()->int:return -1 if town.on() else int(main.cottage.get("active",0))
 func key(id:String)->String:return "%d:%s"%[room_index(),id]
-func rows()->Array:return main.placement.get_layout()
+func rows()->Array:return [] if town.on() else main.placement.get_layout()
 func row_of(id:String)->Dictionary:
 	for r in rows():
 		if r.id==id:return r
@@ -132,7 +135,7 @@ func refresh()->void:
 	_shapes.clear()
 	var foot:Rect2=main.placement.footprint
 	var rooms:Array=main.cottage.get("rooms",[])
-	if rooms.is_empty() or rooms[room_index()].kind not in ["Garden","Porch"]: # no wall out there
+	if not town.on() and (rooms.is_empty() or rooms[room_index()].kind not in ["Garden","Porch"]): # no wall out there
 		var switch:=piece("thing_switch")
 		switch.scale=Vector3.ONE*1.25
 		_put(switch,Vector3(foot.end.x-.42,1.22,foot.position.y+.02),{"switch":true})
@@ -149,7 +152,7 @@ func refresh()->void:
 	for i in world().hung.size():
 		var h:Dictionary=world().hung[i]
 		if h.room==room_index():_show_painting(h,i)
-	_scatter_dust()
+	if not town.on():_scatter_dust()
 	_place_chick()
 	works.refresh()
 	toys.refresh()
@@ -274,6 +277,7 @@ func hang(file:String,item:="")->bool:
 		if spot.is_empty():
 			say("Every wall is full. Take one down first")
 			return false
+	town.leave()
 	world().hung.append({"file":file,"room":room_index(),"wall":spot.wall,"at":spot.at,"item":item})
 	store.dirty=true
 	refresh()
@@ -302,6 +306,7 @@ func take_down(index:int)->void:
 
 # --- light -----------------------------------------------------------------
 func hour_name()->String:
+	if town.on() and town.about().has("hour"):return town.about().hour
 	if store.data.time!="clock":return store.data.time
 	var h:int=Time.get_datetime_dict_from_system().hour
 	return "night" if h<6 or h>=20 else ("sunset" if h>=17 else "day")
@@ -309,6 +314,7 @@ func hour_name()->String:
 func lit()->bool:return not world().dark.has(str(room_index()))
 
 func flip_lights()->void:
+	if town.on():return
 	if lit():world().dark[str(room_index())]=true
 	else:world().dark.erase(str(room_index()))
 	store.dirty=true
@@ -349,18 +355,21 @@ func relight()->void:
 	var w:=weather.light()
 	var on:=lit()
 	# Indoors the roof keeps the sun out, so the lamp and sky work harder.
-	var inside:bool=main.rig.view_name in ["first","third"]
+	var inside:bool=main.rig.view_name in ["first","third"] and not town.on()
 	var sun:DirectionalLight3D=main.graphics._sun
 	var env:Environment=main.graphics._environment
 	if sun:
-		sun.light_energy=.55*t[0]*w[0] if rich else 0.
+		sun.light_energy=.55*t[0]*w[0]*(.66 if town.on() else 1.) if rich else 0. # pale islands glare in full sun
 		sun.light_color=Color(t[1])
 	if env:
-		env.ambient_light_energy=(.39 if rich else .82)*t[2]*w[1]*(1. if on else .62)*(1.55 if inside and rich and on else 1.)
+		env.ambient_light_energy=(.39 if rich else .82)*t[2]*w[1]*(1. if on else .62)*(1.55 if inside and rich and on else 1.)*(.74 if town.on() else 1.)
 		env.ambient_light_color=_ambient_color*Color(t[3])*Color(w[2])
 		env.background_color=_sky*Color(w[2])*Color(t[3]).darkened(.45 if hour_name()=="night" else 0.)
+	# With several models out at once, details smaller than a pixel are skipped.
+	get_viewport().mesh_lod_threshold=1. if town.on() or party.on() else 0.
 	var foot:Rect2=main.placement.footprint
-	_lamp.visible=on and rich
+	_lamp.visible=on and rich and not (town.on() and hour_name()=="day")
+	town.shine()
 	_lamp.position=Vector3(foot.get_center().x,2.35,foot.get_center().y+.3)
 	_lamp.light_energy=t[4]*(2.2 if inside else 1.)
 	for c in decor.get_children():
@@ -369,6 +378,7 @@ func relight()->void:
 # --- touching things -------------------------------------------------------
 ## True when the tap landed on one of the extras.
 func tap(origin:Vector3,direction:Vector3)->bool:
+	if town.on() and town.tap(origin,direction):return true
 	var best:Node3D
 	var near:=INF
 	for c in decor.get_children():
@@ -405,6 +415,7 @@ func actions(row:Dictionary)->Array:return Things.uses(Catalog.get_def(row.catal
 
 ## The closest piece she could use from where she stands, favouring what she faces.
 func in_reach()->Dictionary:
+	if town.on():return town.in_reach()
 	var me:=hero().global_position
 	var ahead:=Vector3(sin(hero().global_rotation.y),0,cos(hero().global_rotation.y))
 	if main.rig.view_name=="first":ahead=-main.rig.global_basis.z
@@ -1013,7 +1024,7 @@ func _exit_tree()->void:
 
 ## In the walking views, pushing on through an open door goes to the next room.
 func walk_through(motion:Vector2)->bool:
-	if _door_wait>0. or motion.length()<.2 or main.shell==null or main.cottage.is_empty():return false
+	if town.on() or _door_wait>0. or motion.length()<.2 or main.shell==null or main.cottage.is_empty():return false
 	var me:=Vector2(hero().position.x,hero().position.z)
 	var foot:Rect2=main.placement.footprint
 	for side in 4:

@@ -201,7 +201,7 @@ func cord(part:String,points:Array,thick:Variant,closed:=false,sides:=8,flat:=1.
 		side=(side-dir*side.dot(dir)).normalized()
 		var up:=dir.cross(side)
 		var k:=i/float(maxi(1,n-1))
-		var r:float=thick if thick is float else (lerpf(thick[0],thick[1],k*2.) if k<.5 else lerpf(thick[1],thick[2],k*2.-1.))
+		var r:float=thick if thick is float else lerpf(thick[int(k*(thick.size()-1))],thick[mini(int(k*(thick.size()-1))+1,thick.size()-1)],fposmod(k*(thick.size()-1),1.))
 		var row:=PackedVector3Array()
 		for j in sides:row.append(p+(side*cos(TAU*j/sides)+up*sin(TAU*j/sides)*flat)*r)
 		rows.append(row)

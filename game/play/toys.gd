@@ -52,6 +52,9 @@ func refresh()->void:
 	if not bodies.is_empty():_build_shell()
 
 func add(kind:String,from:Vector3,push:=Vector3.ZERO)->bool:
+	if play.town.on():
+		play.say("Toys stay at home, so none gets lost out here")
+		return false
 	if play.world().toys.size()>=Things.TOYS_MAX:
 		play.say("The toy box is empty. Put some toys away first")
 		return false
@@ -78,6 +81,7 @@ func tidy(b:RigidBody3D=null)->void:
 	play.store.dirty=true
 
 func bring_back()->void:
+	if play.town.on():return
 	for row in away:
 		if play.world().toys.size()>=Things.TOYS_MAX:break
 		row[2]=play.room_index()

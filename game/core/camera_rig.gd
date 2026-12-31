@@ -17,6 +17,7 @@ var room_margin:=0.0:
 			size=clampf(size+2*(value-room_margin),MIN_SIZE,MAX_SIZE+value*2)
 		room_margin=value
 var flight:=Vector3.ZERO
+var open_air:=false # no walls or ceiling to stay inside
 
 func travel(input:Vector2,delta:float)->Vector2:
 	var forward:=Vector2(sin(_look_yaw),cos(_look_yaw))
@@ -64,6 +65,9 @@ func set_obstacle_boxes(boxes:Array[AABB])->void:
 func _clear_distance(target:Vector3,back:Vector3,distance:float)->float:
 	var low:=Vector3(ROOM_MIN.x-room_margin,.18,ROOM_MIN.y-room_margin)
 	var high:=Vector3(ROOM_MAX.x+room_margin,2.86,ROOM_MAX.y+room_margin)
+	if open_air:
+		low-=Vector3(3,0,3)
+		high+=Vector3(3,6,3)
 	for i in 3:
 		if absf(back[i])>.0001:distance=minf(distance,maxf(0.,((high[i] if back[i]>0. else low[i])-target[i])/back[i]))
 	for box in _obstacles:
@@ -250,8 +254,8 @@ func pan(relative: Vector2) -> void:
 	var forward := Vector3(-sin(yaw),0,-cos(yaw))
 	var scale_factor := size/maxf(get_viewport().get_visible_rect().size.y,1.0)
 	pan_offset += (-right*relative.x+forward*relative.y)*scale_factor
-	pan_offset.x = clampf(pan_offset.x,-2.5,2.5)
-	pan_offset.z = clampf(pan_offset.z,-2.5,2.5)
+	pan_offset.x = clampf(pan_offset.x,-2.5-room_margin,2.5+room_margin)
+	pan_offset.z = clampf(pan_offset.z,-2.5-room_margin,2.5+room_margin)
 	pan_offset.y = 0
 	apply_pose()
 

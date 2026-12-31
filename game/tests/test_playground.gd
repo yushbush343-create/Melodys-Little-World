@@ -48,6 +48,9 @@ func run()->void:
 		await party()
 		await routine()
 		tunes()
+	if part in ["","f"]:
+		town_data()
+		await town()
 	if part in ["","e"]:
 		await shop()
 		await keepsakes()
@@ -1175,3 +1178,131 @@ func backup()->void:
 	check(not FileAccess.file_exists("user://evil.json") and "7" in FileAccess.get_file_as_string(base+"play/play.json"),"the good rooms are safe")
 	Backup.wipe(base)
 	check(not DirAccess.dir_exists_absolute(base),"cleans up")
+
+# --- the little town ---------------------------------------------------------
+func town_data()->void:
+	var T:=preload("res://play/town_data.gd")
+	var Moves:=preload("res://scene/atelier_moves.gd")
+	var names:={}
+	check(T.PLACES.size()==20 and T.NEIGHBORS.size()==60 and T.LEVELS.size()==10,"town sizes")
+	for id in T.PLACES:
+		check(T.FINDS[id].size()==15 and T.neighbors(id).size()==3 and T.PLACES[id].spots.size()==4,"%s is full"%id)
+		check(ResourceLoader.exists("res://assets/play/place_%s.scn"%id) and ResourceLoader.exists("res://assets/play/place_%s.res"%id),"place art "+id)
+		for f in T.finds(id):
+			names[T.find(f)[0]]=true
+			check(ResourceLoader.exists("res://assets/play/find_%s.scn"%f) and ResourceLoader.exists("res://assets/play/find_%s.res"%f),"find art "+f)
+		for row in T.PLACES[id].spots:
+			var move:String=row[10]
+			check(Moves.SEATS.has(move) if move.begins_with("seat_") else Moves.EMOTES.has(move) or Moves.IDLES.has(move),"%s %s move %s"%[id,row[0],move])
+			check(play.PARTICLES.has(row[9]),"%s %s sparkle %s"%[id,row[0],row[9]])
+			check(not row[11].has("dish") or play.Things.DISHES.has(row[11].dish),"%s %s dish"%[id,row[0]])
+	check(names.size()==300,"300 different finds, got %d"%names.size())
+	for id in T.NEIGHBORS:
+		var who:Array=T.NEIGHBORS[id]
+		check(play.Things.DISHES.has(who[3]) and T.HEARTS.has(who[1]) and T.PLACES.has(who[2]),"neighbor "+id)
+	for h in T.HEARTS:
+		check(Moves.MOODS.has(T.HEARTS[h][0]) or T.HEARTS[h][0]=="neutral","mood "+h)
+		for idle in T.HEARTS[h][1]:check(not Moves.row("idle_"+idle).is_empty(),"idle "+idle)
+	var S:=preload("res://play/play_store.gd")
+	var old:Dictionary=S._clean({"friends":{"atelier_01":4,"nobody":3},"finds":{"cafe_3":2,"cafe_99":1,"x":4},"places":["cafe","mars"],"hidden":{"day":3,"cafe":["cafe_1","lake_2"]}})
+	check(old.bond=={"atelier_01":4} and old.finds=={"cafe_3":2} and old.places==["cafe"] and old.hidden=={"day":3,"cafe":["cafe_1"]},"town save is cleaned: %s"%[old.hidden])
+
+func town()->void:
+	var T:=preload("res://play/town_data.gd")
+	var t:Node3D=play.town
+	var room:Node3D=main.room
+	main._switch_world(main.world_save.create_house("Town test",{"active":0,"rooms":[play.House.furnished("Bedroom",0,0)]}))
+	await frames(4)
+	var before:String=JSON.stringify(main._capture_state())
+	var pose:Transform3D=play.hero().transform
+	var foot:Rect2=main.placement.footprint
+	var blocks:Array=room._dynamic.duplicate()
+	var origin:Vector2=room.walk_origin
+	var view:String=main.rig.view_name
+	for id in T.PLACES:
+		check(t.visit(id) and t.on(),"visit "+id)
+		check(main.rig.view_name=="third" and not main.placement.visible and room.get_character().visible,"home hidden, Melody seen")
+		check(t.treasure.size()==6,"%s hides %d finds"%[id,t.treasure.size()])
+		check(t.spots.size()==4 and t.spots.all(func(s):return not str(s.row[10]).begins_with("seat_") or s.seat!=null),"%s seats"%id)
+		for h in t.HOMES:check(t._open(Vector2(h[0],h[1])) or t._open(t._near(Vector2(h[0],h[1]),2.5)),"%s neighbor spot"%id)
+		for f in t.treasure:check(room.set_character_target(f.node.global_position),"%s find in reach"%id)
+		check(JSON.stringify(main._capture_state())==before,"a save from %s is the home room"%id)
+		for s in t.spots:
+			room.place(Vector2(1.,3.),PI)
+			var half:=Vector2.ONE*(float(s.row[11].r)+.35) if s.row[3]=="orbit" else Vector2(maxf(s.row[7],.1),maxf(s.row[8],.1))*.5
+			check(room.approach(t.to_global(s.home.origin),half,s.row[6],func():pass),"%s %s can be walked to"%[id,s.row[0]])
+			room._clear_route()
+			t._start(s)
+			for i in 12:t._run(s,.1)
+			var top:Transform3D=s.node.transform
+			check(top.is_finite() and play.hero().position.is_finite(),"%s %s moves"%[id,s.row[0]])
+			if str(s.row[10]).begins_with("seat_"):check(not room.perched().is_empty(),"%s %s seats her"%[id,s.row[0]])
+			else:check(not room._character_emote.is_empty() or room._errand_left>0.,"%s %s has a move"%[id,s.row[0]])
+			room.unperch()
+			for i in 60:t._run(s,.1)
+			check(t.riding.is_empty() and s.t<0. and (s.row[3]=="orbit" or s.node.transform.is_equal_approx(s.home)),"%s %s settles"%[id,s.row[0]])
+		await frames(1)
+	check(play.store.data.places.size()==20,"places remembered")
+	# finds
+	t.visit("beach")
+	var one:Dictionary=t.treasure[0]
+	room.place(one.at,0.)
+	await frames(3)
+	check(play.store.data.finds.has(one.id) and t.treasure.size()==5,"walking up to a find picks it up")
+	t.visit("cafe")
+	t.visit("beach")
+	check(t.treasure.size()==5,"a found thing stays found today")
+	# neighbors
+	for i in 1500:
+		if t.folk.size()==3:break
+		await frames(1)
+	check(t.folk.size()==3,"three neighbors are out")
+	if t.folk.size()==3:
+		var f:Dictionary=t.folk[0]
+		var love:String=T.NEIGHBORS[f.id][3]
+		play.store.data.bond.erase(f.id)
+		play.hero().position=f.node.position+Vector3(.9,room.FLOOR_Y,0)
+		t.greet(f)
+		check(t.points(f.id)==1 and main.hud.play_pad._card.visible,"hello counts and shows the card")
+		t.chat(f.id)
+		t.chat(f.id)
+		check(t.points(f.id)==2,"chat counts once a day")
+		t.together(f.id)
+		check(t.points(f.id)==4,"dancing together counts")
+		play.store.data.pantry[love]=2
+		check(t.gift(f.id,love) and t.points(f.id)>=9 and int(play.store.data.pantry[love])>=1,"a favourite gift")
+		var left:=int(play.store.data.pantry[love])
+		check(not t.gift(f.id,love) and int(play.store.data.pantry[love])==left,"one gift a day, the second is kept")
+		check(T.level(0)==0 and T.level(1)==1 and T.level(54)==9 and T.level(999)==10,"levels")
+		for i in 400:t._live(f,.05)
+		check(f.node.position.is_finite() and t._open(t._flat(f.node.position)),"neighbors stay on free ground")
+	for page in ["town","town:nature","place:cafe","neighbors:special","neighbor:atelier_22","gift:atelier_22","finds","finds:beach","find:"+str(one.id)]:
+		sheet.open(page)
+		await frames(1)
+		check(sheet._body.get_child_count()==1,"page "+page)
+	sheet.close()
+	check(not play.toys.add("ball",Vector3.ONE),"toys stay home")
+	play.flip_lights()
+	check(not play.world().dark.has("-1"),"no light switch out here")
+	for page in sheet.AT_HOME:
+		t.visit("cafe")
+		sheet.open(page if page not in ["recipe","painting"] else {"recipe":"recipe:cupcake","painting":"painting:0"}[page])
+		check(not t.on(),page+" goes home first")
+		await frames(1)
+		sheet.close()
+		if play.party.on():play.party.stop()
+	t.visit("beach")
+	# home again, exactly as it was
+	t.leave()
+	await frames(2)
+	check(not t.on() and main.placement.visible and main.placement.footprint==foot and room._dynamic==blocks and room.walk_origin==origin and main.rig.view_name==view,"home is back")
+	check(play.hero().transform.origin.distance_to(pose.origin)<.2,"she stands where she stood")
+	check(JSON.stringify(main._capture_state())==before,"nothing in the room changed")
+	t.visit("lake")
+	main._set_edit(true)
+	check(not t.on() and main.editing,"arranging goes home first")
+	main._set_edit(false)
+	t.visit("lake")
+	await frames(3)
+	main._switch_world(main.world_save.create_house("Other",{"active":0,"rooms":[play.House.furnished("Tea nook",0,0)]}))
+	check(not t.on() and main.placement.visible and main.cottage.rooms[0].kind=="Tea nook","another house opens from the town")

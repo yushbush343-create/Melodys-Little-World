@@ -70,6 +70,7 @@ func start(who:Array,food:Array)->bool:
 	play.store.dirty=true
 	_place=_here()
 	_state="load"
+	play.relight()
 	_time=0.
 	_turn=0
 	_middle=Vector3(spot.x,play.main.room.FLOOR_Y,spot.y)
@@ -87,16 +88,10 @@ func start(who:Array,food:Array)->bool:
 		d.position=Vector3(sin(a)*.34,.022,cos(a)*.34)
 		_set.add_child(d)
 		_dishes.append(d)
-	_bubble=PanelContainer.new()
-	_bubble.add_theme_stylebox_override("panel",Sheet._style(Color("#fffaf0"),Color("#f3a9bb"),3,18,10))
-	_name=Sheet.text("",11,Sheet.MUTED)
-	_words=Sheet.text("",16,Sheet.BERRY,Sheet.TITLE)
-	for l:Label in [_name,_words]:l.autowrap_mode=TextServer.AUTOWRAP_OFF
-	_bubble.add_child(Sheet.column([_name,_words],0))
-	for c in [_bubble]+_bubble.find_children("*","Control",true,false):c.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	_bubble.visible=false
-	play.main.hud.add_child(_bubble)
-	play.main.hud.move_child(_bubble,0)
+	var made:=make_bubble(play)
+	_bubble=made[0]
+	_name=made[1]
+	_words=made[2]
 	_look_closer()
 	var back:=_seat(0)
 	play.main.room.perch(play.main.room.to_global(back),_facing(back),"sit_floor")
@@ -135,16 +130,32 @@ func _process(dt:float)->void:
 		_place_bubble()
 
 func _place_bubble()->void:
-	var cam:Camera3D=play.main.rig
-	var head:Vector3=play.main.room.to_global(_seat(_speaker)+Vector3(0,(1.36 if _state!="tea" else 1.18)*play.tall(),0))
+	place_bubble(play,_bubble,play.main.room.to_global(_seat(_speaker)+Vector3(0,(1.36 if _state!="tea" else 1.18)*play.tall(),0)))
+
+## A speech bubble on the HUD: [panel, name, words].
+static func make_bubble(play_)->Array:
+	var panel:=PanelContainer.new()
+	panel.add_theme_stylebox_override("panel",Sheet._style(Color("#fffaf0"),Color("#f3a9bb"),3,18,10))
+	var name_:=Sheet.text("",11,Sheet.MUTED)
+	var said:=Sheet.text("",16,Sheet.BERRY,Sheet.TITLE)
+	for l:Label in [name_,said]:l.autowrap_mode=TextServer.AUTOWRAP_OFF
+	panel.add_child(Sheet.column([name_,said],0))
+	for c in [panel]+panel.find_children("*","Control",true,false):c.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	panel.visible=false
+	play_.main.hud.add_child(panel)
+	play_.main.hud.move_child(panel,0)
+	return [panel,name_,said]
+
+static func place_bubble(play_,panel:PanelContainer,head:Vector3)->void:
+	var cam:Camera3D=play_.main.rig
 	if cam.is_position_behind(head):
-		_bubble.modulate.a=0.
+		panel.modulate.a=0.
 		return
-	_bubble.scale=Vector2.ONE*play.main.hud.play_sheet._unit
-	_bubble.reset_size()
-	var box:=_bubble.size*_bubble.scale
-	var view:=play.get_viewport().get_visible_rect().size as Vector2
-	_bubble.global_position=(cam.unproject_position(head)-Vector2(box.x*.5,box.y)).clamp(Vector2(8,8),(view-box-Vector2(8,8)).max(Vector2(8,8)))
+	panel.scale=Vector2.ONE*play_.main.hud.play_sheet._unit*(1. if play_.main.rig.view_name in ["first","third"] else .72)
+	panel.reset_size()
+	var box:=panel.size*panel.scale
+	var view:=play_.get_viewport().get_visible_rect().size as Vector2
+	panel.global_position=(cam.unproject_position(head)-Vector2(box.x*.5,box.y)).clamp(Vector2(8,view.y*.155),(view-box-Vector2(8,8)).max(Vector2(8,view.y*.155))) # below the top buttons
 
 ## In the room views the camera leans in for the party and back out after it.
 func _look_closer()->void:
@@ -239,6 +250,7 @@ func _finish()->void:
 	var friends:Dictionary=play.store.data.friends
 	for id in _who:
 		friends[id]=int(friends.get(id,0))+1
+		play.town.grow_closer(id,2)
 		play.burst(play.main.room.to_global(_middle)+Vector3(0,.5,0),"heart",12)
 	var sweets:=Things.DISHES.keys().filter(func(d):return Things.DISHES[d][1]=="sweet")
 	var gift:String=sweets.pick_random()
@@ -261,6 +273,7 @@ func _clear()->void:
 		var path:=Atelier.path_for(_who[_kept.size()])
 		if ResourceLoader.load_threaded_get_status(path)!=ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:ResourceLoader.load_threaded_get(path)
 	_state=""
+	if is_inside_tree():play.relight()
 	for c in get_children():c.queue_free()
 	if is_instance_valid(_bubble):_bubble.queue_free()
 	if not _frame.is_empty() and is_inside_tree() and play.main.rig.view_name==_frame[0]:_glide(_frame[1],_frame[2])

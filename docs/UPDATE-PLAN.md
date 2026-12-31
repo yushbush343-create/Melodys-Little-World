@@ -1,6 +1,6 @@
 # Update plan: v16 to v21
 
-Approved as a plan by the owner on 2026-12-31. **Status: v16 built on 2026-12-31, phone test open. Next is v17, when the owner says so.** Each later update starts only when the owner says so (for example "start v16"). After an update ships, tick its boxes and read the next section here.
+Approved as a plan by the owner on 2026-12-31. **Status: v16 and v17 part 1 built on 2026-12-31, phone test open. Next is v17 part 2, when the owner says so.** Each later update starts only when the owner says so (for example "start v16"). After an update ships, tick its boxes and read the next section here.
 
 This plan comes after roadmap Phase 4. The owner does not want Phase 5 of [ROADMAP.md](ROADMAP.md) now.
 
@@ -52,13 +52,15 @@ Part 1 (0.3.18) holds the first three boxes, built and tested on a computer; a p
 
 ## v17: A little town
 
-- [ ] **20 places**
+Part 1 (0.3.20) holds the ticked boxes, built and tested on a computer; a phone test by the owner is still open. Part 2 holds the rest.
+
+- [x] **20 places**
   - Town (8): cafe, bakery, flower market, toy shop, boutique, library, train station, post office
   - Nature (8): beach, forest, lake, meadow, snowy hill, berry farm, bamboo garden, hot spring
   - Special (4): night festival, fun park, aquarium, lighthouse
-- [ ] 60 neighbors (the 60 models), each with a personality, favorite gift, birthday and 10 friendship levels.
+- [x] 60 neighbors (the 60 models), each with a personality, favorite gift, birthday and 10 friendship levels.
 - [ ] 20 small jobs, such as barista, baker, florist and mail carrier. Cafe: take orders, cook in 3D, decorate, unlock menus.
-- [ ] Collection book with 300 finds: shells, bugs, mushrooms, flowers, stars and more.
+- [x] Collection book with 300 finds: shells, bugs, mushrooms, flowers, stars and more.
 - [ ] 100 favors, letters and recipes by mail, and 20 festival days.
 
 ## v18: 3D games

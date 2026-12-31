@@ -4,6 +4,7 @@ extends RefCounted
 const Things := preload("res://play/things.gd")
 const Pets := preload("res://play/pets_data.gd")
 const Weather := preload("res://play/weather.gd")
+const Town := preload("res://play/town_data.gd")
 const Shop := preload("res://play/shop_data.gd")
 const Sound := preload("res://core/cozy_sound.gd")
 const SILL := 6
@@ -71,6 +72,16 @@ static func _clean(raw:Dictionary)->Dictionary:
 	for id in _dict(raw.get("counts")):out.counts[str(id)]=_whole(raw.counts[id])
 	for id in _dict(raw.get("friends")):
 		if _whole(raw.friends[id])>0:out.friends[str(id)]=_whole(raw.friends[id])
+	# Tea guests from before the town was built already know her.
+	out.bond=_counts(raw.get("bond",raw.get("friends")),Town.NEIGHBORS,999)
+	out.finds={}
+	for id in _dict(raw.get("finds")):
+		if Town.known(id) and _whole(raw.finds[id])>0:out.finds[id]=_whole(raw.finds[id])
+	out.places=Town.PLACES.keys().filter(func(id):return id in _list(raw.get("places")))
+	out.tastes=Town.NEIGHBORS.keys().filter(func(id):return id in _list(raw.get("tastes")))
+	out.hidden={"day":_whole(_dict(raw.get("hidden")).get("day",-1),-1)}
+	for id in Town.PLACES:
+		if _dict(raw.get("hidden")).has(id):out.hidden[id]=Town.finds(id).filter(func(f):return f in _list(raw.hidden[id]))
 	for n in _list(raw.get("claimed")):out.claimed.append(_whole(n))
 	for line in _list(raw.get("kept")):
 		if line in Things.FINDS and line not in out.kept:out.kept.append(line)

@@ -11,7 +11,7 @@ var editing := false
 var wheel
 var _keys := {}
 var _card := PanelContainer.new()
-var _card_box := HFlowContainer.new()
+var _card_box := GridContainer.new()
 var _name := Label.new()
 var _left := 0.
 var _look := 0.
@@ -47,7 +47,7 @@ class Round extends Button:
 
 func _ready()->void:
 	mouse_filter=MOUSE_FILTER_IGNORE
-	for spec in [["hub","To do","Things to do",func():sheet.open("hub")],["light","Lights","Switch the lights",func():play.flip_lights()],["use","Use","Use what is in reach",_use],["run","Run","Run while walking",Callable()],["view","View","Switch between her eyes and following her",_swap],["bag","Quick","Open the quick wheel",func():wheel.open(size*.5)]]:
+	for spec in [["hub","To do","Things to do",func():sheet.open("hub")],["light","Lights","Switch the lights",func():play.flip_lights()],["house","Home","Go back home",func():play.town.leave()],["use","Use","Use what is in reach",_use],["run","Run","Run while walking",Callable()],["view","View","Switch between her eyes and following her",_swap],["bag","Quick","Open the quick wheel",func():wheel.open(size*.5)]]:
 		var b:=round_button(Sheet.Board.picture("icon_routine" if spec[0]=="bag" else "icon_"+spec[0]),spec[1],spec[2])
 		if spec[3].is_valid():b.pressed.connect(spec[3])
 		add_child(b)
@@ -72,6 +72,7 @@ func _ready()->void:
 	h.get_child(2).accessibility_name="Close"
 	h.get_child(2).size_flags_vertical=SIZE_SHRINK_CENTER
 	_card.hide()
+	play.changed.connect(func():arrange(_area,_foot))
 	wheel=load("res://ui/play/wheel.gd").new()
 	wheel.pad=self
 	add_child(wheel)
@@ -92,6 +93,7 @@ func walking()->bool:return view in ["first","third"]
 func _swap()->void:play.main._set_view("third" if view=="first" else "first")
 
 func _use()->void:
+	if _near.has("thing") and play.main.room.perched().is_empty():return play.town.touch(_near.thing)
 	if not play.main.room.perched().is_empty():
 		play.main.room.unperch()
 		dismiss()
@@ -113,14 +115,16 @@ func arrange(area:Vector2,foot:float)->void:
 	_foot=foot
 	size=area
 	var on:=walking() and not editing
-	for k in ["hub","light"]:_keys[k].visible=not editing
+	for k in ["hub","light","house"]:_keys[k].visible=not editing
+	_keys.light.visible=not editing and not play.town.on()
+	_keys.house.visible=not editing and play.town.on()
 	for k in ["use","run","view","bag"]:_keys[k].visible=on
 	var w:=area.x
 	var y:=foot-8.
-	for spec in [["hub",Vector2(12,72),58.],["light",Vector2(76,72),58.],["use",Vector2(w-92,y-80),80.],["run",Vector2(w-162,y-64),64.],["view",Vector2(w-76,y-150),64.],["bag",Vector2(w-146,y-134),64.]]:
+	for spec in [["hub",Vector2(12,72),58.],["light",Vector2(76,72),58.],["house",Vector2(76,72),58.],["use",Vector2(w-92,y-80),80.],["run",Vector2(w-162,y-64),64.],["view",Vector2(w-76,y-150),64.],["bag",Vector2(w-146,y-134),64.]]:
 		var big:=1.22 if play.store.data.large else 1.
 		var at:Vector2=spec[1]
-		if spec[0] in ["hub","light"]:at.x=12.+(at.x-12.)*big
+		if spec[0] in ["hub","light","house"]:at.x=12.+(at.x-12.)*big
 		else:
 			at=Vector2(w,y)+(at-Vector2(w,y))*big
 			if play.store.data.left:at.x=w-at.x-spec[2]*big
@@ -131,7 +135,9 @@ func arrange(area:Vector2,foot:float)->void:
 func _fit_card()->void:
 	if not _card.visible:return
 	var most:=_area.x-(24. if not walking() else 350.)
-	_card_box.custom_minimum_size.x=clampf(most-190.,150.,460.) if _card_box.get_child_count()>1 else 150.
+	var wide:=80.
+	for c:Control in _card_box.get_children():wide=maxf(wide,c.get_combined_minimum_size().x)
+	_card_box.columns=clampi(int(clampf(most-190.,150.,460.)/(wide+6.)),1,maxi(1,_card_box.get_child_count()))
 	_card.reset_size()
 	var left:=12. if not walking() else 160.
 	var right:=_area.x-(12. if not walking() else 174.)
@@ -159,6 +165,15 @@ func show_pet()->void:
 	_add("More",sheet.open.bind("pet"))
 	_fit_card()
 
+func show_neighbor(id:String)->void:
+	var town:Node3D=play.town
+	_open(town.nick(id))
+	_add("Chat",town.chat.bind(id))
+	_add("Gift",sheet.open.bind("gift:"+id))
+	_add("Dance",town.together.bind(id))
+	_add("About",sheet.open.bind("neighbor:"+id))
+	_fit_card()
+
 func _open(title:String)->void:
 	for c in _card_box.get_children():
 		_card_box.remove_child(c)
@@ -170,7 +185,7 @@ func _open(title:String)->void:
 func _add(words:String,go:Callable)->void:
 	_card_box.add_child(Sheet.btn(words,func():
 		dismiss()
-		go.call(),_card_box.get_child_count()==0,104))
+		go.call(),_card_box.get_child_count()==0,80))
 
 func dismiss()->void:_card.hide()
 
