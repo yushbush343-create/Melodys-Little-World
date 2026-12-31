@@ -60,6 +60,12 @@ func run()->void:
 	if part in ["","o"]:await fair_games(18,22)
 	if part in ["","p"]:await fair_games(22,25)
 	if part=="x":await fair_games(int(OS.get_cmdline_user_args()[1]),int(OS.get_cmdline_user_args()[1])+1)
+	if part in ["","q"]:await handmade(0,10)
+	if part in ["","r"]:await handmade(10,20)
+	if part in ["","s"]:
+		await workshop()
+		await secret_pot()
+		await market()
 	if part in ["","m"]:
 		await fair_courses()
 		await fair_pages()
@@ -962,7 +968,7 @@ func shop()->void:
 func keepsakes()->void:
 	play.toys.tidy()
 	var ids:=Things.TOYS.keys().filter(func(id):return "_" in id)
-	check(ids.size()==143,"73 keepsakes and 20 festival globes")
+	check(ids.size()==243,"143 keepsakes and 100 handmade things")
 	for id in ids:
 		if play.toys.bodies.size()>12:play.toys.tidy()
 		check(play.toys.add(id,Vector3(0,.6,.6)),"keepsake "+id)
@@ -973,7 +979,7 @@ func keepsakes()->void:
 		if kind=="pop":check(play.keeps.PARTY.has(id.get_slice("_",1)),"party "+id)
 		play.keeps.tap(b)
 		play.keeps._process(.1)
-		if kind=="lamp":
+		if kind=="lamp" or id.begins_with("made_candle") or id.begins_with("made_lantern"):
 			check(b.has_meta("lit"),"lamp on "+id)
 			play.keeps.tap(b)
 			check(not b.has_meta("lit"),"lamp off "+id)
@@ -981,6 +987,8 @@ func keepsakes()->void:
 			check(play.keeps.acts.has(b),"acts "+id)
 			for i in 90:play.keeps._process(.1)
 			check(not play.keeps.acts.has(b) and look.scale==Vector3.ONE,"rests again "+id)
+	play.toys.tidy() # handmade things go to the shelf, not away
+	play.toys.away.clear()
 	for id in ids.filter(func(k):return k.begins_with("lamp")).slice(0,6):
 		if play.toys.add(id,Vector3(0,.6,.6)):play.keeps.tap(play.toys.bodies[-1])
 	check(play.toys.bodies.filter(func(o):return o.has_node("Lamp")).size()<=play.keeps.LAMPS,"few real lamps")
@@ -1950,3 +1958,224 @@ func fair_pages()->void:
 	back=S._clean({"fair":{"golf":[9,"x",-4],"nope":[1],"claw":7},"tickets":-5,"hard":8,"calm":"yes"})
 	check(back.fair=={"golf":[3,1,1]} and back.tickets==0 and back.hard==2 and not back.calm,"a broken fair save is mended: %s"%[back.fair])
 	check(S._clean({}).hard==1 and S._clean({}).fair=={},"an old save opens")
+
+# --- made by hand ------------------------------------------------------------------
+const Crafts := preload("res://play/crafts.gd")
+const Craft := preload("res://play/craft_data.gd")
+const Secret := preload("res://play/secret_data.gd")
+
+## The next finger moves at the craft table, read from its own glowing hint.
+func _crafthand(b)->Array:
+	var g:Dictionary=b.guide()
+	if g.is_empty() or g.get("wait",false):return []
+	var path:Array=g.path
+	var out:=[["down",path[0]]]
+	if g.has("hold"):
+		for k in ceili(g.hold/.05):out.append(["wait",path[0]])
+	for k in range(1,path.size()):
+		var steps:=maxi(2,int((path[k]-path[k-1]).length()/.04))
+		for j in steps:out.append(["move",path[k-1].lerp(path[k],(j+1.)/steps)])
+	out.append(["up",path[-1]])
+	return out
+
+## Makes one thing with a finger. Returns the stars, or 0 when it never ended.
+func _craft_it(b)->int:
+	var got:=[0]
+	b.finished.connect(func(n,_p):got[0]=n)
+	b.set_process(false)
+	var todo:=[]
+	for f in 3000:
+		if b.over:break
+		if todo.is_empty():todo=_crafthand(b)
+		if not todo.is_empty():
+			var m:Array=todo.pop_front()
+			if m[0]!="wait":_finger(b,Vector3(m[1].x,0,m[1].z),m[0])
+		b.step(.05)
+		if f%40==0:await process_frame
+	return got[0]
+
+func handmade(from:int,to:int)->void:
+	var d:Dictionary=play.store.data
+	for id:String in Craft.CRAFTS.keys().slice(from,to):
+		for n in 5:
+			var kind:="%s_%d"%[id,n]
+			var had:int=d.made.size()
+			sheet.open("make:"+kind)
+			await frames(1)
+			sheet.open("craftwork:"+kind)
+			await frames(1)
+			var b=sheet._board
+			check(b!=null and b.kind==kind,"%s opens at the table"%kind)
+			if b==null:continue
+			if n==0: # wild tapping never breaks it and never finishes it
+				for k in 60:
+					var at:=Vector3(randf_range(-.5,.5),0,randf_range(-.4,.4))
+					_finger(b,at,"down")
+					_finger(b,at+Vector3(randf_range(-.2,.2),0,0),"move")
+					_finger(b,at,"up")
+					b.step(.03)
+				check(not b.over,"%s is not done by poking"%kind)
+			var stars:int=await _craft_it(b)
+			check(stars==3 or n==0 and stars>0,"%s made with care gets three stars, got %d at step %d"%[kind,stars,b.at_step])
+			await create_timer(1.5).timeout
+			check(d.made.size()==had+1 and d.made[-1].k==kind and Craft.colours(d.made[-1].c),"%s lands on the shelf"%kind)
+			check(play.store.has_wear("shared_hat","made_"+kind),"%s can be worn now"%kind)
+			sheet.close()
+			check(play.main.room.perched().is_empty(),"%s lets her go"%kind)
+			await frames(1)
+	d.made.clear()
+
+func workshop()->void:
+	var d:Dictionary=play.store.data
+	d.made.clear()
+	d.crafted.clear()
+	for page in ["craft","craft:home","craft:paper","shelf","prints","mixing","stall","cook:secret","make:pottery_3","make:nothing_9","handmade:77","print:print_4","drawprint:bad","stallwork"]:
+		sheet.open(page)
+		await frames(2)
+		check(sheet.visible and sheet._body.get_child_count()==1,"%s shows a page"%page)
+	sheet.close()
+	check(not play.store.has_wear("shared_hat","made_crown_0"),"a crown is locked until it is made")
+	main._character_model_requested("atelier_05")
+	await create_timer(2.5).timeout
+	for id:String in Craft.CRAFTS:
+		play.shop.finish(id+"_1",["#112233","#445566","#778899"],2)
+		var spot:=Craft.wear(id)
+		if spot.is_empty():continue
+		check(play.shop.wear(d.made.size()-1),"%s can be put on"%id)
+		var look:Dictionary=main.room.get_character_design()
+		if id=="print":check(look.shared.shared_print=="print_1" and play.store.has_print("print_1"),"stamped cloth becomes a print")
+		else:
+			check(look.shared.get(spot)=="made_%s_1"%id,"%s is worn"%id)
+			check(look.dyes.values().has("#112233"),"%s keeps its colours when worn"%id)
+	check(play.shop.rank()==2 and d.made.size()==20,"twenty things made: %s"%Craft.RANKS[play.shop.rank()])
+	for i in 20:
+		sheet.open("handmade:%d"%i)
+		await frames(1)
+	sheet.close()
+	# Every made thing goes into the room and comes back to the shelf the same.
+	while not d.made.is_empty():
+		var m:Dictionary=d.made[0]
+		check(play.shop.place(0,sheet),"%s goes in the room"%m.k)
+		await frames(2)
+		var body=play.toys.bodies[-1]
+		var seen:={}
+		for mesh:MeshInstance3D in body.find_children("*","MeshInstance3D",true,false):
+			for k in mesh.mesh.get_surface_count():
+				var mat:=mesh.get_surface_override_material(k) as StandardMaterial3D
+				if mat:seen["#"+mat.albedo_color.to_html(false)]=true
+		check(seen.has("#112233") or seen.has("#445566"),"%s wears its colours in the room"%m.k)
+		play.keeps.tap(body)
+		await frames(3)
+		play.toys.paint(body,"#FF0000")
+		check(body.get_meta("toy")[1]=="#FF0000,#445566,#778899,2","%s can be painted, stars stay"%m.k)
+		var again:=Store._clean(JSON.parse_string(JSON.stringify(d)))
+		check(again.worlds[main.world_save.get_active_id()].toys.size()==play.world().toys.size(),"%s is saved in the room"%m.k)
+		if play.toys.bodies.size()>=8 or d.made.is_empty():break
+	var out:int=play.toys.bodies.size()
+	var left:int=d.made.size()
+	play.toys.tidy()
+	check(d.made.size()==left+out and play.toys.away.is_empty(),"tidying brings made things back to the shelf")
+	# A drawing becomes cloth.
+	sheet.open("drawprint:print_2")
+	await frames(2)
+	var p=sheet._body.get_child(0)
+	p.image.fill(Color("#3366ff"))
+	p.saved=false
+	check(p.save(true)=="print_2" and main.room.get_character_design().shared.shared_print=="print_2","my own drawing is worn")
+	check(main.room.get_atelier()._print_on().size()>0,"the drawing is on her clothes")
+	var cloth:Texture2D=play.shop.Atelier.print_picture("print_2")
+	check(cloth!=null and cloth.get_width()==256,"the cloth is a small square")
+	play.store.drop_print("print_2")
+	check(not play.store.has_print("print_2"),"a print can be thrown away")
+	await frames(3)
+	var saved:=Store._clean(JSON.parse_string(JSON.stringify(d)))
+	check(saved.made==d.made and saved.crafted==d.crafted and saved.secrets==d.secrets,"the shelf is saved")
+	check(Store._clean({"made":[{"k":"x"},7,{"k":"pottery_9","c":"red"},{"k":"pottery_1","c":"#FFFFFF,#FFFFFF,#FFFFFF,9"}],"crafted":[],"secrets":"no","sold":-4}).made.is_empty(),"a broken shelf is left out")
+
+func secret_pot()->void:
+	var d:Dictionary=play.store.data
+	d.pantry.clear()
+	d.basket.clear()
+	check(Secret.LIST.size()==100,"a hundred secrets")
+	var names:={}
+	for id:String in Secret.LIST:
+		names[Things.DISHES[id][0]]=true
+		check(not play.life.knows(id),"%s starts as a secret"%id)
+		var two:=[Secret.LIST[id][2],Secret.LIST[id][3]]
+		for f in two:
+			check(Things.DISHES.has(f) or Things.CROPS.has(f) or f=="fish","%s: %s is a real food"%[id,f])
+			check(ResourceLoader.exists("res://assets/play/pieces/"+Crafts.food(f)+".scn") or play.piece(Crafts.food(f)).get_child_count()>0,"%s has a shape"%f)
+			play.store.add(d.pantry if Things.DISHES.has(f) else d.basket,f)
+		check(play.shop.riddle(id).length()>8,"%s has a riddle"%id)
+		var out:Array=play.shop.mix(two[1],two[0])
+		check(out[0]==id and out[1] and play.life.knows(id) and d.pantry.get(id,0)==1,"%s comes out of the pot"%id)
+		check(two.all(func(f):return play.shop.count(f)==0),"%s uses up both foods"%id)
+		play.store.add(d.pantry,id,-1)
+	check(names.size()==100 and d.secrets.size()==100,"all hundred can be found")
+	d.secrets.clear()
+	# At the table: one that works and one that does not.
+	for pair in [["strawberry","mochi"],[Secret.LIST.cookie_milk[2],Secret.LIST.cookie_milk[3]]]:
+		for f in pair:play.store.add(d.pantry if Things.DISHES.has(f) else d.basket,f)
+		sheet.open("mixing")
+		sheet.CraftPages.pot=pair.duplicate()
+		sheet.open("mixwork")
+		await frames(2)
+		var works:=Secret.mix(pair[0],pair[1])
+		check(await _craft_it(sheet._board)==3,"%s stirred"%[pair])
+		await create_timer(1.5).timeout
+		check(works!="" and d.secrets==[works] or works=="" and pair.all(func(f):return play.shop.count(f)==1),"%s gives %s"%[pair,"a secret" if works else "both foods back"])
+	sheet.open("cook:secret")
+	await frames(2)
+	sheet.open("recipe:cookie_milk")
+	await frames(2)
+	sheet.close()
+	d.pantry.clear()
+	d.basket.clear()
+
+func market()->void:
+	var d:Dictionary=play.store.data
+	d.made.clear()
+	d.sold=0
+	for id in ["plush_0","candle_2","card_1","pottery_4","bow_3"]:play.shop.finish(id,["#5F86C4","#FFFFFF","#EE5F7C"],3)
+	for go in 2:
+		var had:int=d.made.size()
+		if had<3:for id in ["soap_0","ring_1","wood_2"]:play.shop.finish(id,["#5F86C4","#FFFFFF","#EE5F7C"],1)
+		had=d.made.size()
+		var hearts:int=d.hearts
+		sheet.open("stallwork")
+		await create_timer(1.).timeout
+		var b=sheet._board
+		check(b!=null and b.line.size()==3,"three neighbors line up")
+		if b==null:return
+		b.set_process(false)
+		for f in 900:
+			if b.over:break
+			if b.wait<=0. and b.picked<0:
+				var pick:=0
+				for i in b.goods.size():
+					if b.fits(b.goods[i])==(go==0):pick=i
+				_finger(b,b.out[pick].position*Vector3(1,0,1),"down")
+				_finger(b,b.paper.position*Vector3(1,0,1),"move")
+				_finger(b,b.paper.position*Vector3(1,0,1),"up")
+			elif b.picked>=0:
+				_finger(b,Vector3(-.2,0,.1),"down")
+				for k in 8:_finger(b,Vector3(.2 if k%2==0 else -.2,0,.1),"move")
+				_finger(b,Vector3(-.2,0,.1),"up")
+			b.step(.05)
+			if f%10==0:await process_frame
+		check(b.over and b.sold.size()==3,"three things sold")
+		check(go==1 or b.sold.all(func(x):return x[1]),"the right thing is always on the table")
+		await create_timer(1.6).timeout
+		check(d.made.size()==had-3 and d.hearts>hearts and d.sold==3*(go+1),"sold things leave the shelf and hearts come in")
+		sheet.close()
+	check(play.shop.stall_rank()==1,"the stall grows")
+	play.shop.finish("globe_0",["#5F86C4","#FFFFFF","#EE5F7C"],3)
+	var f0:Dictionary=play.town.folk[0]
+	sheet.open("gift:"+f0.id)
+	await frames(2)
+	sheet.close()
+	var had_:int=d.made.size()
+	check(play.town.gift(f0.id,"made:%d"%(had_-1)) and d.made.size()==had_-1,"a neighbor gets something handmade")
+	play.town.leave()
+	await frames(4)
+	d.made.clear()

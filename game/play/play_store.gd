@@ -18,10 +18,15 @@ var pages: Array = []
 var dirty := false
 var pages_dirty := false
 const Arcade := preload("res://play/arcade_data.gd")
+const Craft := preload("res://play/craft_data.gd")
+const Secret := preload("res://play/secret_data.gd")
+const Atelier := preload("res://scene/atelier_actor.gd")
 
 func _init(folder:="user://play/")->void:
 	root=folder
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(root+"gallery"))
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(root+"prints"))
+	Atelier.prints=root+"prints/"
 	data=_clean(_read("play.json"))
 	pages=_clean_pages(_read("notebook.json").get("pages",[]))
 
@@ -90,6 +95,15 @@ static func _clean(raw:Dictionary)->Dictionary:
 	for id in Arcade.GAMES:
 		var won:=_list(_dict(raw.get("fair")).get(id)).slice(0,Arcade.LEVELS).map(func(n):return _whole(n,1,3))
 		if not won.is_empty():out.fair[id]=won
+	# Made by hand: what is on the shelf, how often each was made, secret dishes, sales.
+	out.made=[]
+	for m in _list(raw.get("made")).slice(0,Craft.MAX+Things.TOYS_MAX):
+		if m is Dictionary and Craft.known(m.get("k")) and Craft.colours(m.get("c")):out.made.append({"k":m.k,"c":m.c})
+	out.crafted={}
+	for k in _dict(raw.get("crafted")):
+		if Craft.known(k) and _whole(raw.crafted[k])>0:out.crafted[k]=_whole(raw.crafted[k])
+	out.secrets=Secret.LIST.keys().filter(func(id):return id in _list(raw.get("secrets")))
+	out.sold=_whole(raw.get("sold"))
 	out.jobs=_counts(raw.get("jobs"),Jobs.JOBS)
 	out.fests=_counts(raw.get("fests"),Fest.DAYS)
 	out.cafe={}
@@ -128,7 +142,7 @@ static func _clean(raw:Dictionary)->Dictionary:
 		for key in _dict(w.get("on")):mine.on[str(key)]=w.on[key]==true
 		for toy in _list(w.get("toys")).slice(0,Things.TOYS_MAX):
 			# [kind, colour or nothing, room, x, y, z, turn]
-			if toy is Array and toy.size()==7 and Things.TOYS.has(toy[0]) and toy[1] is String and toy.slice(2).all(func(n):return (n is float or n is int) and is_finite(n) and absf(n)<99.):mine.toys.append(toy)
+			if toy is Array and toy.size()==7 and Things.TOYS.has(toy[0]) and toy[1] is String and toy.slice(2).all(func(n):return (n is float or n is int) and is_finite(n) and absf(n)<99.) and (not toy[0].begins_with("made_") or Craft.colours(toy[1])):mine.toys.append(toy)
 		out.worlds[str(id)]=mine
 	return out
 
@@ -236,7 +250,25 @@ func surprise()->String:
 	data.owned.append(id)
 	return id
 
+func has_print(id:String)->bool:return FileAccess.file_exists(root+"prints/"+id+".png")
+
+## A drawing becomes cloth: the middle square of it, small enough for a dress.
+func keep_print(image:Image,id:String)->bool:
+	var side:=mini(image.get_width(),image.get_height())
+	var cloth:=image.get_region(Rect2i((image.get_width()-side)/2,(image.get_height()-side)/2,side,side))
+	cloth.resize(256,256,Image.INTERPOLATE_LANCZOS)
+	cloth.convert(Image.FORMAT_RGB8)
+	var good:=cloth.save_png(root+"prints/"+id+".png")==OK
+	Atelier.forget_print(id)
+	return good
+
+func drop_print(id:String)->void:
+	DirAccess.remove_absolute(root+"prints/"+id+".png")
+	Atelier.forget_print(id)
+
 func has_wear(spot:String,choice:String)->bool:
+	if choice.begins_with("made_"):return data.crafted.has(choice.trim_prefix("made_"))
+	if spot=="shared_print":return choice=="none" or has_print(choice)
 	var id:=Shop.wear_id(spot,choice)
 	return id.is_empty() or id in data.owned
 

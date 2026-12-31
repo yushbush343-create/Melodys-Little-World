@@ -533,6 +533,58 @@
 				"Fluff clouds": "#FFFFFF",
 				"Satin accent": "#F7A1A8"
 			}
+		],
+		"sewingroom": [
+			"Sewing room winter coat",
+			{
+				"Velvet dark": "#5F7FB0",
+				"Fluff trim": "#FFF6E9",
+				"Silver blade": "#DCE4EE",
+				"Handles": "#8FD0C8",
+				"Gold trim": "#E0B45C",
+				"Heart": "#F56F95",
+				"Satin bow": "#F4809F",
+				"Button": "#F6C95B",
+				"Button rim": "#E9A93A",
+				"Stitch holes": "#7A4B3A",
+				"Thread": "#F0718F",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Spool wood": "#E3B07C",
+				"Thread light": "#F9A9BE",
+				"Satin accent": "#8FD0C8"
+			}
+		],
+		"artstudio": [
+			"Art studio pinafore",
+			{
+				"Satin light": "#FFFDF6",
+				"Satin main": "#8FB8F2",
+				"Lace": "#FFFDFB",
+				"Pencil": "#FFD257",
+				"Pencil stripe": "#F2B02F",
+				"Pencil tip": "#F3D6AE",
+				"Heart": "#F56F95",
+				"Silver blade": "#DCE4EE",
+				"Dango pink": "#FFB9CC",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Glow stars": "#FFE58A",
+				"Glass jar": "#DDF1FA",
+				"Paint": "#7FB4F2",
+				"Gold trim": "#F3C54F",
+				"Stick": "#FFF9F0",
+				"Red arc": "#FF9DAE",
+				"Yellow arc": "#FFE08A",
+				"Blue arc": "#8FC0F5",
+				"Palette wood": "#EBC79A",
+				"Cork": "#C08A55",
+				"Green arc": "#9BDDAE",
+				"Shiny notes": "#8B6BC9",
+				"Satin accent": "#FF9A7B"
+			}
 		]
 	},
 	"shared_hat": {
@@ -1029,6 +1081,58 @@
 				"Fluff white": "#FFFFFF",
 				"Leaves": "#7CC08A"
 			}
+		],
+		"sewingroom": [
+			"Sewing room sun hat",
+			{
+				"Satin light": "#FFF6E9",
+				"Satin main": "#F0879F",
+				"Satin accent": "#8FD0C8",
+				"Spool wood": "#E3B07C",
+				"Thread light": "#F9A9BE",
+				"Thread": "#F0718F",
+				"Gold trim": "#E0B45C",
+				"Glow shine": "#FFFFFF",
+				"Eyes": "#3A2B35",
+				"Blush": "#FFA9B8",
+				"Silver blade": "#DCE4EE",
+				"Handles": "#8FD0C8",
+				"Heart": "#F56F95",
+				"Satin bow": "#F4809F",
+				"Button": "#F6C95B",
+				"Button rim": "#E9A93A",
+				"Stitch holes": "#7A4B3A"
+			}
+		],
+		"artstudio": [
+			"Art studio bonnet",
+			{
+				"Velvet dark": "#5B4A8A",
+				"Lace": "#FFFDFB",
+				"Satin main": "#8FB8F2",
+				"Glass jar": "#DDF1FA",
+				"Paint": "#7FB4F2",
+				"Gold trim": "#F3C54F",
+				"Stick": "#FFF9F0",
+				"Red arc": "#FF9DAE",
+				"Yellow arc": "#FFE08A",
+				"Blue arc": "#8FC0F5",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Pencil": "#FFD257",
+				"Pencil stripe": "#F2B02F",
+				"Pencil tip": "#F3D6AE",
+				"Heart": "#F56F95",
+				"Silver blade": "#DCE4EE",
+				"Dango pink": "#FFB9CC",
+				"Glow stars": "#FFE58A",
+				"Palette wood": "#EBC79A",
+				"Cork": "#C08A55",
+				"Green arc": "#9BDDAE",
+				"Shiny notes": "#8B6BC9",
+				"Satin accent": "#FF9A7B"
+			}
 		]
 	},
 	"shared_halo": {
@@ -1498,6 +1602,54 @@
 				"Leaves": "#7CC08A",
 				"Glow paper": "#FF9C7A",
 				"Lantern ribs": "#C9464F"
+			}
+		],
+		"sewingroom": [
+			"Sewing room carousel halo",
+			{
+				"Gold trim": "#E0B45C",
+				"Spool wood": "#E3B07C",
+				"Thread light": "#F9A9BE",
+				"Thread": "#F0718F",
+				"Glow shine": "#FFFFFF",
+				"Eyes": "#3A2B35",
+				"Blush": "#FFA9B8",
+				"Glow gem": "#FFE3A8",
+				"Button": "#F6C95B",
+				"Button rim": "#E9A93A",
+				"Stitch holes": "#7A4B3A",
+				"Silver blade": "#DCE4EE",
+				"Handles": "#8FD0C8",
+				"Heart": "#F56F95",
+				"Satin bow": "#F4809F"
+			}
+		],
+		"artstudio": [
+			"Art studio charm mobile",
+			{
+				"Fluff trim": "#FFFDF6",
+				"Gold trim": "#F3C54F",
+				"Pearl beads": "#FFF9F2",
+				"Palette wood": "#EBC79A",
+				"Cork": "#C08A55",
+				"Red arc": "#FF9DAE",
+				"Glow shine": "#FFFFFF",
+				"Yellow arc": "#FFE08A",
+				"Green arc": "#9BDDAE",
+				"Blue arc": "#8FC0F5",
+				"Dango pink": "#FFB9CC",
+				"Shiny notes": "#8B6BC9",
+				"Eyes": "#3A2B35",
+				"Blush": "#FFA9B8",
+				"Stick": "#FFF9F0",
+				"Heart": "#F56F95",
+				"Glass jar": "#DDF1FA",
+				"Paint": "#7FB4F2",
+				"Pencil": "#FFD257",
+				"Pencil stripe": "#F2B02F",
+				"Pencil tip": "#F3D6AE",
+				"Silver blade": "#DCE4EE",
+				"Glow stars": "#FFE58A"
 			}
 		]
 	},
@@ -2003,6 +2155,61 @@
 				"Fluff white": "#FFFFFF",
 				"Leaves": "#7CC08A"
 			}
+		],
+		"sewingroom": [
+			"Sewing room picnic basket",
+			{
+				"Basket": "#C08A55",
+				"Spool wood": "#E3B07C",
+				"Thread light": "#F9A9BE",
+				"Thread": "#F0718F",
+				"Gold trim": "#E0B45C",
+				"Glow shine": "#FFFFFF",
+				"Eyes": "#3A2B35",
+				"Blush": "#FFA9B8",
+				"Button": "#F6C95B",
+				"Button rim": "#E9A93A",
+				"Stitch holes": "#7A4B3A",
+				"Silver blade": "#DCE4EE",
+				"Handles": "#8FD0C8",
+				"Heart": "#F56F95",
+				"Satin bow": "#F4809F",
+				"Leaves": "#7CC08A",
+				"Satin accent": "#8FD0C8",
+				"Lace": "#FFFDFB",
+				"Velvet dark": "#5F7FB0"
+			}
+		],
+		"artstudio": [
+			"Art studio wings",
+			{
+				"Glass tulle": "#8FB8F2",
+				"Satin main": "#8FB8F2",
+				"Gold trim": "#F3C54F",
+				"Glass jar": "#DDF1FA",
+				"Paint": "#7FB4F2",
+				"Stick": "#FFF9F0",
+				"Red arc": "#FF9DAE",
+				"Yellow arc": "#FFE08A",
+				"Blue arc": "#8FC0F5",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Pencil": "#FFD257",
+				"Pencil stripe": "#F2B02F",
+				"Pencil tip": "#F3D6AE",
+				"Heart": "#F56F95",
+				"Silver blade": "#DCE4EE",
+				"Dango pink": "#FFB9CC",
+				"Glow stars": "#FFE58A",
+				"Palette wood": "#EBC79A",
+				"Cork": "#C08A55",
+				"Green arc": "#9BDDAE",
+				"Shiny notes": "#8B6BC9",
+				"Satin light": "#FFFDF6",
+				"Satin accent": "#FF9A7B",
+				"Glow gem": "#FFD0E6"
+			}
 		]
 	},
 	"shared_neck": {
@@ -2443,6 +2650,47 @@
 				"Glow paper": "#FF9C7A",
 				"Lantern ribs": "#C9464F"
 			}
+		],
+		"sewingroom": [
+			"Sewing room pendant",
+			{
+				"Gold trim": "#E0B45C",
+				"Glow gem": "#FFE3A8",
+				"Pearl beads": "#FFF9F2",
+				"Spool wood": "#E3B07C",
+				"Thread light": "#F9A9BE",
+				"Thread": "#F0718F",
+				"Glow shine": "#FFFFFF",
+				"Eyes": "#3A2B35",
+				"Blush": "#FFA9B8",
+				"Silver blade": "#DCE4EE",
+				"Handles": "#8FD0C8",
+				"Heart": "#F56F95",
+				"Satin bow": "#F4809F"
+			}
+		],
+		"artstudio": [
+			"Art studio ribbon choker",
+			{
+				"Velvet dark": "#5B4A8A",
+				"Lace": "#FFFDFB",
+				"Glow gem": "#FFD0E6",
+				"Satin accent": "#FF9A7B",
+				"Palette wood": "#EBC79A",
+				"Cork": "#C08A55",
+				"Red arc": "#FF9DAE",
+				"Glow shine": "#FFFFFF",
+				"Yellow arc": "#FFE08A",
+				"Green arc": "#9BDDAE",
+				"Blue arc": "#8FC0F5",
+				"Dango pink": "#FFB9CC",
+				"Shiny notes": "#8B6BC9",
+				"Eyes": "#3A2B35",
+				"Blush": "#FFA9B8",
+				"Stick": "#FFF9F0",
+				"Gold trim": "#F3C54F",
+				"Heart": "#F56F95"
+			}
 		]
 	},
 	"shared_face": {
@@ -2876,6 +3124,53 @@
 				"Dragon belly": "#FFF3D6",
 				"Gold trim": "#EBC36B",
 				"Fluff clouds": "#FFFFFF"
+			}
+		],
+		"sewingroom": [
+			"Sewing room pearl spectacles",
+			{
+				"Velvet dark": "#5F7FB0",
+				"Glass lenses": "#FFE3A8",
+				"Spool wood": "#E3B07C",
+				"Thread light": "#F9A9BE",
+				"Thread": "#F0718F",
+				"Gold trim": "#E0B45C",
+				"Glow shine": "#FFFFFF",
+				"Eyes": "#3A2B35",
+				"Blush": "#FFA9B8",
+				"Pearl beads": "#FFF9F2",
+				"Silver blade": "#DCE4EE",
+				"Handles": "#8FD0C8",
+				"Heart": "#F56F95",
+				"Satin bow": "#F4809F"
+			}
+		],
+		"artstudio": [
+			"Art studio party goggles",
+			{
+				"Satin accent": "#FF9A7B",
+				"Glass lenses": "#FFD0E6",
+				"Palette wood": "#EBC79A",
+				"Cork": "#C08A55",
+				"Red arc": "#FF9DAE",
+				"Glow shine": "#FFFFFF",
+				"Yellow arc": "#FFE08A",
+				"Green arc": "#9BDDAE",
+				"Blue arc": "#8FC0F5",
+				"Dango pink": "#FFB9CC",
+				"Shiny notes": "#8B6BC9",
+				"Eyes": "#3A2B35",
+				"Blush": "#FFA9B8",
+				"Stick": "#FFF9F0",
+				"Gold trim": "#F3C54F",
+				"Heart": "#F56F95",
+				"Glass jar": "#DDF1FA",
+				"Paint": "#7FB4F2",
+				"Pencil": "#FFD257",
+				"Pencil stripe": "#F2B02F",
+				"Pencil tip": "#F3D6AE",
+				"Silver blade": "#DCE4EE",
+				"Glow stars": "#FFE58A"
 			}
 		]
 	},
@@ -3345,6 +3640,57 @@
 				"Glow paper": "#FF9C7A",
 				"Lantern ribs": "#C9464F"
 			}
+		],
+		"sewingroom": [
+			"Sewing room big bow",
+			{
+				"Velvet dark": "#5F7FB0",
+				"Satin accent": "#8FD0C8",
+				"Gold trim": "#E0B45C",
+				"Button": "#F6C95B",
+				"Button rim": "#E9A93A",
+				"Stitch holes": "#7A4B3A",
+				"Thread": "#F0718F",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Silver blade": "#DCE4EE",
+				"Handles": "#8FD0C8",
+				"Heart": "#F56F95",
+				"Satin bow": "#F4809F",
+				"Spool wood": "#E3B07C",
+				"Thread light": "#F9A9BE",
+				"Pearl beads": "#FFF9F2"
+			}
+		],
+		"artstudio": [
+			"Art studio hair bouquet",
+			{
+				"Leaves": "#7CC08A",
+				"Palette wood": "#EBC79A",
+				"Cork": "#C08A55",
+				"Red arc": "#FF9DAE",
+				"Glow shine": "#FFFFFF",
+				"Yellow arc": "#FFE08A",
+				"Green arc": "#9BDDAE",
+				"Blue arc": "#8FC0F5",
+				"Dango pink": "#FFB9CC",
+				"Shiny notes": "#8B6BC9",
+				"Eyes": "#3A2B35",
+				"Blush": "#FFA9B8",
+				"Stick": "#FFF9F0",
+				"Gold trim": "#F3C54F",
+				"Heart": "#F56F95",
+				"Pencil": "#FFD257",
+				"Pencil stripe": "#F2B02F",
+				"Pencil tip": "#F3D6AE",
+				"Silver blade": "#DCE4EE",
+				"Glow stars": "#FFE58A",
+				"Glass jar": "#DDF1FA",
+				"Paint": "#7FB4F2",
+				"Pearl beads": "#FFF9F2",
+				"Satin accent": "#FF9A7B"
+			}
 		]
 	},
 	"shared_wrist": {
@@ -3763,6 +4109,50 @@
 				"Glow paper": "#FF9C7A",
 				"Lantern ribs": "#C9464F",
 				"Gold trim": "#EBC36B"
+			}
+		],
+		"sewingroom": [
+			"Sewing room candy beads",
+			{
+				"Satin accent": "#8FD0C8",
+				"Satin main": "#F0879F",
+				"Glow gem": "#FFE3A8",
+				"Satin light": "#FFF6E9",
+				"Button": "#F6C95B",
+				"Button rim": "#E9A93A",
+				"Stitch holes": "#7A4B3A",
+				"Thread": "#F0718F",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Silver blade": "#DCE4EE",
+				"Handles": "#8FD0C8",
+				"Gold trim": "#E0B45C",
+				"Heart": "#F56F95",
+				"Satin bow": "#F4809F"
+			}
+		],
+		"artstudio": [
+			"Art studio fluffy cuffs",
+			{
+				"Fluff trim": "#FFFDF6",
+				"Satin accent": "#FF9A7B",
+				"Palette wood": "#EBC79A",
+				"Cork": "#C08A55",
+				"Red arc": "#FF9DAE",
+				"Glow shine": "#FFFFFF",
+				"Yellow arc": "#FFE08A",
+				"Green arc": "#9BDDAE",
+				"Blue arc": "#8FC0F5",
+				"Dango pink": "#FFB9CC",
+				"Shiny notes": "#8B6BC9",
+				"Eyes": "#3A2B35",
+				"Blush": "#FFA9B8",
+				"Stick": "#FFF9F0",
+				"Gold trim": "#F3C54F",
+				"Heart": "#F56F95",
+				"Glass jar": "#DDF1FA",
+				"Paint": "#7FB4F2"
 			}
 		]
 	},
@@ -4218,6 +4608,56 @@
 				"Glow paper": "#FF9C7A",
 				"Lantern ribs": "#C9464F",
 				"Gold trim": "#EBC36B"
+			}
+		],
+		"sewingroom": [
+			"Sewing room platform sneakers",
+			{
+				"Satin light": "#FFF6E9",
+				"Satin main": "#F0879F",
+				"Satin accent": "#8FD0C8",
+				"Velvet dark": "#5F7FB0",
+				"Spool wood": "#E3B07C",
+				"Thread light": "#F9A9BE",
+				"Thread": "#F0718F",
+				"Gold trim": "#E0B45C",
+				"Glow shine": "#FFFFFF",
+				"Eyes": "#3A2B35",
+				"Blush": "#FFA9B8",
+				"Button": "#F6C95B",
+				"Button rim": "#E9A93A",
+				"Stitch holes": "#7A4B3A",
+				"Glow gem": "#FFE3A8"
+			}
+		],
+		"artstudio": [
+			"Art studio rain boots",
+			{
+				"Shiny boots": "#8FB8F2",
+				"Velvet dark": "#5B4A8A",
+				"Satin light": "#FFFDF6",
+				"Palette wood": "#EBC79A",
+				"Cork": "#C08A55",
+				"Red arc": "#FF9DAE",
+				"Glow shine": "#FFFFFF",
+				"Yellow arc": "#FFE08A",
+				"Green arc": "#9BDDAE",
+				"Blue arc": "#8FC0F5",
+				"Dango pink": "#FFB9CC",
+				"Shiny notes": "#8B6BC9",
+				"Eyes": "#3A2B35",
+				"Blush": "#FFA9B8",
+				"Stick": "#FFF9F0",
+				"Gold trim": "#F3C54F",
+				"Heart": "#F56F95",
+				"Glass jar": "#DDF1FA",
+				"Paint": "#7FB4F2",
+				"Pencil": "#FFD257",
+				"Pencil stripe": "#F2B02F",
+				"Pencil tip": "#F3D6AE",
+				"Silver blade": "#DCE4EE",
+				"Glow stars": "#FFE58A",
+				"Satin accent": "#FF9A7B"
 			}
 		]
 	},
@@ -4735,6 +5175,59 @@
 			},
 			"spiral",
 			14
+		],
+		"sewingroom": [
+			"Sewing room aura",
+			{
+				"Spool wood": "#E3B07C",
+				"Thread light": "#F9A9BE",
+				"Thread": "#F0718F",
+				"Gold trim": "#E0B45C",
+				"Glow shine": "#FFFFFF",
+				"Eyes": "#3A2B35",
+				"Blush": "#FFA9B8",
+				"Silver blade": "#DCE4EE",
+				"Handles": "#8FD0C8",
+				"Heart": "#F56F95",
+				"Satin bow": "#F4809F",
+				"Glow gem": "#FFE3A8",
+				"Button": "#F6C95B",
+				"Button rim": "#E9A93A",
+				"Stitch holes": "#7A4B3A",
+				"Glow light": "#FFE3A8"
+			},
+			"rise",
+			14
+		],
+		"artstudio": [
+			"Art studio aura",
+			{
+				"Palette wood": "#EBC79A",
+				"Cork": "#C08A55",
+				"Red arc": "#FF9DAE",
+				"Glow shine": "#FFFFFF",
+				"Yellow arc": "#FFE08A",
+				"Green arc": "#9BDDAE",
+				"Blue arc": "#8FC0F5",
+				"Dango pink": "#FFB9CC",
+				"Shiny notes": "#8B6BC9",
+				"Eyes": "#3A2B35",
+				"Blush": "#FFA9B8",
+				"Stick": "#FFF9F0",
+				"Gold trim": "#F3C54F",
+				"Heart": "#F56F95",
+				"Glass jar": "#DDF1FA",
+				"Paint": "#7FB4F2",
+				"Glow gem": "#FFD0E6",
+				"Pencil": "#FFD257",
+				"Pencil stripe": "#F2B02F",
+				"Pencil tip": "#F3D6AE",
+				"Silver blade": "#DCE4EE",
+				"Glow stars": "#FFE58A",
+				"Glow light": "#FFD0E6"
+			},
+			"fall",
+			16
 		]
 	},
 	"shared_eyes": {
@@ -4970,6 +5463,24 @@
 				"Glow shine": "#FFFFFF",
 				"Eyelashes": "#3A2B35",
 				"Glow gem": "#BFF6FF"
+			}
+		],
+		"sewingroom": [
+			"Sewing room eyes",
+			{
+				"Glow iris": "#FFE3A8",
+				"Glow shine": "#FFFFFF",
+				"Eyelashes": "#3A2B35",
+				"Satin accent": "#8FD0C8"
+			}
+		],
+		"artstudio": [
+			"Art studio eyes",
+			{
+				"Glow iris": "#FFD0E6",
+				"Glow shine": "#FFFFFF",
+				"Eyelashes": "#3A2B35",
+				"Glow gem": "#FFD0E6"
 			}
 		]
 	},
@@ -5487,6 +5998,60 @@
 				"Fluff clouds": "#FFFFFF",
 				"Pearl beads": "#FFF9F2"
 			}
+		],
+		"sewingroom": [
+			"Sewing room fluffy cloak",
+			{
+				"Velvet dark": "#5F7FB0",
+				"Satin main": "#F0879F",
+				"Fluff trim": "#FFF6E9",
+				"Silver blade": "#DCE4EE",
+				"Handles": "#8FD0C8",
+				"Gold trim": "#E0B45C",
+				"Heart": "#F56F95",
+				"Satin bow": "#F4809F",
+				"Button": "#F6C95B",
+				"Button rim": "#E9A93A",
+				"Stitch holes": "#7A4B3A",
+				"Thread": "#F0718F",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Spool wood": "#E3B07C",
+				"Thread light": "#F9A9BE",
+				"Glow gem": "#FFE3A8",
+				"Satin accent": "#8FD0C8"
+			}
+		],
+		"artstudio": [
+			"Art studio cape",
+			{
+				"Satin main": "#8FB8F2",
+				"Satin light": "#FFFDF6",
+				"Gold trim": "#F3C54F",
+				"Pearl beads": "#FFF9F2",
+				"Pencil": "#FFD257",
+				"Pencil stripe": "#F2B02F",
+				"Pencil tip": "#F3D6AE",
+				"Heart": "#F56F95",
+				"Silver blade": "#DCE4EE",
+				"Dango pink": "#FFB9CC",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Glow stars": "#FFE58A",
+				"Glass jar": "#DDF1FA",
+				"Paint": "#7FB4F2",
+				"Stick": "#FFF9F0",
+				"Red arc": "#FF9DAE",
+				"Yellow arc": "#FFE08A",
+				"Blue arc": "#8FC0F5",
+				"Palette wood": "#EBC79A",
+				"Cork": "#C08A55",
+				"Green arc": "#9BDDAE",
+				"Shiny notes": "#8B6BC9",
+				"Satin accent": "#FF9A7B"
+			}
 		]
 	},
 	"shared_waist": {
@@ -5980,6 +6545,59 @@
 				"Glow paper": "#FF9C7A",
 				"Lantern ribs": "#C9464F"
 			}
+		],
+		"sewingroom": [
+			"Sewing room buckle belt",
+			{
+				"Velvet dark": "#5F7FB0",
+				"Gold trim": "#E0B45C",
+				"Glow gem": "#FFE3A8",
+				"Pearl beads": "#FFF9F2",
+				"Spool wood": "#E3B07C",
+				"Thread light": "#F9A9BE",
+				"Thread": "#F0718F",
+				"Glow shine": "#FFFFFF",
+				"Eyes": "#3A2B35",
+				"Blush": "#FFA9B8",
+				"Satin main": "#F0879F",
+				"Button": "#F6C95B",
+				"Button rim": "#E9A93A",
+				"Stitch holes": "#7A4B3A",
+				"Silver blade": "#DCE4EE",
+				"Handles": "#8FD0C8",
+				"Heart": "#F56F95",
+				"Satin bow": "#F4809F"
+			}
+		],
+		"artstudio": [
+			"Art studio ruffle peplum",
+			{
+				"Satin accent": "#FF9A7B",
+				"Lace": "#FFFDFB",
+				"Glass tulle": "#8FB8F2",
+				"Satin main": "#8FB8F2",
+				"Palette wood": "#EBC79A",
+				"Cork": "#C08A55",
+				"Red arc": "#FF9DAE",
+				"Glow shine": "#FFFFFF",
+				"Yellow arc": "#FFE08A",
+				"Green arc": "#9BDDAE",
+				"Blue arc": "#8FC0F5",
+				"Dango pink": "#FFB9CC",
+				"Shiny notes": "#8B6BC9",
+				"Eyes": "#3A2B35",
+				"Blush": "#FFA9B8",
+				"Stick": "#FFF9F0",
+				"Gold trim": "#F3C54F",
+				"Heart": "#F56F95",
+				"Pencil": "#FFD257",
+				"Pencil stripe": "#F2B02F",
+				"Pencil tip": "#F3D6AE",
+				"Silver blade": "#DCE4EE",
+				"Glow stars": "#FFE58A",
+				"Glass jar": "#DDF1FA",
+				"Paint": "#7FB4F2"
+			}
 		]
 	},
 	"shared_tail": {
@@ -6472,6 +7090,58 @@
 				"Leaves": "#7CC08A",
 				"Satin accent": "#F7A1A8"
 			}
+		],
+		"sewingroom": [
+			"Sewing room charm tail",
+			{
+				"Satin main": "#F0879F",
+				"Satin light": "#FFF6E9",
+				"Spool wood": "#E3B07C",
+				"Thread light": "#F9A9BE",
+				"Thread": "#F0718F",
+				"Gold trim": "#E0B45C",
+				"Glow shine": "#FFFFFF",
+				"Eyes": "#3A2B35",
+				"Blush": "#FFA9B8",
+				"Satin accent": "#8FD0C8",
+				"Button": "#F6C95B",
+				"Button rim": "#E9A93A",
+				"Stitch holes": "#7A4B3A",
+				"Silver blade": "#DCE4EE",
+				"Handles": "#8FD0C8",
+				"Heart": "#F56F95",
+				"Satin bow": "#F4809F"
+			}
+		],
+		"artstudio": [
+			"Art studio fan tail",
+			{
+				"Satin main": "#8FB8F2",
+				"Gold trim": "#F3C54F",
+				"Palette wood": "#EBC79A",
+				"Cork": "#C08A55",
+				"Red arc": "#FF9DAE",
+				"Glow shine": "#FFFFFF",
+				"Yellow arc": "#FFE08A",
+				"Green arc": "#9BDDAE",
+				"Blue arc": "#8FC0F5",
+				"Dango pink": "#FFB9CC",
+				"Shiny notes": "#8B6BC9",
+				"Eyes": "#3A2B35",
+				"Blush": "#FFA9B8",
+				"Stick": "#FFF9F0",
+				"Heart": "#F56F95",
+				"Satin accent": "#FF9A7B",
+				"Glass jar": "#DDF1FA",
+				"Paint": "#7FB4F2",
+				"Satin light": "#FFFDF6",
+				"Pencil": "#FFD257",
+				"Pencil stripe": "#F2B02F",
+				"Pencil tip": "#F3D6AE",
+				"Silver blade": "#DCE4EE",
+				"Glow stars": "#FFE58A",
+				"Velvet dark": "#5B4A8A"
+			}
 		]
 	},
 	"shared_earring": {
@@ -6837,6 +7507,46 @@
 				"Fluff clouds": "#FFFFFF",
 				"Pearl beads": "#FFF9F2"
 			}
+		],
+		"sewingroom": [
+			"Sewing room waterfall earrings",
+			{
+				"Silver blade": "#DCE4EE",
+				"Handles": "#8FD0C8",
+				"Gold trim": "#E0B45C",
+				"Heart": "#F56F95",
+				"Satin bow": "#F4809F",
+				"Pearl beads": "#FFF9F2",
+				"Spool wood": "#E3B07C",
+				"Thread light": "#F9A9BE",
+				"Thread": "#F0718F",
+				"Glow shine": "#FFFFFF",
+				"Eyes": "#3A2B35",
+				"Blush": "#FFA9B8",
+				"Button": "#F6C95B",
+				"Button rim": "#E9A93A",
+				"Stitch holes": "#7A4B3A"
+			}
+		],
+		"artstudio": [
+			"Art studio drop earrings",
+			{
+				"Glow gem": "#FFD0E6",
+				"Gold trim": "#F3C54F",
+				"Palette wood": "#EBC79A",
+				"Cork": "#C08A55",
+				"Red arc": "#FF9DAE",
+				"Glow shine": "#FFFFFF",
+				"Yellow arc": "#FFE08A",
+				"Green arc": "#9BDDAE",
+				"Blue arc": "#8FC0F5",
+				"Dango pink": "#FFB9CC",
+				"Shiny notes": "#8B6BC9",
+				"Eyes": "#3A2B35",
+				"Blush": "#FFA9B8",
+				"Stick": "#FFF9F0",
+				"Heart": "#F56F95"
+			}
 		]
 	},
 	"shared_mouth": {
@@ -7189,6 +7899,47 @@
 				"Glow paper": "#FF9C7A",
 				"Lantern ribs": "#C9464F",
 				"Gold trim": "#EBC36B",
+				"Pearl beads": "#FFF9F2"
+			}
+		],
+		"sewingroom": [
+			"Sewing room snack",
+			{
+				"Button": "#F6C95B",
+				"Button rim": "#E9A93A",
+				"Stitch holes": "#7A4B3A",
+				"Thread": "#F0718F",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Silver blade": "#DCE4EE",
+				"Handles": "#8FD0C8",
+				"Gold trim": "#E0B45C",
+				"Heart": "#F56F95",
+				"Satin bow": "#F4809F"
+			}
+		],
+		"artstudio": [
+			"Art studio ice pop",
+			{
+				"Stick": "#FFF9F0",
+				"Satin main": "#8FB8F2",
+				"Satin light": "#FFFDF6",
+				"Palette wood": "#EBC79A",
+				"Cork": "#C08A55",
+				"Red arc": "#FF9DAE",
+				"Glow shine": "#FFFFFF",
+				"Yellow arc": "#FFE08A",
+				"Green arc": "#9BDDAE",
+				"Blue arc": "#8FC0F5",
+				"Dango pink": "#FFB9CC",
+				"Shiny notes": "#8B6BC9",
+				"Eyes": "#3A2B35",
+				"Blush": "#FFA9B8",
+				"Gold trim": "#F3C54F",
+				"Heart": "#F56F95",
+				"Glow gem": "#FFD0E6",
+				"Satin accent": "#FF9A7B",
 				"Pearl beads": "#FFF9F2"
 			}
 		]
@@ -7558,6 +8309,38 @@
 				"Pearl beads": "#FFF9F2",
 				"Glow paper": "#FF9C7A",
 				"Lantern ribs": "#C9464F"
+			}
+		],
+		"sewingroom": [
+			"Sewing room paw mitts",
+			{
+				"Fluff main": "#F0879F",
+				"Fluff trim": "#FFF6E9",
+				"Satin accent": "#8FD0C8",
+				"Silver blade": "#DCE4EE",
+				"Handles": "#8FD0C8",
+				"Gold trim": "#E0B45C",
+				"Heart": "#F56F95",
+				"Satin bow": "#F4809F"
+			}
+		],
+		"artstudio": [
+			"Art studio lace gloves",
+			{
+				"Lace": "#FFFDFB",
+				"Satin main": "#8FB8F2",
+				"Pearl beads": "#FFF9F2",
+				"Satin accent": "#FF9A7B",
+				"Pencil": "#FFD257",
+				"Pencil stripe": "#F2B02F",
+				"Pencil tip": "#F3D6AE",
+				"Heart": "#F56F95",
+				"Silver blade": "#DCE4EE",
+				"Dango pink": "#FFB9CC",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Glow stars": "#FFE58A"
 			}
 		]
 	},
@@ -8010,6 +8793,49 @@
 				"Bun blush": "#FFB3BE",
 				"Fluff white": "#FFFFFF",
 				"Leaves": "#7CC08A"
+			}
+		],
+		"sewingroom": [
+			"Sewing room striped socks",
+			{
+				"Satin light": "#FFF6E9",
+				"Satin main": "#F0879F",
+				"Satin accent": "#8FD0C8",
+				"Spool wood": "#E3B07C",
+				"Thread light": "#F9A9BE",
+				"Thread": "#F0718F",
+				"Gold trim": "#E0B45C",
+				"Glow shine": "#FFFFFF",
+				"Eyes": "#3A2B35",
+				"Blush": "#FFA9B8",
+				"Silver blade": "#DCE4EE",
+				"Handles": "#8FD0C8",
+				"Heart": "#F56F95",
+				"Satin bow": "#F4809F"
+			}
+		],
+		"artstudio": [
+			"Art studio fluffy leg warmers",
+			{
+				"Fluff trim": "#FFFDF6",
+				"Fluff main": "#8FB8F2",
+				"Satin accent": "#FF9A7B",
+				"Palette wood": "#EBC79A",
+				"Cork": "#C08A55",
+				"Red arc": "#FF9DAE",
+				"Glow shine": "#FFFFFF",
+				"Yellow arc": "#FFE08A",
+				"Green arc": "#9BDDAE",
+				"Blue arc": "#8FC0F5",
+				"Dango pink": "#FFB9CC",
+				"Shiny notes": "#8B6BC9",
+				"Eyes": "#3A2B35",
+				"Blush": "#FFA9B8",
+				"Stick": "#FFF9F0",
+				"Gold trim": "#F3C54F",
+				"Heart": "#F56F95",
+				"Glass jar": "#DDF1FA",
+				"Paint": "#7FB4F2"
 			}
 		]
 	},
@@ -8500,6 +9326,57 @@
 				"Leaves": "#7CC08A",
 				"Glow paper": "#FF9C7A",
 				"Lantern ribs": "#C9464F"
+			}
+		],
+		"sewingroom": [
+			"Sewing room buddy",
+			{
+				"Satin accent": "#8FD0C8",
+				"Fluff trim": "#FFF6E9",
+				"Fluff main": "#F0879F",
+				"Spool wood": "#E3B07C",
+				"Thread light": "#F9A9BE",
+				"Thread": "#F0718F",
+				"Gold trim": "#E0B45C",
+				"Glow shine": "#FFFFFF",
+				"Eyes": "#3A2B35",
+				"Blush": "#FFA9B8",
+				"Button": "#F6C95B",
+				"Button rim": "#E9A93A",
+				"Stitch holes": "#7A4B3A",
+				"Silver blade": "#DCE4EE",
+				"Handles": "#8FD0C8",
+				"Heart": "#F56F95",
+				"Satin bow": "#F4809F"
+			}
+		],
+		"artstudio": [
+			"Art studio buddy",
+			{
+				"Satin accent": "#FF9A7B",
+				"Fluff trim": "#FFFDF6",
+				"Fluff main": "#8FB8F2",
+				"Palette wood": "#EBC79A",
+				"Cork": "#C08A55",
+				"Red arc": "#FF9DAE",
+				"Glow shine": "#FFFFFF",
+				"Yellow arc": "#FFE08A",
+				"Green arc": "#9BDDAE",
+				"Blue arc": "#8FC0F5",
+				"Dango pink": "#FFB9CC",
+				"Shiny notes": "#8B6BC9",
+				"Eyes": "#3A2B35",
+				"Blush": "#FFA9B8",
+				"Stick": "#FFF9F0",
+				"Gold trim": "#F3C54F",
+				"Heart": "#F56F95",
+				"Pencil": "#FFD257",
+				"Pencil stripe": "#F2B02F",
+				"Pencil tip": "#F3D6AE",
+				"Silver blade": "#DCE4EE",
+				"Glow stars": "#FFE58A",
+				"Glass jar": "#DDF1FA",
+				"Paint": "#7FB4F2"
 			}
 		]
 	},
@@ -8996,6 +9873,59 @@
 				"Fluff white": "#FFFFFF",
 				"Leaves": "#7CC08A"
 			}
+		],
+		"sewingroom": [
+			"Sewing room dream stage",
+			{
+				"Satin main": "#F0879F",
+				"Satin light": "#FFF6E9",
+				"Gold trim": "#E0B45C",
+				"Glow gem": "#FFE3A8",
+				"Pearl beads": "#FFF9F2",
+				"Satin accent": "#8FD0C8",
+				"Spool wood": "#E3B07C",
+				"Thread light": "#F9A9BE",
+				"Thread": "#F0718F",
+				"Glow shine": "#FFFFFF",
+				"Eyes": "#3A2B35",
+				"Blush": "#FFA9B8",
+				"Button": "#F6C95B",
+				"Button rim": "#E9A93A",
+				"Stitch holes": "#7A4B3A",
+				"Silver blade": "#DCE4EE",
+				"Handles": "#8FD0C8",
+				"Heart": "#F56F95",
+				"Satin bow": "#F4809F"
+			}
+		],
+		"artstudio": [
+			"Art studio fluffy rug",
+			{
+				"Fluff trim": "#FFFDF6",
+				"Satin main": "#8FB8F2",
+				"Satin light": "#FFFDF6",
+				"Palette wood": "#EBC79A",
+				"Cork": "#C08A55",
+				"Red arc": "#FF9DAE",
+				"Glow shine": "#FFFFFF",
+				"Yellow arc": "#FFE08A",
+				"Green arc": "#9BDDAE",
+				"Blue arc": "#8FC0F5",
+				"Dango pink": "#FFB9CC",
+				"Shiny notes": "#8B6BC9",
+				"Eyes": "#3A2B35",
+				"Blush": "#FFA9B8",
+				"Stick": "#FFF9F0",
+				"Gold trim": "#F3C54F",
+				"Heart": "#F56F95",
+				"Glass jar": "#DDF1FA",
+				"Paint": "#7FB4F2",
+				"Pencil": "#FFD257",
+				"Pencil stripe": "#F2B02F",
+				"Pencil tip": "#F3D6AE",
+				"Silver blade": "#DCE4EE",
+				"Glow stars": "#FFE58A"
+			}
 		]
 	},
 	"shared_ring": {
@@ -9345,6 +10275,42 @@
 				"Glow shine": "#FFFFFF",
 				"Blush": "#FFA9B8",
 				"Fluff clouds": "#FFFFFF"
+			}
+		],
+		"sewingroom": [
+			"Sewing room bow ring",
+			{
+				"Gold trim": "#E0B45C",
+				"Satin accent": "#8FD0C8",
+				"Glow gem": "#FFE3A8",
+				"Silver blade": "#DCE4EE",
+				"Handles": "#8FD0C8",
+				"Heart": "#F56F95",
+				"Satin bow": "#F4809F"
+			}
+		],
+		"artstudio": [
+			"Art studio stacked rings",
+			{
+				"Gold trim": "#F3C54F",
+				"Glow gem": "#FFD0E6",
+				"Pearl beads": "#FFF9F2",
+				"Glass jar": "#DDF1FA",
+				"Paint": "#7FB4F2",
+				"Stick": "#FFF9F0",
+				"Red arc": "#FF9DAE",
+				"Yellow arc": "#FFE08A",
+				"Blue arc": "#8FC0F5",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Pencil": "#FFD257",
+				"Pencil stripe": "#F2B02F",
+				"Pencil tip": "#F3D6AE",
+				"Heart": "#F56F95",
+				"Silver blade": "#DCE4EE",
+				"Dango pink": "#FFB9CC",
+				"Glow stars": "#FFE58A"
 			}
 		]
 	},
@@ -9697,6 +10663,44 @@
 				"Blush": "#FFA9B8",
 				"Fluff white": "#FFFFFF",
 				"Leaves": "#7CC08A"
+			}
+		],
+		"sewingroom": [
+			"Button bear ears",
+			{
+				"Fluff ear": "#F0879F",
+				"Satin inner ear": "#FFF6E9",
+				"Silver blade": "#DCE4EE",
+				"Handles": "#8FD0C8",
+				"Gold trim": "#E0B45C",
+				"Heart": "#F56F95",
+				"Satin bow": "#F4809F",
+				"Satin accent": "#8FD0C8"
+			}
+		],
+		"artstudio": [
+			"Paint fox ears",
+			{
+				"Fluff ear": "#8FB8F2",
+				"Satin inner ear": "#FFFDF6",
+				"Fluff trim": "#FFFDF6",
+				"Glass jar": "#DDF1FA",
+				"Paint": "#7FB4F2",
+				"Gold trim": "#F3C54F",
+				"Stick": "#FFF9F0",
+				"Red arc": "#FF9DAE",
+				"Yellow arc": "#FFE08A",
+				"Blue arc": "#8FC0F5",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Pencil": "#FFD257",
+				"Pencil stripe": "#F2B02F",
+				"Pencil tip": "#F3D6AE",
+				"Heart": "#F56F95",
+				"Silver blade": "#DCE4EE",
+				"Dango pink": "#FFB9CC",
+				"Glow stars": "#FFE58A"
 			}
 		]
 	},
@@ -10127,6 +11131,47 @@
 				"Dragon belly": "#FFF3D6",
 				"Fluff clouds": "#FFFFFF",
 				"Pearl beads": "#FFF9F2"
+			}
+		],
+		"sewingroom": [
+			"Sewing room ear charms",
+			{
+				"Spool wood": "#E3B07C",
+				"Thread light": "#F9A9BE",
+				"Thread": "#F0718F",
+				"Gold trim": "#E0B45C",
+				"Glow shine": "#FFFFFF",
+				"Eyes": "#3A2B35",
+				"Blush": "#FFA9B8",
+				"Silver blade": "#DCE4EE",
+				"Handles": "#8FD0C8",
+				"Heart": "#F56F95",
+				"Satin bow": "#F4809F",
+				"Button": "#F6C95B",
+				"Button rim": "#E9A93A",
+				"Stitch holes": "#7A4B3A"
+			}
+		],
+		"artstudio": [
+			"Art studio ear cuffs",
+			{
+				"Gold trim": "#F3C54F",
+				"Glow gem": "#FFD0E6",
+				"Glass jar": "#DDF1FA",
+				"Paint": "#7FB4F2",
+				"Stick": "#FFF9F0",
+				"Red arc": "#FF9DAE",
+				"Yellow arc": "#FFE08A",
+				"Blue arc": "#8FC0F5",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Palette wood": "#EBC79A",
+				"Cork": "#C08A55",
+				"Green arc": "#9BDDAE",
+				"Dango pink": "#FFB9CC",
+				"Shiny notes": "#8B6BC9",
+				"Heart": "#F56F95"
 			}
 		]
 	},
@@ -10634,6 +11679,56 @@
 				"Pearl beads": "#FFF9F2",
 				"Satin accent": "#F7A1A8"
 			}
+		],
+		"sewingroom": [
+			"Sewing room vest",
+			{
+				"Velvet dark": "#5F7FB0",
+				"Gold trim": "#E0B45C",
+				"Button": "#F6C95B",
+				"Button rim": "#E9A93A",
+				"Stitch holes": "#7A4B3A",
+				"Thread": "#F0718F",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Silver blade": "#DCE4EE",
+				"Handles": "#8FD0C8",
+				"Heart": "#F56F95",
+				"Satin bow": "#F4809F",
+				"Spool wood": "#E3B07C",
+				"Thread light": "#F9A9BE"
+			}
+		],
+		"artstudio": [
+			"Art studio cardigan",
+			{
+				"Fluff main": "#8FB8F2",
+				"Satin light": "#FFFDF6",
+				"Fluff trim": "#FFFDF6",
+				"Glass jar": "#DDF1FA",
+				"Paint": "#7FB4F2",
+				"Gold trim": "#F3C54F",
+				"Stick": "#FFF9F0",
+				"Red arc": "#FF9DAE",
+				"Yellow arc": "#FFE08A",
+				"Blue arc": "#8FC0F5",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Pencil": "#FFD257",
+				"Pencil stripe": "#F2B02F",
+				"Pencil tip": "#F3D6AE",
+				"Heart": "#F56F95",
+				"Silver blade": "#DCE4EE",
+				"Dango pink": "#FFB9CC",
+				"Glow stars": "#FFE58A",
+				"Palette wood": "#EBC79A",
+				"Cork": "#C08A55",
+				"Green arc": "#9BDDAE",
+				"Shiny notes": "#8B6BC9",
+				"Satin accent": "#FF9A7B"
+			}
 		]
 	},
 	"shared_under": {
@@ -11051,6 +12146,46 @@
 				"Velvet dark": "#3F7E8C",
 				"Glow paper": "#FF9C7A",
 				"Lantern ribs": "#C9464F"
+			}
+		],
+		"sewingroom": [
+			"Sewing room bloomer frills",
+			{
+				"Lace": "#FFFDFB",
+				"Satin main": "#F0879F",
+				"Satin accent": "#8FD0C8",
+				"Silver blade": "#DCE4EE",
+				"Handles": "#8FD0C8",
+				"Gold trim": "#E0B45C",
+				"Heart": "#F56F95",
+				"Satin bow": "#F4809F",
+				"Button": "#F6C95B",
+				"Button rim": "#E9A93A",
+				"Stitch holes": "#7A4B3A",
+				"Thread": "#F0718F",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8"
+			}
+		],
+		"artstudio": [
+			"Art studio lace petticoat",
+			{
+				"Satin light": "#FFFDF6",
+				"Lace": "#FFFDFB",
+				"Pearl beads": "#FFF9F2",
+				"Satin main": "#8FB8F2",
+				"Satin accent": "#FF9A7B",
+				"Glass jar": "#DDF1FA",
+				"Paint": "#7FB4F2",
+				"Gold trim": "#F3C54F",
+				"Stick": "#FFF9F0",
+				"Red arc": "#FF9DAE",
+				"Yellow arc": "#FFE08A",
+				"Blue arc": "#8FC0F5",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8"
 			}
 		]
 	},
@@ -11503,6 +12638,51 @@
 				"Glow gem": "#BFF6FF",
 				"Glow paper": "#FF9C7A",
 				"Lantern ribs": "#C9464F"
+			}
+		],
+		"sewingroom": [
+			"Sewing room lollipop",
+			{
+				"Stick": "#FFF9F0",
+				"Satin main": "#F0879F",
+				"Satin light": "#FFF6E9",
+				"Button": "#F6C95B",
+				"Button rim": "#E9A93A",
+				"Stitch holes": "#7A4B3A",
+				"Thread": "#F0718F",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Satin accent": "#8FD0C8",
+				"Glow gem": "#FFE3A8",
+				"Pearl beads": "#FFF9F2"
+			}
+		],
+		"artstudio": [
+			"Art studio balloon",
+			{
+				"Satin light": "#FFFDF6",
+				"Satin main": "#8FB8F2",
+				"Palette wood": "#EBC79A",
+				"Cork": "#C08A55",
+				"Red arc": "#FF9DAE",
+				"Glow shine": "#FFFFFF",
+				"Yellow arc": "#FFE08A",
+				"Green arc": "#9BDDAE",
+				"Blue arc": "#8FC0F5",
+				"Dango pink": "#FFB9CC",
+				"Shiny notes": "#8B6BC9",
+				"Eyes": "#3A2B35",
+				"Blush": "#FFA9B8",
+				"Stick": "#FFF9F0",
+				"Gold trim": "#F3C54F",
+				"Heart": "#F56F95",
+				"Satin accent": "#FF9A7B",
+				"Pencil": "#FFD257",
+				"Pencil stripe": "#F2B02F",
+				"Pencil tip": "#F3D6AE",
+				"Silver blade": "#DCE4EE",
+				"Glow stars": "#FFE58A"
 			}
 		]
 	},
@@ -12312,6 +13492,101 @@
 				"Glow shine": "#FFFFFF",
 				"Blush": "#FFA9B8"
 			}
+		],
+		"mini_bobbin": [
+			"Thread spool",
+			{
+				"Border": "#FFFFFF",
+				"Felt": "#D5F0DC",
+				"Spool wood": "#E3B07C",
+				"Thread light": "#F9A9BE",
+				"Thread": "#F0718F",
+				"Gold trim": "#EDC062",
+				"Glow shine": "#FFFFFF",
+				"Eyes": "#3A2B35",
+				"Blush": "#FFA9B8"
+			}
+		],
+		"mini_button": [
+			"Happy button",
+			{
+				"Border": "#FFFFFF",
+				"Felt": "#FFE9B8",
+				"Button": "#F6C95B",
+				"Button rim": "#E9A93A",
+				"Stitch holes": "#7A4B3A",
+				"Thread": "#F0718F",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8"
+			}
+		],
+		"mini_scissors": [
+			"Bow scissors",
+			{
+				"Border": "#FFFFFF",
+				"Felt": "#FFDCC8",
+				"Silver blade": "#DCE4EE",
+				"Handles": "#8FD0C8",
+				"Gold trim": "#EDC062",
+				"Heart": "#F56F95",
+				"Satin bow": "#F4809F"
+			}
+		],
+		"mini_palette": [
+			"Paint palette",
+			{
+				"Border": "#FFFFFF",
+				"Felt": "#FFD3DF",
+				"Palette wood": "#EBC79A",
+				"Cork": "#C08A55",
+				"Red arc": "#FF9DAE",
+				"Glow shine": "#FFFFFF",
+				"Yellow arc": "#FFE08A",
+				"Green arc": "#9BDDAE",
+				"Blue arc": "#8FC0F5",
+				"Dango pink": "#FFB9CC",
+				"Shiny notes": "#8B6BC9",
+				"Eyes": "#3A2B35",
+				"Blush": "#FFA9B8",
+				"Stick": "#FFF9F0",
+				"Gold trim": "#EDC062",
+				"Heart": "#F56F95"
+			}
+		],
+		"mini_pencil": [
+			"Star pencil",
+			{
+				"Border": "#FFFFFF",
+				"Felt": "#CFE6FA",
+				"Pencil": "#FFD257",
+				"Pencil stripe": "#F2B02F",
+				"Pencil tip": "#F3D6AE",
+				"Heart": "#F56F95",
+				"Silver blade": "#DCE4EE",
+				"Dango pink": "#FFB9CC",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Glow stars": "#FFE58A"
+			}
+		],
+		"mini_paintpot": [
+			"Paint jar",
+			{
+				"Border": "#FFFFFF",
+				"Felt": "#E3D6FA",
+				"Glass jar": "#DDF1FA",
+				"Paint": "#7FB4F2",
+				"Gold trim": "#EDC062",
+				"Stick": "#FFF9F0",
+				"Red arc": "#FF9DAE",
+				"Yellow arc": "#FFE08A",
+				"Blue arc": "#8FC0F5",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8"
+			}
 		]
 	},
 	"shared_skin": {
@@ -12547,6 +13822,24 @@
 				"Cream": "#FFF8E8",
 				"Trim": "#3F7E8C",
 				"Print": "#C9F3F0"
+			}
+		],
+		"sewingroom": [
+			"Patchwork skin",
+			{
+				"Fur": "#F7C9CF",
+				"Cream": "#FFF9F0",
+				"Trim": "#5F7FB0",
+				"Print": "#E0667F"
+			}
+		],
+		"artstudio": [
+			"Paint splash skin",
+			{
+				"Fur": "#FFF4EA",
+				"Cream": "#FFFFFF",
+				"Trim": "#5B4A8A",
+				"Print": "#6FA3EE"
 			}
 		]
 	}

@@ -3,7 +3,7 @@ extends "res://scripts/atelier_tailor_two.gd"
 ## at the origin, facing +Z. motif() scales them onto anything.
 
 # Colours a motif brings along, unless its theme repaints them.
-const PAINT := {"Shiny pony":"#FFF9F2","Mane":"#F58FA8","Saddle":"#8A5FA8","Popcorn":"#FFF3CF","Popcorn box":"#F0566F","Shiny dragon":"#8EDDD0","Dragon belly":"#FFF3D6","Dragon mane":"#F7A1A8","Bun":"#FFFAF2","Bun blush":"#FFB3BE","Bamboo":"#D9A96B","Eyes":"#3A2B35","Glow shine":"#FFFFFF","Blush":"#FFA9B8","Strawberry":"#F0566F","Seeds":"#FFE9A8","Leaves":"#7CC08A","Stem":"#7BB36A",
+const PAINT := {"Spool wood":"#E3B07C","Thread":"#F0718F","Thread light":"#F9A9BE","Button":"#F6C95B","Button rim":"#E9A93A","Stitch holes":"#7A4B3A","Silver blade":"#DCE4EE","Handles":"#8FD0C8","Palette wood":"#EBC79A","Pencil":"#FFD257","Pencil stripe":"#F2B02F","Pencil tip":"#F3D6AE","Glass jar":"#DDF1FA","Paint":"#7FB4F2","Shiny pony":"#FFF9F2","Mane":"#F58FA8","Saddle":"#8A5FA8","Popcorn":"#FFF3CF","Popcorn box":"#F0566F","Shiny dragon":"#8EDDD0","Dragon belly":"#FFF3D6","Dragon mane":"#F7A1A8","Bun":"#FFFAF2","Bun blush":"#FFB3BE","Bamboo":"#D9A96B","Eyes":"#3A2B35","Glow shine":"#FFFFFF","Blush":"#FFA9B8","Strawberry":"#F0566F","Seeds":"#FFE9A8","Leaves":"#7CC08A","Stem":"#7BB36A",
 	"Fluff white":"#FFFFFF","Cream":"#FFF8EC","Porcelain":"#FFFDFA","Gold trim":"#EDC062","Silver trim":"#DDE6F2","Glow stars":"#FFE58A","Petals":"#FFB7D3","Petal hearts":"#F8C44E","Daisies":"#FFFFFF",
 	"Pearl beads":"#FFF6EE","Shells":"#FFC7B8","Starfish":"#FF9D7A","Shiny whale":"#7DB6E8","Fluff bunny":"#FFFFFF","Satin ears":"#FFB3C6","Honey":"#FFCB4D","Stripes":"#6A4A3F","Glass wings":"#BFD8FF","Glass honey":"#FFB938",
 	"Shiny cap":"#E9566B","Snail shell":"#D9A06B","Skin":"#F8DFC2","Acorn":"#B9793F","Acorn cap":"#7B4A2C","Porcelain ghost":"#FFFFFF","Glow face":"#FFD35C","Pumpkin":"#FF9A4D","Velvet bat":"#6F5A9C",
@@ -269,6 +269,62 @@ func _draw(id:String)->void:
 			put(X(Vector3.ZERO,Vector3(20,0,18)),func():
 				cord("Gold trim",ring(.50,48),.030,true,7,.5);cord("Glow stars",ring(.42,48),.014,true,5))
 			_cheeks(.0,.315,.10,.060)
+		"bobbin":
+			for k in [-1.,1.]:
+				ball("Spool wood",Vector3(0,k*.36,0),Vector3(.66,.16,.66),14)
+				ball("Spool wood",Vector3(0,k*.43,0),Vector3(.44,.10,.44),12)
+			for i in 7:cord("Thread" if i%2 else "Thread light",ring(.27+.02*sin(i*.5),24).map(func(p):return p+Vector3(0,-.25+i*.083,0)),.050,true,7)
+			cord("Thread",smooth([Vector3(.26,.22,.10),Vector3(.44,.30,.14),Vector3(.50,.10,.16),Vector3(.38,-.10,.18),Vector3(.52,-.30,.16)]),.020,false,6)
+			cord("Gold trim",[Vector3(.30,.58,.20),Vector3(-.34,-.52,.36)],.018,false,6)
+			ball("Glow shine",Vector3(-.12,.12,.30),Vector3(.06,.10,.03),6)
+			look(Vector3(0,.0,.315),.09,.060)
+		"button":
+			ball("Button",Vector3.ZERO,Vector3(.94,.94,.24),20)
+			cord("Button rim",ring(.40,36).map(func(p):return Vector3(p.x,p.z,.07)),.055,true,8)
+			for q in [[-1,1],[1,1],[-1,-1],[1,-1]]:ball("Stitch holes",Vector3(q[0]*.085,q[1]*.085+.13,.115),Vector3(.075,.075,.03),8)
+			for k in [-1.,1.]:cord("Thread",[Vector3(-k*.085,.215,.128),Vector3(k*.085,.045,.128)],.020,false,6)
+			look(Vector3(0,-.10,.118),.10,.060)
+			ball("Glow shine",Vector3(-.24,.26,.10),Vector3(.13,.08,.04),7)
+		"scissors":
+			for k in [-1.,1.]:
+				sheet("Silver blade",[PackedVector3Array([Vector3(k*.02,-.04,k*.02),Vector3(k*.02,-.04,k*.02+.05)]),PackedVector3Array([Vector3(k*.15,.04,k*.02),Vector3(k*.15,.04,k*.02+.05)]),PackedVector3Array([Vector3(k*.24,.52,k*.02),Vector3(k*.24,.52,k*.02+.05)]),PackedVector3Array([Vector3(k*.02,-.04,k*.02),Vector3(k*.02,-.04,k*.02+.05)])],false)
+				cord("Silver blade",[Vector3(-k*.05,-.08,k*.02),Vector3(k*.11,.24,k*.02),Vector3(k*.23,.54,k*.02)],[.055,.050,.012],false,8)
+				cord("Handles",ring(.155,20).map(func(p):return Vector3(p.x-k*.20,p.z*1.15-.30,k*.02)),.058,true,8)
+			ball("Gold trim",Vector3(0,.0,.07),Vector3(.11,.11,.07),8)
+			pad("Heart","heart",X(Vector3(0,-.02,.105)),Vector2(.15,.14),.04,20)
+			bow("Satin bow",X(Vector3(.20,-.50,.06)),.26)
+		"palette":
+			ball("Palette wood",Vector3(0,0,0),Vector3(.98,.80,.13),18)
+			ball("Palette wood",Vector3(.28,-.20,0),Vector3(.50,.44,.12),14)
+			ball("Cork",Vector3(.24,-.16,.060),Vector3(.16,.13,.03),10)
+			for i in 6:
+				var a:=.35+i*.62
+				ball(["Red arc","Yellow arc","Green arc","Blue arc","Dango pink","Shiny notes"][i],Vector3(cos(a)*.34,sin(a)*.26+.02,.075),Vector3(.17,.15,.09),9)
+				ball("Glow shine",Vector3(cos(a)*.34-.03,sin(a)*.26+.05,.118),Vector3(.04,.03,.015),5)
+			look(Vector3(-.06,.02,.068),.10,.060)
+			cord("Stick",[Vector3(.10,-.42,.10),Vector3(.44,.42,.14)],.026,false,7)
+			ball("Gold trim",Vector3(.455,.455,.14),Vector3(.075,.11,.075),8,Vector3(0,0,-22))
+			ball("Heart",Vector3(.495,.560,.14),Vector3(.10,.18,.09),9,Vector3(0,0,-22))
+		"pencil":
+			put(X(Vector3.ZERO,Vector3(0,0,-24)),func():
+				cord("Pencil",[Vector3(0,-.32,0),Vector3(0,.22,0)],.155,false,6)
+				for k in [-1.,1.]:cord("Pencil stripe",[Vector3(k*.085,-.32,.105),Vector3(k*.085,.20,.105)],.020,false,5)
+				cord("Pencil tip",[Vector3(0,.20,0),Vector3(0,.42,0),Vector3(0,.47,0)],[.155,.045,.030],false,10)
+				ball("Heart",Vector3(0,.485,0),Vector3(.075,.13,.075),8)
+				cord("Silver blade",ring(.150,20).map(func(p):return p+Vector3(0,-.35,0)),.036,true,7)
+				cord("Silver blade",ring(.150,20).map(func(p):return p+Vector3(0,-.41,0)),.030,true,7)
+				ball("Dango pink",Vector3(0,-.49,0),Vector3(.29,.22,.29),12)
+				look(Vector3(0,-.04,.150),.075,.055))
+			cord("Glow stars",smooth([Vector3(.22,.50,.0),Vector3(.36,.56,0),Vector3(.40,.44,0),Vector3(.52,.50,0)]),.018,false,6)
+		"paintpot":
+			sheet("Glass jar",[-.44,-.40,.02,.14,.20].map(func(y):return PackedVector3Array(ring([.24,.31,.32,.26,.27][[-.44,-.40,.02,.14,.20].find(y)],28).map(func(p):return p+Vector3(0,y,0)))))
+			ball("Paint",Vector3(0,-.16,0),Vector3(.58,.50,.58),14)
+			ball("Paint",Vector3(0,.19,0),Vector3(.52,.09,.52),14)
+			for q in [[-.16,.02,.12],[.05,-.06,.10],[.20,.06,.09]]:cord("Paint",smooth([Vector3(q[0],.21,.24),Vector3(q[0],.10,.31),Vector3(q[0],q[1],.33)]),[q[2]*.42,q[2]*.45,q[2]*.55])
+			cord("Gold trim",ring(.27,28).map(func(p):return p+Vector3(0,.15,0)),.024,true,7)
+			for q in [[-.10,-14.,"Red arc"],[.02,3.,"Yellow arc"],[.13,17.,"Blue arc"]]:put(X(Vector3(q[0],.18,0),Vector3(0,0,-q[1])),func():
+				cord("Stick",[Vector3.ZERO,Vector3(0,.24,0)],.026,false,6);ball("Gold trim",Vector3(0,.25,0),Vector3(.07,.08,.07),7);ball(q[2],Vector3(0,.34,0),Vector3(.10,.17,.08),8))
+			look(Vector3(0,-.20,.310),.10,.062)
 		"rocket":
 			turn("Rocket",[Vector2(0,.52),Vector2(.16,.30),Vector2(.23,.0),Vector2(.17,-.28),Vector2(0,-.30)],28);turn("Rocket red",[Vector2(0,.56),Vector2(.10,.42),Vector2(.165,.29)],28)
 			for i in 4:put(X(Vector3.ZERO,Vector3(0,90.*i+45.,0)),func():petal("Rocket red",X(Vector3(0,-.02,.18),Vector3(150,0,0)),.10,.42,-.3,.4))

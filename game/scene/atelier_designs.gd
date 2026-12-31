@@ -316,6 +316,7 @@ const TUNE := {
 	"patch_size":["Patch size",{"small":["Small",.7],"big":["Big",1.35]},PATCHES],
 	"patch_tilt":["Patch tilt",{"left":["To the left",18.],"right":["To the right",-18.]},PATCHES],
 	"ear_match":["Ear colour",{"match":["Match her hood",1.]},["shared_ears"]],
+	"print_size":["My print size",{"small":["Small",1.7],"big":["Big",.55]},["shared_print"]],
 	"skin_print":["Skin print",{"none":["No print",0.],"small":["Small print",1.6],"big":["Big print",.6]},["shared_skin"]],
 	"eye_size":["Eye size",{"small":["Smaller",.88],"big":["Bigger",1.14],"huge":["Sparkly huge",1.28]},[]],
 	"ear_size":["Ear size",{"small":["Small",.85],"big":["Big",1.12],"huge":["Extra floppy",1.25]},[]],
@@ -339,25 +340,36 @@ const PLACES := {
 	"patch_shoe_r":["Right shoe patch","Foot_R",Vector3(0,.72,.77),Vector3(0,-.74,-.67),.62],
 }
 const PATCHES := ["patch_forehead","patch_cheek_l","patch_cheek_r","patch_ear_l","patch_ear_r","patch_chest","patch_tummy","patch_hip","patch_hip_r","patch_behind","patch_arm_l","patch_arm_r","patch_shoe_l","patch_shoe_r"]
-const LABELS := {"shared_aura":"Aura","shared_halo":"Halo","shared_clip":"Hair clip","shared_face":"Glasses","shared_eyes":"Eye sparkles","shared_neck":"Necklace","shared_wrist":"Bracelets","shared_cape":"Cape","shared_waist":"Belt or sash","shared_tail":"Tail","shared_earring":"Earrings","shared_mouth":"Mouth treat","shared_gloves":"Gloves","shared_legs":"Socks","shared_friend":"Little friend","shared_ring":"Paw rings","shared_ears":"Ears","shared_earcharm":"Ear charms","shared_over":"Over layer","shared_under":"Under layer","shared_skin":"Skin","shared_neck2":"Second necklace","shared_clip2":"Second hair clip","shared_ground":"Under her feet"}
+const LABELS := {"shared_print":"My prints","shared_aura":"Aura","shared_halo":"Halo","shared_clip":"Hair clip","shared_face":"Glasses","shared_eyes":"Eye sparkles","shared_neck":"Necklace","shared_wrist":"Bracelets","shared_cape":"Cape","shared_waist":"Belt or sash","shared_tail":"Tail","shared_earring":"Earrings","shared_mouth":"Mouth treat","shared_gloves":"Gloves","shared_legs":"Socks","shared_friend":"Little friend","shared_ring":"Paw rings","shared_ears":"Ears","shared_earcharm":"Ear charms","shared_over":"Over layer","shared_under":"Under layer","shared_skin":"Skin","shared_neck2":"Second necklace","shared_clip2":"Second hair clip","shared_ground":"Under her feet"}
 # Spots that wear another spot's pieces a second time.
 const LAYERS := {"shared_neck2":"shared_neck","shared_clip2":"shared_clip"}
 # Which designs each spot offers, next to what it can borrow from other models.
+# Made at the craft table: worn once she has made one.
+const MADE := preload("res://scene/atelier_made.json")
+const PRINTS := 8 # her own drawings
+
 static func add_to(shared:Dictionary)->Dictionary:
 	var own:={"shared_aura":AURA,"shared_hat":HAT,"shared_halo":HALO,"shared_clip":CLIP,"shared_face":FACE,"shared_eyes":EYES,"shared_neck":NECK,"shared_dress":DRESS,"shared_wrist":WRIST,"shared_back":BACK,"shared_shoes":SHOES,"shared_cape":CAPE,"shared_waist":WAIST,"shared_tail":TAIL,"shared_earring":EARRING,"shared_mouth":MOUTH,"shared_gloves":GLOVES,"shared_legs":LEGS,"shared_friend":FRIEND,"shared_ground":GROUND}
 	var out:={}
+	for spot in MADE.data:
+		if own.has(spot):own[spot]=own[spot].merged(MADE.data[spot])
 	for spot in own:
 		out[spot]=own[spot].duplicate()
 		out[spot].merge(SETS.data[spot])
 		out[spot].merge(shared.get(spot,{}))
 	for spot in ["shared_ears","shared_earcharm","shared_ring","shared_over","shared_under","shared_skin"]:out[spot]=SETS.data[spot]
+	out.shared_ring=out.shared_ring.merged(MADE.data.shared_ring)
+	out.shared_print={}
+	for i in PRINTS:out.shared_print["print_%d"%(i+1)]=["My print %d"%(i+1),{"Tint":"#FFFFFF"}]
 	for spot in LAYERS:out[spot]=out[LAYERS[spot]]
 	var patches:=PATCH.duplicate()
 	patches.merge(SETS.data.patch)
+	patches.merge(MADE.data.patch_tummy)
 	for spot in PLACES:out[spot]=patches
 	for spot in ["hold_right","hold_left"]:
 		out[spot]=shared[spot].duplicate()
 		out[spot].merge(SETS.data.held)
+		out[spot].merge(MADE.data.hold_right)
 	out.merge(shared)
 	for spot in TUNE:out[spot]=TUNE[spot][1]
 	return out

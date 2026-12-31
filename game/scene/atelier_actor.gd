@@ -237,9 +237,10 @@ func apply(state:Dictionary)->void:
 	for part in _dyes:_paint(_dyes[part],colors.get(part,""))
 	_paint_skin(colors)
 	for spot in _shared:
-		if spot=="shared_skin":continue
+		if spot in ["shared_skin","shared_print"]:continue
 		var parts:=_shared_parts(spot)
 		for part in parts:_paint(parts[part],colors.get(part,""))
+	_paint_print(colors)
 	if _tuned("ear_match",0.)>0.:
 		var hood:MeshInstance3D=_model.find_child(BARE.Head,true,false)
 		for i in hood.mesh.get_surface_count():
@@ -268,6 +269,57 @@ func _paint_skin(colors:Dictionary)->void:
 			var kind:String=cloth.get_slice(" ",0)
 			if kind not in SKIN[part] or colors.has(cloth):continue
 			for ref in _dyes[cloth]:ref[0].set_surface_override_material(ref[1],skin_material(ref[2],tone.call(part),id if kind in PRINTED and zoom>0. else "",tone.call("Print"),zoom))
+
+# Her own drawing, over the dress she wears, or over her suit when there is none.
+static var prints := "user://play/prints/"
+static var _pictures := {}
+
+static func forget_print(id:String)->void:_pictures.erase(prints+id)
+static func print_picture(id:String)->Texture2D:
+	var path:=prints+id
+	if not _pictures.has(path):
+		if not FileAccess.file_exists(path+".png"):return null
+		var image:=Image.load_from_file(path+".png")
+		if image==null or image.is_empty():return null
+		image.generate_mipmaps()
+		_pictures[path]=ImageTexture.create_from_image(image)
+	return _pictures[path]
+
+func _print_on()->Array:
+	var size:=func(mesh:MeshInstance3D)->float: # tall before wide, so a lace hem never wins
+		var box:=mesh.get_aabb().size*(mesh.basis.get_scale())
+		return box.x*box.y*box.y
+	if _shared.has("shared_dress"):
+		var parts:=_shared_parts("shared_dress")
+		var best:Array=[]
+		for part in parts:
+			if best.is_empty() or parts[part].map(func(r):return size.call(r[0])).max()>best.map(func(r):return size.call(r[0])).max():best=parts[part]
+		return best
+	var dress:MeshInstance3D=null
+	for slot in _slots:
+		for mesh:MeshInstance3D in _slots[slot]:
+			if mesh.visible and mesh.get_parent().name=="Body" and slot not in BACK_SLOTS and (dress==null or size.call(mesh)>size.call(dress)):dress=mesh
+	if dress and dress.get_aabb().size.y>.16:return range(dress.mesh.get_surface_count()).map(func(i):return [dress,i])
+	var out:=[]
+	for cloth in _dyes:
+		if cloth.get_slice(" ",0) in PRINTED:out.append_array(_dyes[cloth])
+	return out
+
+func _paint_print(colors:Dictionary)->void:
+	if not _shared.has("shared_print"):return
+	var id:String=_shared.shared_print.id
+	var picture:=print_picture(id)
+	if picture==null:return
+	for ref in _print_on():
+		var cloth:BaseMaterial3D=ref[0].get_active_material(ref[1]).duplicate()
+		cloth.albedo_color=Color(colors.get("shared_print/%s/Tint"%id,"#FFFFFF"))
+		cloth.albedo_texture=picture
+		cloth.normal_enabled=false
+		cloth.detail_enabled=false
+		cloth.uv1_triplanar=true
+		cloth.uv1_triplanar_sharpness=6.
+		cloth.uv1_scale=Vector3.ONE*5.*_tuned("print_size")
+		ref[0].set_surface_override_material(ref[1],cloth)
 
 # What a mesh may be drawn with: its own cloth, and that cloth under a printed skin.
 static func worn_materials(mesh:MeshInstance3D)->Array:
@@ -301,6 +353,7 @@ func _shared_parts(spot:String)->Dictionary:
 		for part in SHARED.shared_skin[_shared[spot].id][1]:
 			out["%s/%s/%s"%[spot,_shared[spot].id,part]]=_dyes[_dyes.keys().filter(func(k):return k.get_slice(" ",0) in SKIN.get(part,["Hood"]))[0]]
 		return out
+	if spot=="shared_print":return {"shared_print/%s/Tint"%_shared[spot].id:_print_on()}
 	for node in _shared[spot].nodes:
 		for mesh:MeshInstance3D in node.find_children("*","MeshInstance3D",true,false):
 			for i in mesh.mesh.get_surface_count():
@@ -377,7 +430,7 @@ func _wear_shared(spot:String,id:String)->void:
 		if spot=="shared_aura":nodes.append(motes[kinds].duplicate())
 		for node in nodes:on.add_child(node)
 		piece.free()
-	elif spot!="shared_skin":
+	elif spot not in ["shared_skin","shared_print"]:
 		if Props.HELD.has(id):nodes.append(Props.build(id))
 		else:
 			var piece:Node3D=load(shared_path(spot,id)).instantiate()

@@ -223,7 +223,7 @@ func run()->void:
 					ok(actor.get_wardrobe_state().choices[spot]==piece,id+" tunes "+spot)
 					continue
 				var worn:Dictionary=actor._shared.get(spot,{"nodes":[]})
-				ok((spot=="shared_skin" or not worn.nodes.is_empty()) and worn.nodes.all(func(n):return n.is_inside_tree() and n.get_child_count()>0) and actor.get_wardrobe_state().choices[spot]==piece,id+" wears "+piece)
+				ok((spot in ["shared_skin","shared_print"] or not worn.nodes.is_empty()) and worn.nodes.all(func(n):return n.is_inside_tree() and n.get_child_count()>0) and actor.get_wardrobe_state().choices[spot]==piece,id+" wears "+piece)
 		var bone:Node=actor.find_child("Back",true,false)
 		for list in actor._slots.values():
 			for mesh in list:

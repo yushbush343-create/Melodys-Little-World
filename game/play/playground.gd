@@ -35,6 +35,7 @@ var works:=Works.new()
 var toys:=Toys.new()
 var outfits # the outfit book
 var keeps:=preload("res://play/keepsakes.gd").new()
+var shop:=preload("res://play/workshop.gd").new(self)
 var weather:=Weather.new()
 var party:=Party.new()
 var routine:=Routine.new()

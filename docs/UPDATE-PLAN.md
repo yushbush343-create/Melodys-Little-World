@@ -1,6 +1,6 @@
 # Update plan: v16 to v21
 
-Approved as a plan by the owner on 2026-12-31. **Status: v16, v17 and v18 built on 2026-12-31, phone test open. Next is v19, when the owner says so.** Each later update starts only when the owner says so (for example "start v16"). After an update ships, tick its boxes and read the next section here.
+Approved as a plan by the owner on 2026-12-31. **Status: v16, v17, v18 and v19 built on 2026-12-31, phone test open. Next is v20, when the owner says so.** Each later update starts only when the owner says so (for example "start v16"). After an update ships, tick its boxes and read the next section here.
 
 This plan comes after roadmap Phase 4. The owner does not want Phase 5 of [ROADMAP.md](ROADMAP.md) now.
 
@@ -76,13 +76,13 @@ Part 1 (0.3.20) and part 2 (0.3.21) are built and tested on a computer; a phone 
 
 ## v19: Make it yourself
 
-- [ ] **20 crafts**; what you make can be kept, worn, placed or given.
+- [x] **20 crafts**; what you make can be kept, worn, placed or given.
   - Sew and wear (8): plushies, embroidery, knitting, bracelets, rings, hair bows, flower crowns, fabric prints
   - For the home (8): pottery, candles, soap, perfume, bouquets, lanterns, snow globes, terrariums
   - Paper and wood (4): cards, stickers, paper folding, wooden toys
-- [ ] Draw your own clothing pattern and wear it.
-- [ ] 100 secret recipes found by mixing foods.
-- [ ] A market stall to sell what you make to neighbors.
+- [x] Draw your own clothing pattern and wear it.
+- [x] 100 secret recipes found by mixing foods.
+- [x] A market stall to sell what you make to neighbors.
 
 ## v20: Story and magic
 

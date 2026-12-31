@@ -1,0 +1,419 @@
+{
+	"hold_right": {
+		"made_plush_0": [
+			"Bean bear",
+			{
+				"Fluff main": "#F28BA7",
+				"Fluff second": "#FFF1DF",
+				"Satin detail 1": "#F9B4C4",
+				"Satin accent": "#8CCBB1",
+				"Shiny detail 2": "#5A3440",
+				"Soft detail 3": "#FFFFFF",
+				"Soft detail 4": "#F79AA8",
+				"Shiny detail 5": "#6B4636",
+				"Satin detail 6": "#FFFFFF",
+				"Soft detail 7": "#EE5F6E",
+				"Gold detail 8": "#EDC062",
+				"Pearl second": "#FFF1DF"
+			}
+		],
+		"made_plush_1": [
+			"Cloud bunny",
+			{
+				"Fluff second": "#FFF1DF",
+				"Satin detail 1": "#F9B4C4",
+				"Fluff main": "#F28BA7",
+				"Shiny detail 2": "#5A3440",
+				"Soft detail 3": "#FFFFFF",
+				"Soft detail 4": "#F79AA8",
+				"Shiny main": "#F28BA7",
+				"Satin detail 5": "#FFFFFF",
+				"Soft detail 6": "#EE5F6E",
+				"Satin main": "#F28BA7",
+				"Satin accent": "#8CCBB1"
+			}
+		],
+		"made_plush_2": [
+			"Dumpling cat",
+			{
+				"Fluff second": "#FFF1DF",
+				"Fluff main": "#F28BA7",
+				"Satin main": "#F28BA7",
+				"Soft detail 1": "#8A6A5E",
+				"Satin detail 2": "#F7A3B0",
+				"Shiny detail 3": "#5A3440",
+				"Soft detail 4": "#FFFFFF",
+				"Soft detail 5": "#F79AA8",
+				"Satin accent": "#8CCBB1"
+			}
+		],
+		"made_plush_3": [
+			"Pocket dino",
+			{
+				"Fluff main": "#F28BA7",
+				"Fluff second": "#FFF1DF",
+				"Satin detail 1": "#F9B4C4",
+				"Shiny detail 2": "#5A3440",
+				"Soft detail 3": "#FFFFFF",
+				"Soft detail 4": "#F79AA8",
+				"Satin detail 5": "#FFFFFF",
+				"Soft detail 6": "#EE5F6E",
+				"Satin accent": "#8CCBB1",
+				"Satin second": "#FFF1DF",
+				"Soft detail 7": "#EDC062"
+			}
+		],
+		"made_plush_4": [
+			"Hug octopus",
+			{
+				"Fluff main": "#F28BA7",
+				"Satin second": "#FFF1DF",
+				"Satin detail 1": "#F7A3B0",
+				"Shiny detail 2": "#5A3440",
+				"Soft detail 3": "#FFFFFF",
+				"Soft detail 4": "#F79AA8",
+				"Satin accent": "#8CCBB1",
+				"Gold detail 5": "#EDC062"
+			}
+		]
+	},
+	"patch_tummy": {
+		"made_embroid_0": [
+			"Moon garden hoop",
+			{
+				"Soft second": "#FFF1DF",
+				"Satin detail 1": "#C98F5C",
+				"Gold detail 2": "#EDC062",
+				"Satin detail 3": "#FFE9A8",
+				"Satin main": "#F28BA7",
+				"Soft accent": "#8CCBB1",
+				"Soft detail 4": "#EDC062"
+			}
+		],
+		"made_embroid_1": [
+			"Teacup kitten hoop",
+			{
+				"Soft second": "#FFF1DF",
+				"Satin detail 1": "#C98F5C",
+				"Gold detail 2": "#EDC062",
+				"Satin main": "#F28BA7",
+				"Fluff cat": "#F6C08D",
+				"Satin ears": "#FFB3C6",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Whiskers": "#6A4A3F",
+				"Heart": "#F56F95",
+				"Soft accent": "#8CCBB1"
+			}
+		],
+		"made_embroid_2": [
+			"Berry wreath hoop",
+			{
+				"Soft second": "#FFF1DF",
+				"Satin detail 1": "#C98F5C",
+				"Gold detail 2": "#EDC062",
+				"Satin accent": "#8CCBB1",
+				"Strawberry": "#E9394F",
+				"Seeds": "#FFE39A",
+				"Leaves": "#6FAE62",
+				"Satin main": "#F28BA7",
+				"Soft detail 3": "#EDC062",
+				"Shiny main": "#F28BA7",
+				"Heart": "#F56F95",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8"
+			}
+		],
+		"made_embroid_3": [
+			"Whale song hoop",
+			{
+				"Soft second": "#FFF1DF",
+				"Satin detail 1": "#C98F5C",
+				"Gold detail 2": "#EDC062",
+				"Shiny whale": "#7DB6E8",
+				"Belly": "#FFF8EE",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Glass drops": "#8FCBFF",
+				"Soft main": "#F28BA7",
+				"Soft accent": "#8CCBB1",
+				"Shiny notes": "#8B6BC9",
+				"Glow stars": "#FFE58A"
+			}
+		],
+		"made_embroid_4": [
+			"Cottage hoop",
+			{
+				"Soft second": "#FFF1DF",
+				"Satin detail 1": "#C98F5C",
+				"Gold detail 2": "#EDC062",
+				"Satin detail 3": "#FFE7BE",
+				"Satin main": "#F28BA7",
+				"Satin accent": "#8CCBB1",
+				"Glow detail 4": "#FFE9A8",
+				"Soft detail 5": "#EDC062",
+				"Soft accent": "#8CCBB1",
+				"Fluff clouds": "#FFFFFF",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8"
+			}
+		]
+	},
+	"shared_neck": {
+		"made_knit_0": [
+			"Bobble scarf",
+			{
+				"Fluff main": "#F28BA7",
+				"Fluff second": "#FFF1DF",
+				"Fluff accent": "#8CCBB1"
+			}
+		],
+		"made_knit_1": [
+			"Cable cowl",
+			{
+				"Fluff main": "#F28BA7",
+				"Fluff second": "#FFF1DF",
+				"Fluff accent": "#8CCBB1",
+				"Gold detail 1": "#EDC062"
+			}
+		],
+		"made_knit_2": [
+			"Heart row scarf",
+			{
+				"Fluff second": "#FFF1DF",
+				"Satin main": "#F28BA7",
+				"Satin accent": "#8CCBB1",
+				"Fluff main": "#F28BA7"
+			}
+		],
+		"made_knit_3": [
+			"Leaf shawl",
+			{
+				"Fluff accent": "#8CCBB1",
+				"Fluff second": "#FFF1DF",
+				"Satin accent": "#8CCBB1",
+				"Satin main": "#F28BA7"
+			}
+		],
+		"made_knit_4": [
+			"Tassel snood",
+			{
+				"Fluff main": "#F28BA7",
+				"Fluff second": "#FFF1DF",
+				"Fluff accent": "#8CCBB1",
+				"Satin second": "#FFF1DF",
+				"Gold detail 1": "#EDC062"
+			}
+		]
+	},
+	"shared_wrist": {
+		"made_bracelet_0": [
+			"Candy pearls",
+			{
+				"Candy main": "#F28BA7",
+				"Pearl second": "#FFF1DF",
+				"Candy white": "#FFFAF5",
+				"Candy swirl": "#F0718F",
+				"Candy accent": "#8CCBB1"
+			}
+		],
+		"made_bracelet_1": [
+			"Daisy chain",
+			{
+				"Satin accent": "#8CCBB1",
+				"Satin second": "#FFF1DF",
+				"Soft detail 1": "#EDC062",
+				"Satin main": "#F28BA7"
+			}
+		],
+		"made_bracelet_2": [
+			"Star charms",
+			{
+				"Gold detail 1": "#EDC062",
+				"Candy main": "#F28BA7",
+				"Candy accent": "#8CCBB1",
+				"Pearl second": "#FFF1DF"
+			}
+		],
+		"made_bracelet_3": [
+			"Friendship braid",
+			{
+				"Fluff main": "#F28BA7",
+				"Fluff second": "#FFF1DF",
+				"Fluff accent": "#8CCBB1"
+			}
+		],
+		"made_bracelet_4": [
+			"Sea shells",
+			{
+				"Pearl main": "#F28BA7",
+				"Pearl second": "#FFF1DF",
+				"Pearl accent": "#8CCBB1"
+			}
+		]
+	},
+	"shared_ring": {
+		"made_ring_0": [
+			"Dewdrop ring",
+			{
+				"Gold detail 1": "#EDC062",
+				"Pearl accent": "#8CCBB1",
+				"Candy main": "#F28BA7",
+				"Glow detail 2": "#FFFFFF"
+			}
+		],
+		"made_ring_1": [
+			"Twin heart ring",
+			{
+				"Gold detail 1": "#EDC062",
+				"Candy main": "#F28BA7",
+				"Glow detail 2": "#FFFFFF",
+				"Candy accent": "#8CCBB1",
+				"Pearl second": "#FFF1DF"
+			}
+		],
+		"made_ring_2": [
+			"Moon cradle ring",
+			{
+				"Gold detail 1": "#EDC062",
+				"Pearl second": "#FFF1DF",
+				"Candy main": "#F28BA7",
+				"Glow accent": "#8CCBB1"
+			}
+		],
+		"made_ring_3": [
+			"Garden ring",
+			{
+				"Gold detail 1": "#EDC062",
+				"Satin accent": "#8CCBB1",
+				"Satin main": "#F28BA7",
+				"Soft detail 2": "#EDC062",
+				"Satin second": "#FFF1DF"
+			}
+		],
+		"made_ring_4": [
+			"Candy gem ring",
+			{
+				"Gold detail 1": "#EDC062",
+				"Candy main": "#F28BA7",
+				"Candy accent": "#8CCBB1",
+				"Pearl second": "#FFF1DF"
+			}
+		]
+	},
+	"shared_clip": {
+		"made_bow_0": [
+			"Ballroom bow",
+			{
+				"Satin main": "#F28BA7",
+				"Satin second": "#FFF1DF",
+				"Satin accent": "#8CCBB1",
+				"Gold detail 1": "#EDC062",
+				"Pearl second": "#FFF1DF"
+			}
+		],
+		"made_bow_1": [
+			"Bunny ear bow",
+			{
+				"Fluff main": "#F28BA7",
+				"Satin second": "#FFF1DF",
+				"Satin accent": "#8CCBB1",
+				"Heart": "#F56F95",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8"
+			}
+		],
+		"made_bow_2": [
+			"Waterfall bow",
+			{
+				"Satin main": "#F28BA7",
+				"Satin second": "#FFF1DF",
+				"Satin accent": "#8CCBB1",
+				"Gold detail 1": "#EDC062"
+			}
+		],
+		"made_bow_3": [
+			"Rosette bow",
+			{
+				"Satin main": "#F28BA7",
+				"Satin second": "#FFF1DF",
+				"Satin accent": "#8CCBB1"
+			}
+		],
+		"made_bow_4": [
+			"Butterfly bow",
+			{
+				"Satin main": "#F28BA7",
+				"Gold detail 1": "#EDC062",
+				"Satin second": "#FFF1DF",
+				"Satin accent": "#8CCBB1",
+				"Pearl accent": "#8CCBB1"
+			}
+		]
+	},
+	"shared_hat": {
+		"made_crown_0": [
+			"Daisy crown",
+			{
+				"Fluff detail 1": "#8A6A4C",
+				"Satin detail 2": "#7DB874",
+				"Satin second": "#FFF1DF",
+				"Soft detail 3": "#EDC062",
+				"Satin main": "#F28BA7"
+			}
+		],
+		"made_crown_1": [
+			"Rose arch crown",
+			{
+				"Fluff detail 1": "#8A6A4C",
+				"Satin detail 2": "#7DB874",
+				"Satin main": "#F28BA7",
+				"Satin second": "#FFF1DF",
+				"Satin accent": "#8CCBB1"
+			}
+		],
+		"made_crown_2": [
+			"Lavender crown",
+			{
+				"Fluff detail 1": "#8A6A4C",
+				"Satin detail 2": "#7DB874",
+				"Fluff second": "#FFF1DF",
+				"Fluff main": "#F28BA7",
+				"Fluff accent": "#8CCBB1",
+				"Satin second": "#FFF1DF"
+			}
+		],
+		"made_crown_3": [
+			"Berry vine crown",
+			{
+				"Fluff detail 1": "#8A6A4C",
+				"Satin detail 2": "#7DB874",
+				"Strawberry": "#E9394F",
+				"Seeds": "#FFE39A",
+				"Leaves": "#6FAE62",
+				"Satin second": "#FFF1DF",
+				"Soft detail 3": "#EDC062",
+				"Shiny main": "#F28BA7",
+				"Shiny accent": "#8CCBB1",
+				"Satin accent": "#8CCBB1"
+			}
+		],
+		"made_crown_4": [
+			"Blossom cloud crown",
+			{
+				"Fluff detail 1": "#FFFDF8",
+				"Satin accent": "#8CCBB1",
+				"Fluff detail 2": "#FFFFFF",
+				"Satin main": "#F28BA7",
+				"Soft detail 3": "#EDC062",
+				"Satin second": "#FFF1DF",
+				"Glow accent": "#8CCBB1"
+			}
+		]
+	}
+}

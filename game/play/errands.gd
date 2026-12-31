@@ -128,7 +128,9 @@ func met(id:String)->bool:
 	return false
 
 # --- mail ------------------------------------------------------------------
-func knows(dish:String)->bool:return not Mail.RECIPES.has(dish) or data().post.has("r:"+dish)
+func knows(dish:String)->bool:
+	if Things.DISHES[dish][1]=="secret":return dish in data().secrets
+	return not Mail.RECIPES.has(dish) or data().post.has("r:"+dish)
 
 ## Brings what good friends have written. 0 is unread, 1 read, 2 answered.
 func deliver()->int:

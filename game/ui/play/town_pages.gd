@@ -76,6 +76,11 @@ func gift(id:String)->void:
 		cards.append(s.tile(s.art("dish_"+dish),Things.DISHES[dish][0],func():
 			s.close()
 			s.play.town.gift(id,dish),"Favourite!" if Town.NEIGHBORS[id][3]==dish and id in s.play.store.data.tastes else "%d left"%bag[dish]))
+	var made:Array=s.play.store.data.made
+	for i in made.size():
+		cards.append(s.CraftPages.card(s,made[i],func():
+			s.close()
+			s.play.town.gift(id,"made:%d"%i)))
 	s._fill("A gift for "+Town.NEIGHBORS[id][0],"One gift a day each",s.grid(cards) if not cards.is_empty() else s.column([s.text("The pantry is empty. Cook something first",16),s.line([s.btn("Kitchen",s.open.bind("cook:meal"),true)])]))
 
 func finds(arg:String)->void:

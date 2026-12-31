@@ -227,3 +227,10 @@ Not checked: a real phone, live motion, heat, and the pet voices by ear. Part 2 
 - 15 plushies, 10 cups and 28 pieces of fair furniture. Furniture ownership is a `keep:` id like the plushies. Placed pieces are ordinary catalog rows, so older builds cannot open a room that holds one.
 - Fixed on the way: a finished tea boat parked on the last ring and blocked everyone; ribbons were drawn inside out.
 - Late fishing levels are the hardest (robot: 2 of 3 stars). Phone test open.
+
+## 2026-12-31: v19, make it yourself (0.3.24)
+
+- 20 crafts x 5 designs, 100 secret dishes, 8 own prints and a market stall. A robot finger made all 100 things with three stars from the same hints the player sees (`tests/test_playground.gd`, parts q, r and s).
+- A made thing is saved as kind, three colours and stars. Its art is baked once in three marker colours and recoloured when shown.
+- 24 craft furniture pieces. Placed pieces are ordinary catalog rows, so older builds cannot open a room that holds one, and they drop the shelf, prints and secrets from the play data.
+- Phone test open.

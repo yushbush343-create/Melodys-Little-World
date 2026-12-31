@@ -20,6 +20,10 @@ func tap(b:RigidBody3D)->void:
 	b.rotation=Vector3(0,b.rotation.y,0)
 	play.main.sound.feedback("pet",true,1.3)
 	if kind=="hug":kind="plush"
+	if kind=="made":
+		var craft:=id.get_slice("_",1)
+		play.burst(b.global_position+Vector3(0,.12,0),play.shop.Craft.CRAFTS[craft][6],12)
+		kind={"candle":"lamp","lantern":"lamp","globe":"globe"}.get(craft,"plush" if craft=="plush" else "made")
 	match kind:
 		"cup":
 			play.main.sound.feedback("pet",true,1.8)
@@ -50,7 +54,7 @@ func _light(b:RigidBody3D,on:bool)->void:
 		if play.toys.bodies.filter(func(o):return o.has_node("Lamp")).size()<LAMPS:
 			var lamp:=OmniLight3D.new()
 			lamp.name="Lamp"
-			lamp.light_color=Color(b.get_meta("toy")[1] if not b.get_meta("toy")[1].is_empty() else play.toys.Things.TOYS[b.get_meta("toy")[0]][1]).lerp(Color("#FFE2B0"),.6)
+			lamp.light_color=Color(b.get_meta("toy")[1].get_slice(",",0) if not b.get_meta("toy")[1].is_empty() else play.toys.Things.TOYS[b.get_meta("toy")[0]][1]).lerp(Color("#FFE2B0"),.6)
 			lamp.light_energy=.45
 			lamp.omni_range=1.9
 			lamp.position.y=.2

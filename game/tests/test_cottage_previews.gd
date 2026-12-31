@@ -9,7 +9,7 @@ func _initialize():
 		assert(img.get_used_rect().get_area()>50,id)
 		sheet.blend_rect(img,Rect2i(0,0,80,80),Vector2i(i%20,int(i/20.0))*80)
 		i+=1
-	assert(i==560)
+	assert(i==584)
 	assert(sheet.save_png("user://cottage-previews.png")==OK)
 	print("PREVIEWS PASS ",ProjectSettings.globalize_path("user://cottage-previews.png"))
 	quit()

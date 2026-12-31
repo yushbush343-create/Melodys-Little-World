@@ -2,6 +2,7 @@ extends Node3D
 ## Toys with weight: grab one, throw it, and it bounces off the floor, the
 ## walls and the real shape of the furniture. Melody kicks what she runs into.
 const Things := preload("res://play/things.gd")
+const Craft := preload("res://play/craft_data.gd")
 const Catalog := preload("res://scene/catalog.gd")
 const PALETTE := ["","#F28BA6","#F6CF6B","#9BD9C0","#A9C8F5","#C9B0EE","#F7A678","#FFFDF8","#EE5F6E","#7B6A86"]
 const FAST := 5.2 # no throw leaves the room faster than this
@@ -51,14 +52,14 @@ func refresh()->void:
 		_shell=null
 	if not bodies.is_empty():_build_shell()
 
-func add(kind:String,from:Vector3,push:=Vector3.ZERO)->bool:
+func add(kind:String,from:Vector3,push:=Vector3.ZERO,hex:="")->bool:
 	if play.town.on():
 		play.say("Toys stay at home, so none gets lost out here")
 		return false
 	if play.world().toys.size()>=Things.TOYS_MAX:
 		play.say("The toy box is empty. Put some toys away first")
 		return false
-	var row:=[kind,colour,play.room_index(),from.x,from.y,from.z,randf()*TAU]
+	var row:=[kind,colour if hex.is_empty() else hex,play.room_index(),from.x,from.y,from.z,randf()*TAU]
 	play.world().toys.append(row)
 	play.store.dirty=true
 	var first:=bodies.is_empty()
@@ -73,7 +74,9 @@ func tidy(b:RigidBody3D=null)->void:
 	away=[]
 	for one in bodies.duplicate():
 		if b!=null and one!=b:continue
-		away.append(one.get_meta("toy"))
+		var row:Array=one.get_meta("toy")
+		if row[0].begins_with("made_"):play.store.data.made.append({"k":row[0].trim_prefix("made_"),"c":row[1]}) # back on the shelf
+		else:away.append(row)
 		play.burst(one.global_position,"star",8)
 		play.world().toys.erase(one.get_meta("toy"))
 		bodies.erase(one)
@@ -92,6 +95,13 @@ func bring_back()->void:
 	refresh()
 
 func paint(b:RigidBody3D,hex:String)->void:
+	if b.get_meta("toy")[0].begins_with("made_"):
+		var row:Array=b.get_meta("toy")
+		if not Craft.colours(hex): # one colour from the toy page goes on its main part
+			row[1]=(Craft.PARTS[0] if hex.is_empty() else hex)+row[1].substr(7)
+		play.store.dirty=true
+		Craft.dress(b,row[1].split(","))
+		return
 	b.get_meta("toy")[1]=hex
 	play.store.dirty=true
 	var own:=Color(Things.TOYS[b.get_meta("toy")[0]][1])

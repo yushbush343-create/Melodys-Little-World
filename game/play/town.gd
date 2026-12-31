@@ -642,20 +642,22 @@ func together(id:String)->void:
 ## One gift a day: a favourite counts most, and twice on a birthday.
 func gift(id:String,dish:String)->bool:
 	var f:=find_folk(id)
-	if f.is_empty() or int(play.store.data.pantry.get(dish,0))<1:return false
+	var made:Dictionary=play.shop.item(dish) # "made:3" is the fourth thing on the shelf
+	if f.is_empty() or made.is_empty() and int(play.store.data.pantry.get(dish,0))<1:return false
 	if not _today("gift:"+id):
 		play.say("%s is still enjoying the last one"%nick(id))
 		return false
-	play.store.add(play.store.data.pantry,dish,-1)
+	if made.is_empty():play.store.add(play.store.data.pantry,dish,-1)
+	else:play.store.data.made.erase(made)
 	var who:Array=Town.NEIGHBORS[id]
-	var loved:bool=who[3]==dish
+	var loved:bool=who[3]==dish or not made.is_empty() and play.shop.Craft.stars(made)==3
 	_face(f,play.hero().global_position)
 	act(f,"open_gift" if not loved else "group_hug")
 	f.busy=10.
 	_room().play_emote("give_gift")
 	speak(f,Town.HEARTS[who[1]][3 if loved else 4].pick_random())
 	play.burst(f.node.global_position+Vector3(0,play.tall(),0),"heart",24 if loved else 10)
-	if loved and id not in play.store.data.tastes:play.store.data.tastes.append(id)
+	if who[3]==dish and id not in play.store.data.tastes:play.store.data.tastes.append(id)
 	grow_closer(id,(5 if loved else 2)*(2 if birthday(id) else 1))
 	play.earn(2 if loved else 1,"gift")
 	return true

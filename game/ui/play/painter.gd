@@ -16,6 +16,7 @@ var wide := 14
 var mirror := false
 var image := Image.create(SIZE.x,SIZE.y,false,Image.FORMAT_RGBA8)
 var saved := true
+var print_id := "" # drawing cloth for a dress instead of a picture for the wall
 var _texture: ImageTexture
 var _canvas := TextureRect.new()
 var _tools := {}
@@ -53,6 +54,12 @@ func _ready()->void:
 	_canvas.custom_minimum_size=Vector2(240,160)
 	_canvas.mouse_filter=MOUSE_FILTER_STOP
 	_canvas.gui_input.connect(_input_on)
+	if not print_id.is_empty():
+		# Only the middle square becomes cloth; the sides are a little darker.
+		_canvas.draw.connect(func():
+			var k:=minf(_canvas.size.x/SIZE.x,_canvas.size.y/SIZE.y)
+			var at:=(_canvas.size-Vector2(SIZE)*k)*.5
+			for x in [0.,560.]:_canvas.draw_rect(Rect2(at+Vector2(x*k,0),Vector2(80,480)*k),Color(.28,.16,.24,.22)))
 	add_child(_canvas)
 	left.add_child(sheet.btn("Size",func():
 		wide={6:14,14:28,28:52,52:6}[wide]
@@ -75,7 +82,7 @@ func _ready()->void:
 		_changed=true
 		saved=true),false,98))
 	right.add_child(sheet.btn("Save",save.bind(false),false,98))
-	right.add_child(sheet.btn("Hang it",save.bind(true),true,98))
+	right.add_child(sheet.btn("Hang it" if print_id.is_empty() else "Wear it",save.bind(true),true,98))
 	_choose("brush")
 
 func _choose(t:String)->void:
@@ -95,6 +102,16 @@ func undo()->void:
 	_changed=true
 
 func save(hang:bool)->String:
+	if not print_id.is_empty():
+		if not store.keep_print(image,print_id):
+			sheet.toast("Could not save. Is the phone full?")
+			return ""
+		if not saved:sheet.play.earn(2,"paint")
+		saved=true
+		if hang:
+			if sheet.play.shop.wear_print(print_id):sheet.close()
+		else:sheet.toast("Saved as cloth")
+		return print_id
 	var name:String=store.keep_picture(image)
 	if name.is_empty():
 		sheet.toast("Could not save. Is the phone full?")

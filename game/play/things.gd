@@ -4,7 +4,12 @@ extends RefCounted
 const DIR := "res://assets/play/"
 
 # id: [name, kind, line, steps, garden or pond ingredients]
-const DISHES := {
+const Craft := preload("res://play/craft_data.gd")
+const Secret := preload("res://play/secret_data.gd")
+static var DISHES := _with(COOKBOOK,Secret.dishes())
+static var TOYS := _with(TOY_BOX,Craft.toys())
+static func _with(own:Dictionary,more:Dictionary)->Dictionary:return own.merged(more)
+const COOKBOOK := {
 	"strawberry_milk":["Strawberry milk","drink","Pink, sweet and a little frothy.",["chop","pour","mix"],["strawberry"]],
 	"hot_cocoa":["Marshmallow cocoa","drink","Three marshmallows. Always three.",["pour","heat","top"],[]],
 	"rose_tea":["Rose tea","drink","Smells like the garden after rain.",["heat","pour"],["rose"]],
@@ -71,7 +76,7 @@ const DISHES := {
 	"jewel_jelly":["Jewel jelly","sweet","Every side is another colour.",["mix","pour","top"],["lemon","blueberry"]],
 	"moon_cake":["Moon rabbit cake","sweet","The pattern is a map of the way home.",["roll","heat"],["pumpkin"]]
 }
-const DISH_KINDS := {"drink":"Drinks","bake":"Baking","meal":"Meals","sweet":"Sweets"}
+const DISH_KINDS := {"drink":"Drinks","bake":"Baking","meal":"Meals","sweet":"Sweets","secret":"Secret"}
 
 # id: [name, colour, seconds from watered to the next stage, harvest]
 const CROPS := {
@@ -103,7 +108,7 @@ const FISH := {
 }
 
 # Toys to throw about: [name, main colour, solid shape, radius in metres, bounce, kilos, gravity].
-const TOYS := {
+const TOY_BOX := {
 	"ball":["Beach ball","#F28BA6","ball",.13,.82,.30,.75],"star":["Star cushion","#F6CF6B","box",.12,.35,.40,1.],"duck":["Rubber duck","#FFD75E","ball",.10,.55,.35,1.],
 	"jelly":["Wobbly jelly","#F79AA8","ball",.10,.90,.50,1.],"balloon":["Balloon","#F28BA6","ball",.14,.50,.06,-.035],"marshmallow":["Marshmallow","#FFFDF8","box",.09,.65,.25,1.],
 	"block":["Toy block","#9BD9C0","box",.075,.25,.50,1.],"bear":["Tiny teddy","#C99A6E","ball",.11,.30,.45,1.],"donut":["Donut cushion","#F28BA6","box",.10,.40,.40,1.],
@@ -228,6 +233,12 @@ const USES := {
 	"airhockey":[["play","Play Macaron hockey","open","booth:hockey"],["warm","Warm up","move",["cheer","sparkle","Her paws are faster than yours."]]],
 	"dancefloor":[["dance","Up on the stage","move",["disco","note","The mirror ball knows her name."]],["play","Play Flower stage","open","booth:dance"],["bow","Take a bow","move",["curtsy","petal","The front row is all plushies."]]],
 	"kartseat":[["sit","Hop in","pose","sit"],["bounce","Vroom vroom!","pose","bounce"],["play","Race a real one","open","booth:kart"]],
+	"sewtable":[["sew","Sew a plushie","open","make:plush_0"],["hum","Hum along","move",["thread_needle","note","Tick tick tick. The cat machine purrs."]],["shelf","My handmade shelf","open","shelf"]],
+	"potwheel":[["pot","Make a pot","open","make:pottery_0"],["spin","Spin it for fun","move",["clay_hands","sparkle","Round and round. Mud on her nose."]]],
+	"yarnnook":[["knit","Knit something","open","make:knit_0"],["yarn","Play with the yarn","move",["yarn_tangle","heart","The yarn won."]],["bow","Tie a hair bow","open","make:bow_0"]],
+	"painteasel":[["print","Draw my own cloth","open","prints"],["paint","Dab, dab, dab","move",["paint_dab","petal","A little more pink. There is always more pink."]]],
+	"craftcab":[["craft","See all crafts","open","craft"],["look","Rattle the drawers","move",["button_sort","star","Buttons! So many buttons!"]]],
+	"stallstand":[["open","Open my stall","open","stall"],["call","Call the neighbors","move",["market_call","heart","Fresh plushies! Still warm from hugging!"]]],
 	"popcart":[["treat","A warm bag, please","treat",""],["snack","See the food","open","pantry"],["pop","Listen to it pop","move",["cheer","crumb","Pop. Pop pop. Pop!"]]],
 	"prizecase":[["show","Show them all","move",["twirl","sparkle","She won every one. Some twice."]],["prizes","Prize shelf","open","prizes"],["fair","Go to the fair","open","fair"]],
 	"petbowls":[["feed","Give a treat","pet","bowl"]],
@@ -352,5 +363,5 @@ const LETTERS := [
 	["Little Cloud","I rained on your washing. Sorry! I will come back with sun."]
 ]
 # Small daily wishes: [what counts, how many, words].
-const WISHES := [["cook",1,"Cook something tasty"],["eat",2,"Share two snacks with Melody"],["water",3,"Water three plants"],["harvest",2,"Pick two things from the garden"],["fish",2,"Catch two fish"],["clean",1,"Clean something until it sparkles"],["game",2,"Play two games"],["paint",1,"Paint a picture"],["write",1,"Write or draw in the notebook"],["use",5,"Try five pieces of furniture"],["dust",3,"Catch three dust bunnies"],["nap",1,"Tuck Melody in for a nap"],["party",1,"Have a tea party"],["season",2,"Play with the season in the garden"],["pet_feed",1,"Give your pet a treat"],["pet_wash",1,"Give your pet a bubble bath"],["pet_fetch",2,"Play fetch twice with your pet"],["pet_stroke",3,"Stroke your pet until it purrs"],["job",1,"Work a shift in town"],["favor",1,"Do a favor for a neighbor"]]
+const WISHES := [["cook",1,"Cook something tasty"],["eat",2,"Share two snacks with Melody"],["water",3,"Water three plants"],["harvest",2,"Pick two things from the garden"],["fish",2,"Catch two fish"],["clean",1,"Clean something until it sparkles"],["game",2,"Play two games"],["paint",1,"Paint a picture"],["write",1,"Write or draw in the notebook"],["use",5,"Try five pieces of furniture"],["dust",3,"Catch three dust bunnies"],["nap",1,"Tuck Melody in for a nap"],["party",1,"Have a tea party"],["season",2,"Play with the season in the garden"],["pet_feed",1,"Give your pet a treat"],["pet_wash",1,"Give your pet a bubble bath"],["pet_fetch",2,"Play fetch twice with your pet"],["pet_stroke",3,"Stroke your pet until it purrs"],["job",1,"Work a shift in town"],["favor",1,"Do a favor for a neighbor"],["craft",1,"Make something by hand"],["mix",1,"Mix two foods in the secret pot"]]
 const LEVELS := ["New friend","Tea friend","Garden friend","Cookie friend","Rainy day friend","Secret keeper","Best friend","Best friend with cake","Forever friend"]

@@ -7,7 +7,7 @@ const Pets := preload("res://play/pets_data.gd")
 const Fest := preload("res://play/festival_data.gd")
 const Backup := preload("res://play/backup.gd")
 const GROUPS := {"you":"For you","make":"Make","play":"Play","melody":"Melody","home":"Home"}
-const ALSO := {"fair":"arcade games kart sled boat pet derby race picnic run dance snowball fishing contest musical chairs treasure dig golf bowling basketball ring toss archery soccer ping pong hockey claw balloon marble pinball coin duck stack sport tickets two players","prizes":"plush trophy cup tickets toys","town":"visit places island beach forest cafe travel map outside","neighbors":"friends birthday gift people","finds":"treasure book shells collect","jobs":"work shift barista baker cafe hearts","favors":"help quest task neighbor","days":"calendar event party christmas halloween new year birthday lantern","mail":"post recipe letter friend","cook:meal":"food recipe eat","pantry":"food eat snack","shop":"buy hearts store","outfits":"clothes dress wardrobe look","ease":"left handed large size settings","backup":"save restore copy file","weather":"rain snow season","time":"night lamp melody size","pets":"animal cat dog","photo":"camera picture"}
+const ALSO := {"craft":"make sew knit pottery candle soap perfume lantern card sticker origami wood ring bracelet bow crown plush embroidery workshop","shelf":"handmade gifts place wear","prints":"draw clothes pattern fabric dress design","mixing":"secret recipe cauldron potion mix foods","stall":"sell shop market hearts","fair":"arcade games kart sled boat pet derby race picnic run dance snowball fishing contest musical chairs treasure dig golf bowling basketball ring toss archery soccer ping pong hockey claw balloon marble pinball coin duck stack sport tickets two players","prizes":"plush trophy cup tickets toys","town":"visit places island beach forest cafe travel map outside","neighbors":"friends birthday gift people","finds":"treasure book shells collect","jobs":"work shift barista baker cafe hearts","favors":"help quest task neighbor","days":"calendar event party christmas halloween new year birthday lantern","mail":"post recipe letter friend","cook:meal":"food recipe eat","pantry":"food eat snack","shop":"buy hearts store","outfits":"clothes dress wardrobe look","ease":"left handed large size settings","backup":"save restore copy file","weather":"rain snow season","time":"night lamp melody size","pets":"animal cat dog","photo":"camera picture"}
 var s # the sheet
 var idea:=0
 
@@ -143,7 +143,7 @@ func ideas()->Array:
 	out.append(["The fish are biting","Go fishing",s.open.bind("fish")])
 	return out
 
-const PLACES := {"cook":"cook:meal","eat":"pantry","water":"garden","harvest":"garden","fish":"fish","clean":"chores","game":"arcade","paint":"paint","write":"notebook","party":"party","season":"weather","pet_feed":"pet_food","pet_wash":"pet","pet_fetch":"toys","pet_stroke":"pet","job":"jobs","favor":"favors"}
+const PLACES := {"cook":"cook:meal","eat":"pantry","water":"garden","harvest":"garden","fish":"fish","clean":"chores","game":"arcade","paint":"paint","write":"notebook","party":"party","season":"weather","pet_feed":"pet_food","pet_wash":"pet","pet_fetch":"toys","pet_stroke":"pet","job":"jobs","favor":"favors","craft":"craft","mix":"mixing"}
 
 ## A wish takes you to where it can be granted.
 func wish(kind:String)->void:

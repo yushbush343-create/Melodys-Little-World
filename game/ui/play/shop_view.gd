@@ -31,6 +31,11 @@ func _init(id_:String,sheet,side:=214.)->void:
 			_gift=true
 			_who=sheet.play.piece("shop_box")
 			wide=.48
+		"made":
+			_who=sheet.play.piece("toy_made_"+id.get_slice(":",1))
+			high=.085
+			wide=.29
+			sheet.play.shop.Craft.dress(_who,Array(id.get_slice(":",2).split(",")))
 		"keep":_who=sheet.play.piece("toy_"+id.get_slice(":",1))
 		"pet","trail":
 			_who=Pet.new(pets.pet.id if pets.pet else "kitten")

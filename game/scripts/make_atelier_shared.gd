@@ -9,6 +9,10 @@ const CATALOG:="res://scene/atelier_sets.json"
 var _failed:=0
 func _initialize()->void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(Atelier.DIR+"shared"))
+	if "made" in OS.get_cmdline_user_args():
+		_sew_made()
+		quit(_failed)
+		return
 	var failed:=0
 	for spot in Atelier.BONES:
 		for id in Atelier.BORROWED.get(spot,{}):
@@ -53,10 +57,10 @@ func _initialize()->void:
 	var stand:Node3D=load(Atelier.path_for("atelier_21")).instantiate()
 	var most:=0
 	for spot in Atelier.SHARED:
-		if spot in Atelier.Designs.PLACES and spot!="patch_tummy":continue
+		if spot=="shared_print" or spot in Atelier.Designs.PLACES and spot!="patch_tummy":continue
 		for id in Atelier.SHARED[spot]:
 			var row:Array=Atelier.SHARED[spot][id]
-			if row.size()<2 or not row[1] is Dictionary or Atelier.Designs.SETS.data.get({"patch_tummy":"patch","hold_left":"held","hold_right":"held"}.get(spot,spot),{}).has(id) or spot in Atelier.Designs.LAYERS:continue
+			if row.size()<2 or not row[1] is Dictionary or id.begins_with("made_") or Atelier.Designs.SETS.data.get({"patch_tummy":"patch","hold_left":"held","hold_right":"held"}.get(spot,spot),{}).has(id) or spot in Atelier.Designs.LAYERS:continue
 			var tailor:=Tailor.new()
 			for side in ["L","R"]:tailor.feet[side]=stand.find_child("Foot_"+side,true,false).get_node(Atelier.BARE["Foot_"+side]).mesh.generate_triangle_mesh()
 			var piece:=tailor.sew("patch" if spot=="patch_tummy" else spot,id,row[1])
@@ -129,6 +133,31 @@ func _sew_sets(stand:Node3D)->void:
 	var file:=FileAccess.open(CATALOG,FileAccess.WRITE)
 	file.store_string(JSON.stringify(catalog,"\t",false)+"\n")
 	print("SETS ",catalog.keys().map(func(k):return "%s %d"%[k,catalog[k].size()]))
+
+# What the craft table makes to wear, in the three colours she picks. Run alone with "-- made".
+func _sew_made()->void:
+	const Craft:=preload("res://play/craft_data.gd")
+	const Bench:=preload("res://scripts/craft_tailor.gd")
+	var stand:Node3D=load(Atelier.path_for("atelier_21")).instantiate()
+	var catalog:={}
+	for craft in Craft.CRAFTS:
+		var spot:=Craft.wear(craft)
+		if spot in ["","shared_print"]:continue
+		catalog[spot]={}
+		for n in 5:
+			var piece:=Bench.new().sew_made(craft,n)
+			var colors:={}
+			var points:=0
+			for mesh:MeshInstance3D in piece.find_children("*","MeshInstance3D",true,false):
+				var cloth:BaseMaterial3D=mesh.mesh.surface_get_material(0)
+				colors[cloth.resource_name]="#"+cloth.albedo_color.to_html(false).to_upper()
+				points+=mesh.mesh.surface_get_array_index_len(0)/3
+			catalog[spot][Craft.toy(craft,n)]=[Craft.CRAFTS[craft][7][n],colors]
+			print("MADE ",craft," ",n," ",points," ",colors.keys())
+			_save(piece,spot,Craft.toy(craft,n),stand)
+	stand.free()
+	var file:=FileAccess.open("res://scene/atelier_made.json",FileAccess.WRITE)
+	file.store_string(JSON.stringify(catalog,"\t",false)+"\n")
 
 func _used(piece:Node3D,colors:Dictionary)->Dictionary:
 	var out:={}
