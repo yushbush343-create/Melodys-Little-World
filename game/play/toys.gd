@@ -231,6 +231,7 @@ func drop()->void:
 	else:
 		b.linear_velocity=b.linear_velocity.limit_length(FAST)
 		play.earn(0,"throw")
+		play.pets.fetch(b)
 	if not on():_settle(b)
 
 # With physics off a toy simply stays where it is put down.

@@ -11,6 +11,7 @@ const Toys := preload("res://play/toys.gd")
 const Weather := preload("res://play/weather.gd")
 const Party := preload("res://play/party.gd")
 const Routine := preload("res://play/routine.gd")
+const Pets := preload("res://play/pets.gd")
 # clock name: [sun strength, sun colour, room light, room tint, lamp strength]
 const TIMES := {
 	"day":[1.,"#fff3df",1.,"#ffffff",.34],
@@ -34,6 +35,7 @@ var toys:=Toys.new()
 var weather:=Weather.new()
 var party:=Party.new()
 var routine:=Routine.new()
+var pets:=Pets.new()
 var _ride:={}
 var seeking:={}
 var _lamp:=OmniLight3D.new()
@@ -55,7 +57,7 @@ func setup(owner_:Node,folder:="user://play/")->void:
 	main=owner_
 	store=Store.new(folder)
 	add_child(decor)
-	for part in [works,toys,weather,party,routine]:
+	for part in [works,toys,weather,party,routine,pets]:
 		part.play=self
 		add_child(part)
 	_lamp.name="CeilingLamp"
@@ -72,6 +74,7 @@ func setup(owner_:Node,folder:="user://play/")->void:
 	store.today(_today())
 	set_size(store.data.size)
 	refresh()
+	pets.setup_pet()
 
 func _today()->int:return int(Time.get_unix_time_from_system()+Time.get_time_zone_from_system().bias*60)/86400
 func now()->int:return int(Time.get_unix_time_from_system())
@@ -435,6 +438,7 @@ func use(row:Dictionary,action:Array)->void:
 		"wish":walk_to(row,_wish.bind(row.id))
 		"water":walk_to(row,_water_all.bind(row.id))
 		"photo":screen.emit("photo","",row)
+		"pet":pets.use(action[3],row)
 		"hang":screen.emit("gallery","hang",row)
 		"clock":screen.emit("time","",row)
 		"lights":flip_lights()

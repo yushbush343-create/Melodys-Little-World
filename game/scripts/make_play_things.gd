@@ -4,6 +4,8 @@ extends SceneTree
 const Things := preload("res://play/things.gd")
 const Atelier := preload("res://scene/atelier_actor.gd")
 const Kitchen := preload("res://scripts/play_tailor.gd")
+const Zoo := preload("res://scripts/pet_tailor.gd")
+const Pets := preload("res://play/pets_data.gd")
 
 func _initialize()->void:run.call_deferred()
 
@@ -18,7 +20,10 @@ func run()->void:
 	for id in ["switch","planter","dust","chick","puddle","leaves","snow0","snow1","snow2","blossoms","pinwheel","wheel","melon","rainbow","cloud","lantern","party","bunting","charm_spring","charm_summer","charm_autumn","charm_winter"]:jobs.append(["thing",id])
 	for id in Things.TOYS:jobs.append(["toy",id])
 	for id in Things.TOOLS:jobs.append(["tool",id])
-	for id in ["hub","light","view","run","use","notebook","paint","piano","clean","house","mail","games","photo","seek","garden","toys","physics","weather","party","music","routine"]:jobs.append(["icon",id])
+	for id in Pets.LIST:jobs.append(["pet",id])
+	for id in Pets.TREATS:jobs.append(["treat",id])
+	for id in Pets.WEAR:jobs.append(["petwear",id])
+	for id in ["hub","light","view","run","use","notebook","paint","piano","clean","house","mail","games","photo","seek","garden","toys","physics","weather","party","music","routine","pets"]:jobs.append(["icon",id])
 	var view:=SubViewport.new()
 	view.size=Vector2i(512,512)
 	view.transparent_bg=true
@@ -47,8 +52,13 @@ func run()->void:
 		# "2/4" sews the third of four shares, so four runs can go side by side.
 		if only.size()==1 and "/" in only[0]:
 			if n%int(only[0].get_slice("/",1))!=int(only[0].get_slice("/",0)):continue
-		elif not only.is_empty() and job[1] not in only:continue
-		var made:Node3D=Kitchen.new().make(job[0],job[1])
+		elif not only.is_empty() and job[1] not in only and not (job[0]+"s" in only and n%4==int(only[-1])):continue
+		var made:Node3D
+		match job[0]:
+			"pet":made=Zoo.new().pet(job[1])
+			"treat":made=Zoo.new().small("treat",job[1])
+			"petwear":made=Zoo.new().small("wear",job[1])
+			_:made=Kitchen.new().make(job[0],job[1])
 		for m in made.find_children("*","",true,false):m.owner=made
 		var pack:=PackedScene.new()
 		pack.pack(made)
@@ -66,6 +76,12 @@ func run()->void:
 		cam.size=box.size.length()*.86
 		for i in 3:await process_frame
 		var shot:=view.get_texture().get_image()
+		if job[1] in Pets.CLEAR: # see-through skin comes out darkened by the empty backdrop
+			shot.convert(Image.FORMAT_RGBA8)
+			for y in 512:
+				for x in 512:
+					var px:=shot.get_pixel(x,y)
+					if px.a>.02 and px.a<1.:shot.set_pixel(x,y,Color(px.r/px.a,px.g/px.a,px.b/px.a,px.a))
 		shot.resize(192,192,Image.INTERPOLATE_LANCZOS)
 		if ResourceSaver.save(ImageTexture.create_from_image(shot),Things.DIR+name+".res",ResourceSaver.FLAG_COMPRESS)!=OK:failed+=1
 		view.remove_child(made)

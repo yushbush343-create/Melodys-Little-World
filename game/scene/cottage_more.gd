@@ -11,7 +11,8 @@ const ROWS := {
 	"Living room":[["Sofa","sofa",173,84,90],["Bean bag","beanbag",90,90,70],["Television","tv",116,45,108],["Gramophone","gramophone",57,52,102],
 		["Fireplace","fireplace",134,52,127],["Aquarium","aquarium",100,47,116],["Piano","piano",144,64,145]],
 	"Playroom":[["Arcade machine","arcade",69,76,174],["Slide","slide",82,186,149],["Trampoline","trampoline",150,150,54],["Rocking pony","pony",54,102,96],
-		["Play tent","tent",130,130,176],["Ball pit","ballpit",159,160,58],["Candy machine","candy",48,48,124],["Telescope","telescope",70,86,136]]
+		["Play tent","tent",130,130,176],["Ball pit","ballpit",159,160,58],["Candy machine","candy",48,48,124],["Telescope","telescope",70,86,136]],
+	"Pets":[["Pet basket","petbasket",74,62,38],["Pet house","pethouse",92,88,104],["Climbing tree","pettree",88,78,158],["Play tunnel","pettunnel",138,62,60],["Snack bowls","petbowls",62,34,24],["Pet bath","petbath",92,66,96]]
 }
 # Trim, handles and ears that reach past the frame each family is drawn to, in cm.
 const TRIM := {"shower":Vector3(2,4,3),"toilet":Vector3(0,9,4),"washer":Vector3(0,7,2),"bunk":Vector3(2,0,2),"vending":Vector3(0,13,4),"hammock":Vector3(1,0,0),"sofa":Vector3(5,0,0),"beanbag":Vector3(0,8,0),"tv":Vector3(0,10,3),"gramophone":Vector3(7,6,2),"fireplace":Vector3(0,3,4),"aquarium":Vector3(0,0,3),"piano":Vector3(0,21,0),"arcade":Vector3(3,10,0),"slide":Vector3(0,3,0),"pony":Vector3(0,2,2),"ballpit":Vector3(3,0,4),"telescope":Vector3(0,0,8)}
@@ -29,6 +30,7 @@ const SPOTS := {
 	"ballpit":{"level":.40,"wide":1.24},
 	"candy":{"slot":Vector3(0,.42,.26)},
 	"vending":{"slot":Vector3(0,.34,.38)},
+	"pettree":{"nest":Vector3(-.17,1.2,-.05)},
 	"slide":{"top":Vector3(0,1.02,-.60),"end":Vector3(0,.10,.86)}
 }
 const SWEETS := ["#F28BA6","#F6CF6B","#9BD9C0","#A9C8F5","#C9B0EE","#F7A678"]
@@ -606,3 +608,172 @@ func telescope(w:float,d:float,h:float):
 	p(.10,1.02,.0,.035,.18,.035,3,"disk",Vector3(lift,0,0))
 	star(-.10,1.02,.03,.05,HONEY)
 	motif(0,.90,.10,.04)
+
+# --- for the pets -------------------------------------------------------------
+func pawprint(x,y,z,r,c:Color):
+	q(x,y-r*.18,z,r*1.05,r*.86,r*.34,c)
+	for i in 4:q(x+(i-1.5)*r*.46,y+r*(.62 if i in [1,2] else .34),z,r*.42,r*.52,r*.30,c)
+
+# Ears tell the four shapes apart: cat, bear, bunny, and a bow for the last.
+func ears(y,z,wide,r):
+	for s in [-1,1]:
+		match host.shape:
+			0:
+				p(s*wide,y+r*.55,z,r*1.15,r*1.5,r*.55,0,"cone",Vector3(0,0,-s*.30))
+				p(s*wide,y+r*.45,z+r*.16,r*.62,r*.9,r*.34,1,"cone",Vector3(0,0,-s*.30))
+			1:
+				p(s*wide,y+r*.38,z,r*1.35,r*1.35,r*.62,0,"ball")
+				p(s*wide,y+r*.38,z+r*.20,r*.80,r*.80,r*.40,1,"ball")
+			2:
+				p(s*wide*.72,y+r*1.15,z,r*.86,r*2.7,r*.55,0,"ball",Vector3(0,0,-s*.16))
+				p(s*wide*.72,y+r*1.15,z+r*.18,r*.46,r*1.9,r*.32,1,"ball",Vector3(0,0,-s*.16))
+	if host.shape==3:motif(0,y+r*.35,z+r*.2,r*.85)
+
+func petbasket(w:float,d:float,h:float):
+	p(0,.05,0,w*.86,.10,d*.86,2,"disk")
+	# Two woven rows of fat braid, open at the front like a hug.
+	for row in 3:
+		for i in 26:
+			var t:=TAU*(i+.5*(row%2))/26
+			if cos(t)>.80 and row==2:continue
+			p(sin(t)*w*.415,.075+row*.062,cos(t)*d*.40,.118,.080,.105,0 if (i+row)%2 else 3,"ball",Vector3(0,0,.35 if row%2 else -.35))
+	p(0,.125,0,w*.74,.11,d*.72,1,"ball")
+	for i in 12:
+		var t:=TAU*i/12
+		p(sin(t)*w*.30,.170,cos(t)*d*.28,.13,.055,.12,1,"ball")
+	p(0,.182,-.02,w*.42,.05,d*.38,0,"ball")
+	pawprint(0,.15,d*.415,.050,MILK)
+	ears(.225,-d*.36,w*.25,.060 if host.shape==2 else .075)
+	q(w*.20,.215,.10,.085,.07,.085,ROSE)
+	q(w*.20,.215,.143,.03,.03,.02,MILK)
+
+func pethouse(w:float,d:float,h:float):
+	p(0,.03,0,w*.94,.06,d*.94,2)
+	for s in [-1,1]:p(s*w*.41,.34,0,.06,.56,d*.78,0)
+	p(0,.34,-d*.38,w*.80,.56,.06,0)
+	for s in [-1,1]:p(s*w*.335,.34,d*.38,w*.19,.56,.06,0)
+	p(0,.56,d*.38,w*.52,.13,.06,0)
+	for i in 9: # an arch of round stones over the door
+		var t:=PI*i/8
+		p(cos(t)*w*.25,.36+sin(t)*.155,d*.415,.075,.075,.05,1,"ball")
+	for s in [-1,1]:
+		for i in 4:p(s*w*.25,.10+i*.075,d*.415,.075,.075,.05,1,"ball")
+	p(0,.10,-.02,w*.66,.08,d*.60,1,"ball")
+	p(0,.62,0,w*.86,.05,d*.84,1)
+	# Roof tiles overlap in three rows of petals on each side.
+	for s in [-1,1]:
+		p(s*w*.235,.775,0,w*.60,.05,d*.92,3,"box",Vector3(0,0,-s*.62))
+		for row in 4:
+			for i in 6:p(s*(w*.430-row*.107),.670+row*.083,((i+.5)/6.-.5)*d*.90,.155,.045,d*.165,3 if (i+row)%2 else 0,"ball",Vector3(0,0,-s*.62))
+	p(0,.70,-d*.36,w*.44,.20,.05,1)
+	p(0,.70,d*.36,w*.44,.20,.05,1)
+	motif(0,.735,d*.40,.050)
+	for i in 7:p(0,.935,((i+.5)/7.-.5)*d*.90,.08,.07,d*.15,1,"ball")
+	ears(.885,d*.30,w*.22,.062)
+	p(w*.31,.86,-d*.18,.10,.24,.10,2)
+	p(w*.31,.985,-d*.18,.13,.035,.13,3)
+	for i in 5:
+		q(-w*.355+i*.022,.075+.02*(i%2),d*.43,.045,.07,.045,LEAF)
+	petals(-w*.36,.155,d*.44,.026,ROSE)
+	petals(w*.36,.135,d*.44,.022,HONEY)
+	q(w*.36,.085,d*.435,.09,.06,.05,LEAF)
+
+func pettree(w:float,d:float,h:float):
+	p(0,.035,0,w*.92,.07,d*.94,1,"disk")
+	for post in [[-w*.24,-d*.10,1.02],[w*.24,-d*.06,.62]]:
+		p(post[0],post[2]*.5+.05,post[1],.105,post[2],.105,2,"disk")
+		for i in int(post[2]/.050): # rope wound round and round
+			p(post[0],.10+i*.050,post[1],.128,.036,.128,3,"disk")
+	p(w*.24,.70,-d*.06,w*.50,.06,d*.56,0,"disk")
+	p(w*.24,.735,-d*.06,w*.44,.05,d*.50,1,"ball")
+	for i in 14:
+		var t:=TAU*i/14
+		p(w*.24+sin(t)*w*.215,.695,-d*.06+cos(t)*d*.265,.09,.055,.08,1,"ball")
+	# The top nest is a round face with ears.
+	p(-w*.185,1.12,-d*.06,w*.56,.10,d*.62,0,"disk")
+	for i in 18:
+		var t:=TAU*i/18
+		if cos(t)>.86:continue
+		p(-w*.185+sin(t)*w*.255,1.19,-d*.06+cos(t)*d*.285,.105,.125,.10,0 if i%2 else 3,"ball")
+	p(-w*.185,1.175,-d*.06,w*.44,.07,d*.48,1,"ball")
+	for s in [-1,1]:p(-w*.185+s*w*.19,1.31,-d*.24,.12,.20 if host.shape!=2 else .32,.07,0,"ball" if host.shape!=0 else "cone",Vector3(0,0,-s*.2))
+	# Steps like leaves, and a toy that swings.
+	for i in 3:p(.02-i*.05,.24+i*.235,d*.17-i*.05,.25,.045,.19,1 if i%2 else 0,"ball")
+	p(w*.40,.50,d*.14,.010,.34,.010,3,"disk")
+	q(w*.40,.31,d*.14,.105,.105,.105,ROSE)
+	star(w*.40,.31,d*.21,.026,HONEY)
+	p(-w*.185,.93,d*.18,.010,.24,.010,3,"disk")
+	q(-w*.185,.79,d*.18,.075,.06,.05,HONEY)
+	q(-w*.155,.79,d*.18,.04,.055,.03,HONEY)
+	for i in 6:
+		var t:=TAU*i/6
+		q(sin(t)*w*.37,.085,cos(t)*d*.37,.07,.035,.07,LEAF if i%2 else ROSE)
+	motif(w*.24,.665,d*.235,.042)
+
+func pettunnel(w:float,d:float,h:float):
+	var n:=8
+	for i in n: # a caterpillar of soft hoops
+		var x:=((i+.5)/n-.5)*w*.92
+		var big:=1.06 if i in [0,n-1] else (1. if i%2 else .95)
+		for k in 12:
+			var t:=PI*(-.12+1.24*k/11.)
+			p(x,.26+sin(t)*.235*big,cos(t)*d*.385*big,w*.132,.125,.120,[0,1][i%2] if i not in [0,n-1] else 3,"ball")
+	p(0,.03,0,w*.90,.05,d*.56,1)
+	for i in n:p(((i+.5)/n-.5)*w*.90,.060,0,w*.09,.03,d*.50,0 if i%2 else 1,"ball")
+	for i in 5:
+		var x:=(i-2)*w*.19
+		if host.shape==2:petals(x,.30,d*.445,.034,ROSE if i%2 else MILK)
+		elif host.shape==1:star(x,.30,d*.445,.038,HONEY)
+		elif host.shape==3:motif(x,.30,d*.440,.034)
+		else:pawprint(x,.30,d*.450,.044,MILK)
+	for s in [-1,1]: # its two feelers
+		p(w*.40+s*.05,.538,s*.05,.018,.09,.018,3,"disk",Vector3(0,0,-s*.3))
+		q(w*.40+s*.064,.576,s*.05,.05,.05,.05,ROSE)
+
+func petbowls(w:float,d:float,h:float):
+	p(0,.02,0,w*.98,.04,d*.94,1)
+	scallops(.03,d*.44,w*.96,9,.05,0)
+	for s in [-1,1]:
+		var x:float=s*w*.235
+		p(x,.085,-.01,.250,.10,.250,0 if s<0 else 3,"ball")
+		p(x,.115,-.01,.255,.035,.255,1,"disk")
+		q(x,.128,-.01,.200,.02,.200,WATER if s>0 else Color("#C98F58"))
+		motif(x,.075,.112,.026)
+		if s<0:
+			for i in 15:
+				var t:=i*2.4
+				var r:=.018*sqrt(i)
+				q(x+sin(t)*r,.145+.012*(i%3),-.01+cos(t)*r,.034,.026,.034,[Color("#D9A066"),Color("#F6CF6B"),Color("#EE8F86")][i%3])
+	ears(.145,-d*.30,w*.30,.036)
+	q(w*.235,.142,.02,.04,.012,.03,LEAF)
+	q(w*.240,.150,.02,.018,.014,.018,ROSE)
+
+func petbath(w:float,d:float,h:float):
+	for x in [-1,1]:
+		for z in [-1,1]:p(x*w*.30,.05,z*d*.28,.09,.10,.09,3,"ball")
+	p(0,.22,0,w*.92,.30,d*.90,0,"ball")
+	p(0,.30,0,w*.94,.12,d*.92,0,"disk")
+	for i in 22:
+		var t:=TAU*i/22
+		p(sin(t)*w*.445,.365,cos(t)*d*.435,.115,.075,.095,1,"ball")
+	q(0,.366,0,w*.80,.02,d*.76,WATER)
+	for i in 26:
+		var t:=i*2.4
+		var r:=.24+.10*sqrt(i/26.)
+		q(sin(t)*r*w,.385+.012*(i%3),cos(t)*r*d,.07+.02*(i%3),.06+.02*(i%3),.07+.02*(i%3),MILK if i%4 else Color("#E3D7FA"))
+	pawprint(0,.225,d*.445,.055,MILK)
+	# A goose-neck shower ending in a flower, and a shelf of tiny bottles.
+	p(0,.62,-d*.44,.035,.60,.035,3,"disk")
+	p(0,.90,-d*.36,.035,.035,.17,3,"disk",Vector3(PI*.5,0,0))
+	for i in 8:
+		var t:=TAU*i/8
+		p(sin(t)*.062,.875,-d*.24+cos(t)*.062,.068,.03,.068,1,"ball")
+	p(0,.872,-d*.24,.10,.035,.10,3,"disk")
+	p(-w*.33,.44,-d*.40,.20,.025,.10,2)
+	for i in 3:
+		q(-w*.33+(i-1)*.062,.49,-d*.40,.045,.085,.045,[ROSE,LEAF,HONEY][i])
+		q(-w*.33+(i-1)*.062,.54,-d*.40,.022,.024,.022,MILK)
+	q(w*.26,.415,.02,.12,.085,.10,HONEY)
+	q(w*.28,.475,.04,.075,.075,.075,HONEY)
+	q(w*.285,.470,.085,.035,.018,.03,Color("#F2933F"))
+	ears(.365,-d*.30,w*.34,.05)

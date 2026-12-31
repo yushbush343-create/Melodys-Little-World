@@ -3,6 +3,7 @@ extends Control
 ## notebook, easel, gallery, houses. The room itself stays live behind it.
 signal closed
 const Things := preload("res://play/things.gd")
+const PetPages := preload("res://ui/play/pet_pages.gd")
 const Board := preload("res://play/board.gd")
 const Hands := preload("res://play/hands.gd")
 const Games := preload("res://play/games.gd")
@@ -20,7 +21,7 @@ const MUTED := Color("#705161")
 const THREAD := Color("#845368")
 const BERRY := Color("#943951")
 const JAM := Color("#742b45")
-const HUB := [["Toy box","toys","icon_toys"],["Kitchen","cook:meal","dish_omurice"],["Pantry","pantry","dish_shortcake"],["Garden","garden","icon_garden"],["Fishing","fish","fish_honey_koi"],["Games","arcade","icon_games"],["Notebook","notebook","icon_notebook"],["Painting","paint","icon_paint"],["Gallery","gallery","icon_photo"],["Cleaning","chores","icon_clean"],["Piano","piano","icon_piano"],["Photo","photo","icon_view"],["Letters","mail","icon_mail"],["Houses","houses","icon_house"],["Light and size","time","icon_light"],["Hide and seek","seek","icon_seek"],["Treasures","kept","crop_starflower"],["Weather","weather","icon_weather"],["Tea party","party","icon_party"],["Music box","music","icon_music"],["Her own day","routine","icon_routine"]]
+const HUB := [["Pets","pets","icon_pets"],["Toy box","toys","icon_toys"],["Kitchen","cook:meal","dish_omurice"],["Pantry","pantry","dish_shortcake"],["Garden","garden","icon_garden"],["Fishing","fish","fish_honey_koi"],["Games","arcade","icon_games"],["Notebook","notebook","icon_notebook"],["Painting","paint","icon_paint"],["Gallery","gallery","icon_photo"],["Cleaning","chores","icon_clean"],["Piano","piano","icon_piano"],["Photo","photo","icon_view"],["Letters","mail","icon_mail"],["Houses","houses","icon_house"],["Light and size","time","icon_light"],["Hide and seek","seek","icon_seek"],["Treasures","kept","crop_starflower"],["Weather","weather","icon_weather"],["Tea party","party","icon_party"],["Music box","music","icon_music"],["Her own day","routine","icon_routine"]]
 
 var play # playground
 var row := {} # the furniture this was opened from
@@ -364,6 +365,7 @@ func _show_page(id:String)->void:
 		"chores":_chores()
 		"clean":_scrub(arg)
 		"toys":_toys()
+		"pets","pet","pet_food","pet_wear","pet_colour","pet_tricks":PetPages.new(self).show(id.get_slice(":",0),arg)
 		"arcade":_arcade()
 		"game":_game(arg)
 		"piano":_host(Piano.new(),"Little piano",Callable())

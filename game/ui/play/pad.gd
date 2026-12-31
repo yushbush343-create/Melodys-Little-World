@@ -125,6 +125,17 @@ func show_card(row:Dictionary)->void:
 	if not plot.is_empty():_add("Tend the box",play.tend.bind(row.id))
 	_fit_card()
 
+func show_pet()->void:
+	var pets:Node3D=play.pets
+	_open(pets.called())
+	var jobs:={"feed":["Treat",sheet.open.bind("pet_food")],"wash":["Bath",pets.wash],"brush":["Brush",pets.brush],"cuddle":["Cuddle",pets.cuddle]}
+	if jobs.has(pets.want):_add(jobs[pets.want][0],jobs[pets.want][1]) # what it is thinking of comes first
+	for id in jobs:
+		if id!=pets.want:_add(jobs[id][0],jobs[id][1])
+	_add(pets.Pets.LIST[pets.pet.id].move_name,pets.special)
+	_add("More",sheet.open.bind("pet"))
+	_fit_card()
+
 func _open(title:String)->void:
 	for c in _card_box.get_children():
 		_card_box.remove_child(c)

@@ -2,6 +2,7 @@ extends RefCounted
 ## Food, garden, fish, hearts, notebook and paintings. Kept beside the worlds,
 ## never inside them, so a world file still opens in older versions.
 const Things := preload("res://play/things.gd")
+const Pets := preload("res://play/pets_data.gd")
 const Weather := preload("res://play/weather.gd")
 const Sound := preload("res://core/cozy_sound.gd")
 const SILL := 6
@@ -45,6 +46,10 @@ static func _clean(raw:Dictionary)->Dictionary:
 		"size":raw.get("size") if raw.get("size") in ["small","cozy","big"] else "cozy","chick":raw.get("chick")==true,
 		"weather":raw.get("weather") if Weather.KINDS.has(raw.get("weather")) else "auto","season":raw.get("season") if Weather.SEASONS.has(raw.get("season")) else "auto",
 		"garland":raw.get("garland")!=false,"routine":raw.get("routine")==true,"music":raw.get("music") if Sound.TUNES.has(raw.get("music")) or str(raw.get("music"))=="off" else "auto","friends":{}}
+	out.pets={}
+	for id in _dict(raw.get("pets")):
+		if Pets.LIST.has(id):out.pets[id]=_pet(id,_dict(raw.pets[id]))
+	out.pet=raw.get("pet") if raw.get("pet") is String and out.pets.has(raw.get("pet")) else ""
 	for id in _dict(raw.get("best")):out.best[str(id)]=_whole(raw.best[id])
 	for id in _dict(raw.get("counts")):out.counts[str(id)]=_whole(raw.counts[id])
 	for id in _dict(raw.get("friends")):
@@ -71,6 +76,19 @@ static func _clean(raw:Dictionary)->Dictionary:
 			# [kind, colour or nothing, room, x, y, z, turn]
 			if toy is Array and toy.size()==7 and Things.TOYS.has(toy[0]) and toy[1] is String and toy.slice(2).all(func(n):return (n is float or n is int) and is_finite(n) and absf(n)<99.):mine.toys.append(toy)
 		out.worlds[str(id)]=mine
+	return out
+
+static func _pet(id:String,raw:Dictionary)->Dictionary:
+	var out:={"name":str(raw.get("name","")).strip_edges().left(14),"bond":_whole(raw.get("bond")),"dyes":["","",""],"wear":{},"colours":{},"tricks":_counts(raw.get("tricks"),Pets.TRICKS,3),"fav":raw.get("fav")==true}
+	if out.name.is_empty():out.name=Pets.LIST[id].call
+	for i in 3:
+		var hex:=str(_list(raw.get("dyes"))[i] if i<_list(raw.get("dyes")).size() else "")
+		if hex.is_valid_html_color():out.dyes[i]=hex
+	for slot in Pets.SLOTS:
+		var kind:Variant=_dict(raw.get("wear")).get(slot)
+		if Pets.WEAR.has(kind) and Pets.WEAR[kind][1]==slot:out.wear[slot]=kind
+	for kind in _dict(raw.get("colours")):
+		if Pets.WEAR.has(kind) and str(raw.colours[kind]).is_valid_html_color():out.colours[kind]=str(raw.colours[kind])
 	return out
 
 static func _clean_pages(raw:Variant)->Array:

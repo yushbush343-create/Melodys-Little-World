@@ -34,12 +34,14 @@ Play, earn hearts and finds, unlock or make something, use it at home, a friend 
 
 ## v16: Pets and an easier game
 
-- [ ] **30 pets**, each with its own shape, face, sound, mood, favorite food and one special move.
+Part 1 (0.3.18) holds the first three boxes, built and tested on a computer; a phone test by the owner is still open. Part 2 holds the rest.
+
+- [x] **30 pets**, each with its own shape, face, sound, mood, favorite food and one special move.
   - Fluffy (10): kitten, puppy, hamster, lamb, bunny, fox, red panda, hedgehog, squirrel, otter
   - Farm and water (10): duckling, chick, owl, penguin, parrot, piglet, calf, pony, frog, turtle
   - Magic (10): baby dragon, unicorn, cloud bunny, star fox, moon cat, jelly slime, mushroom sprite, flower fairy, candy bear, tiny ghost
-- [ ] Pet care in 3D: pet, feed, wash, brush, play fetch. Pets follow Melody and nap on furniture.
-- [ ] 25 tricks, 40 things to wear, 20 beds and toys, 20 treats, and fur colors to dye.
+- [x] Pet care in 3D: pet, feed, wash, brush, play fetch. Pets follow Melody and nap on furniture.
+- [x] 25 tricks, 40 things to wear, 20 beds and toys, 20 treats, and fur colors to dye.
 - [ ] Heart shop: 150 items, new stock each day, surprise boxes with no repeats. Hearts have no use before this.
 - [ ] Outfit book: 100 saved looks with photos, one tap to wear, and "Surprise me".
 - [ ] 20 ease-of-use fixes, including:

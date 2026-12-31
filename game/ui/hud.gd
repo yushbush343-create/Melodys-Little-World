@@ -393,6 +393,7 @@ func attach_play(play: Node) -> void:
 	_sheet.add_child(play_pad)
 	play.words.connect(notify_status)
 	play.item_ready.connect(play_pad.show_card)
+	play.pets.tapped.connect(play_pad.show_pet)
 	play.screen.connect(func(page:String,arg:String,row:Dictionary):open_play(page+(":"+arg if not arg.is_empty() and page!="gallery" else ""),row))
 	play_sheet.visibility_changed.connect(func():
 		if play_sheet.visible:_sheet.hide())

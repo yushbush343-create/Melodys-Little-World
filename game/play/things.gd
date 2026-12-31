@@ -90,12 +90,18 @@ const TOYS := {
 	"cloud":["Little cloud","#DCEBFA","ball",.10,.45,.10,.16],"mushroom":["Mushroom","#EE5F6E","ball",.10,.60,.40,1.],"drop":["Water drop","#8CCBEF","ball",.095,.88,.40,1.]
 }
 const TOYS_MAX := 16
-const TOOLS := ["table","board","knife","bowl","spoon","jug","glass","pan","stove","pin","can","sponge","rod","bobber","tub","tray"]
+const TOOLS := ["table","board","knife","bowl","spoon","jug","glass","pan","stove","pin","can","sponge","rod","bobber","tub","tray","petbath","petsponge","petshower","petbrush","petbubble"]
 
 # What each kind of furniture lets her do: [id, button, what it is, argument].
 # pose: she goes and does it until told to move. move: one emote, a burst and a
 # line. open: a screen. toggle: the item's own moving part.
 const USES := {
+	"petbasket":[["nap","Pet nap","pet","bed"],["sit","Pet sits here","pet","perch"]],
+	"pethouse":[["nap","Pet nap","pet","bed"],["sit","Pet sits here","pet","perch"]],
+	"pettree":[["climb","Climb up","pet","perch"],["nap","Nap up high","pet","bed"]],
+	"pettunnel":[["run","Run through","pet","tunnel"]],
+	"petbowls":[["feed","Give a treat","pet","bowl"]],
+	"petbath":[["wash","Bath time","pet","bath"]],
 	"shower":[["shower","Take a shower","pose","shower"],["run","Water on or off","run",""],["scrub","Scrub the tiles","open","clean:tub"]],
 	"toilet":[["sit","Sit down","pose","sit"],["flush","Flush","run",""],["scrub","Scrub it","open","clean:tub"]],
 	"basin":[["run","Water on or off","run",""],["hands","Wash her paws","wash",""],["shine","Wipe it clean","open","clean:mirror"]],
@@ -216,5 +222,5 @@ const LETTERS := [
 	["Little Cloud","I rained on your washing. Sorry! I will come back with sun."]
 ]
 # Small daily wishes: [what counts, how many, words].
-const WISHES := [["cook",1,"Cook something tasty"],["eat",2,"Share two snacks with Melody"],["water",3,"Water three plants"],["harvest",2,"Pick two things from the garden"],["fish",2,"Catch two fish"],["clean",1,"Clean something until it sparkles"],["game",2,"Play two games"],["paint",1,"Paint a picture"],["write",1,"Write or draw in the notebook"],["use",5,"Try five pieces of furniture"],["dust",3,"Catch three dust bunnies"],["nap",1,"Tuck Melody in for a nap"],["party",1,"Have a tea party"],["season",2,"Play with the season in the garden"]]
+const WISHES := [["cook",1,"Cook something tasty"],["eat",2,"Share two snacks with Melody"],["water",3,"Water three plants"],["harvest",2,"Pick two things from the garden"],["fish",2,"Catch two fish"],["clean",1,"Clean something until it sparkles"],["game",2,"Play two games"],["paint",1,"Paint a picture"],["write",1,"Write or draw in the notebook"],["use",5,"Try five pieces of furniture"],["dust",3,"Catch three dust bunnies"],["nap",1,"Tuck Melody in for a nap"],["party",1,"Have a tea party"],["season",2,"Play with the season in the garden"],["pet_feed",1,"Give your pet a treat"],["pet_wash",1,"Give your pet a bubble bath"],["pet_fetch",2,"Play fetch twice with your pet"],["pet_stroke",3,"Stroke your pet until it purrs"]]
 const LEVELS := ["New friend","Tea friend","Garden friend","Cookie friend","Rainy day friend","Secret keeper","Best friend","Best friend with cake","Forever friend"]

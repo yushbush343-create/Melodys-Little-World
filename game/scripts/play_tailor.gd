@@ -986,6 +986,64 @@ func tool_tub()->void:
 func tool_tray()->void:
 	lathe("#FFE3EA",[0,0,.100,0,.180,.016,.186,.024,.178,.026,.098,.010,0,.010],"Shiny",16,.03)
 
+func paw(hex:String,p:Vector3,s:float,turn_:=V,surface:="Shiny")->void:
+	put(X(p,turn_),func():
+		blob(hex,Vector3(0,-.12*s,0),Vector3(.62,.50,.22)*s,surface)
+		for i in 4:blob(hex,Vector3((i-1.5)*.27*s,(.30 if i in [1,2] else .12)*s,0),Vector3(.23,.29,.18)*s,surface,Vector3(0,0,(1.5-i)*14.)))
+func tool_petbath()->void:
+	lathe("#F9C6D2",[0,.004,.150,.004,.172,.022,.196,.096,.206,.104,.206,.118,.186,.118,.180,.100,.160,.032,0,.028],"Shiny")
+	for i in 16: # a scalloped rim, like whipped cream
+		var a:=TAU*i/16.
+		blob("#FFF7F0",Vector3(sin(a)*.198,.114,cos(a)*.198),Vector3(.046,.032,.046),"Shiny")
+	for i in 4: # little lion feet
+		var a:=PI*.25+PI*.5*i
+		blob("#F6CF6B",Vector3(sin(a)*.128,.006,cos(a)*.128),Vector3(.040,.034,.040),"Shiny")
+	lathe("#BFE6F7",[0,.078,.176,.078,.176,.074,0,.074],"Shiny")
+	for i in 34:
+		var a:=i*2.4
+		var r:=.105+.062*sqrt(i/34.)
+		blob("#FFFFFF" if i%4 else "#E3D7FA",Vector3(sin(a)*r,.080+.007*(i%3),cos(a)*r),Vector3.ONE*(.024+.012*(i%4)),"Shiny")
+	paw("#F28BA6",Vector3(0,.062,.192),.060,Vector3(-14,0,0))
+	blob("#FFD75E",Vector3(.120,.096,.104),Vector3(.046,.034,.054),"Shiny")
+	blob("#FFD75E",Vector3(.128,.122,.118),Vector3(.034,.032,.034),"Shiny")
+	blob("#F2933F",Vector3(.136,.119,.137),Vector3(.018,.008,.014),"Shiny")
+	for k in [-1.,1.]:blob("#5A3440",Vector3(.128+k*.012,.126,.133-k*.004),Vector3(.005,.006,.004),"Shiny")
+func tool_petsponge()->void:
+	pad(c("#FFD98A","Fluff"),"heart",X(V),Vector2(.092,.086),.044,36,true)
+	pad(c("#9BD9C0","Fluff"),"heart",X(Vector3(0,0,-.020)),Vector2(.094,.088),.020,36,true)
+	smile(Vector3(0,.002,.030),.034)
+	for i in 8:
+		var a:=i*2.4
+		blob("#FFFFFF",Vector3(sin(a)*.034,.036+.010*cos(a),.018),Vector3.ONE*(.012+.006*(i%3)),"Shiny")
+func tool_petshower()->void: # a daisy that rains
+	for i in 9:
+		var a:=TAU*i/9.
+		blob("#FFFFFF",Vector3(sin(a)*.046,0,cos(a)*.046),Vector3(.034,.016,.034),"Shiny")
+	blob("#F6CF6B",Vector3(0,-.004,0),Vector3(.062,.026,.062),"Shiny")
+	smile(Vector3(0,.004,.030),.022)
+	cord(c("#8CC56F","Shiny"),smooth([Vector3(0,.012,0),Vector3(0,.060,-.012),Vector3(0,.110,-.060),Vector3(0,.120,-.120)],6),.009)
+	leaf(c("#8CC56F"),X(Vector3(.010,.070,-.020),Vector3(-40,60,0)),.040)
+	for i in 7:
+		var a:=TAU*i/7.
+		blob("#7CC6E8",Vector3(sin(a)*.030,-.050-.020*(i%3),cos(a)*.030),Vector3(.008,.016,.008),"Shiny")
+func tool_petbrush()->void:
+	pad(c("#F28BA6","Shiny"),"heart",X(V),Vector2(.086,.080),.022,36,true)
+	pad(c("#FFF7F0","Shiny"),"heart",X(Vector3(0,.001,-.010)),Vector2(.062,.058),.012,36,true)
+	cord(c("#F28BA6","Shiny"),smooth([Vector3(0,-.030,0),Vector3(0,-.080,.004),Vector3(0,-.135,0)],6),[.014,.012,.016])
+	bow(c("#F6CF6B","Shiny"),X(Vector3(0,-.046,.014)),.034)
+	blossom(c("#FFFFFF"),c("#F6CF6B"),X(Vector3(0,.008,.014)),.026)
+	for x in range(-3,4):
+		for y in range(-2,4):
+			if absf(x)*.9+absf(y-.8)>3.6:continue
+			cord(c("#FFFDF8"),[Vector3(x*.009,y*.010,-.014),Vector3(x*.010,y*.011,-.034)],.0022)
+func tool_petbubble()->void:
+	for b in [[0,.100,.150],[-.066,.090,.110],[.066,.092,.114],[-.036,.140,.104],[.040,.142,.108],[-.030,.056,.096],[.034,.056,.100]]:blob("#FFFDFB",Vector3(b[0],b[1],0),Vector3(b[2],b[2],.040),"Shiny")
+	blob("#FFFDFB",Vector3(-.070,-.004,0),Vector3(.036,.032,.026),"Shiny")
+	blob("#FFFDFB",Vector3(-.096,-.036,0),Vector3(.021,.019,.018),"Shiny")
+func icon_pets()->void:
+	paw("#F28BA6",Vector3(0,.20,0),.42)
+	flat("heart","#FFE3EA",X(Vector3(0,.150,.052)),Vector2(.110,.104),.016,"Shiny")
+	bow(c("#F6CF6B","Shiny"),X(Vector3(.150,.330,.030),Vector3(0,0,-24)),.100)
 func icon_toys()->void:
 	toy_ball()
 func icon_physics()->void:

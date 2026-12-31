@@ -48,6 +48,10 @@ func run()->void:
 		await party()
 		await routine()
 		tunes()
+	if part in ["","d"]:
+		await zoo()
+		await pet_life()
+		await pet_pages()
 	if part in ["","b"]:
 		await pages()
 		await lights()
@@ -685,3 +689,175 @@ func houses()->void:
 		check(main.cottage.rooms.size()==h.rooms.size(),"moved into "+id)
 		if id=="splash":
 			for i in h.rooms.size():check(main.go_to_room(i),"splash room %d opens"%i)
+
+# --- the pets ---------------------------------------------------------------
+const Pet := preload("res://play/pet.gd")
+const Zoo := preload("res://play/pets_data.gd")
+
+func zoo()->void:
+	check(Zoo.LIST.size()==30 and Zoo.TREATS.size()>=30 and Zoo.WEAR.size()>=40,"30 pets, treats and things to wear")
+	var favs:={}
+	for id in Zoo.LIST:
+		var spec:Dictionary=Zoo.LIST[id]
+		favs[spec.fav]=true
+		check(Zoo.TREATS.has(spec.fav),id+" has a real favourite")
+		var p:=Pet.new(id)
+		root.add_child(p)
+		p.set_process(false)
+		for part_ in ["Body","Head","Eyes","Lids","Hat","Face","Neck","Back"]:check(p.joint(part_)!=null,"%s has %s"%[id,part_])
+		# Every trick starts and ends in the same calm pose, and nothing flies off.
+		for act in Zoo.TRICKS.keys()+[spec.move]:
+			p.act(act,1.)
+			var far:=0.
+			for i in 150:
+				p._process(.02)
+				for j in p._joints.values():
+					if not j.global_position.is_finite():far=INF
+				far=maxf(far,p.joint("Head").global_position.length())
+			check(far<1.2,"%s %s stays together (%.2f)"%[id,act,far])
+			check(p.acting=="","%s %s ends"%[id,act])
+		for i in 160:p._process(.02)
+		check(absf(p.joint("Body").rotation.x)<.45 and p.joint("Body").position.y>-.02,id+" stands up again")
+		for pace in [.5,1.4]:
+			p.pace=pace
+			for i in 40:p._process(.02)
+		p.pace=0.
+		var low:=0.
+		for slot in Zoo.SLOTS:
+			for kind in Zoo.WEAR:
+				if Zoo.WEAR[kind][1]==slot and hash(id+kind)%5==0:
+					p.wear({slot:kind},{kind:"#8CC56F"})
+					low+=p._worn.size()
+		check(low>0.,id+" can dress up")
+		p.dye(["#ff0000","",""])
+		check(p._coat.get_shader_parameter("fur")==Color("#ff0000"),id+" takes a new fur color")
+		p.free()
+	check(favs.size()==30,"thirty different favourites")
+	var odd:Dictionary=Store._clean({"pet":"wolf","pets":{"wolf":{},"kitten":{"name":"   ","bond":-4,"dyes":["red!",7],"wear":{"hat":"nope","neck":5},"colours":{"x":1},"tricks":{"sit":99,"fly":3}},"puppy":9}})
+	check(odd.pet=="" and odd.pets.size()==2 and odd.pets.kitten.name==Zoo.LIST.kitten.call and odd.pets.kitten.bond==0 and odd.pets.kitten.wear.is_empty() and odd.pets.kitten.tricks=={"sit":3},"odd pet data is cleaned")
+
+func wait_for(what:Callable,seconds:float)->bool:
+	var until:=Time.get_ticks_msec()+seconds*1000.
+	while Time.get_ticks_msec()<until:
+		if what.call():return true
+		await process_frame
+	return what.call()
+
+func pet_life()->void:
+	var pets:Node3D=play.pets
+	check(pets.pet==null,"no pet at first")
+	pets.call_pet()
+	pets.wash()
+	pets.use("bed",{})
+	pets.adopt("puppy")
+	check(pets.pet!=null and pets.mine().name==Zoo.LIST.puppy.call,"a puppy moves in")
+	await frames(3)
+	var foot:Rect2=main.placement.footprint
+	check(foot.has_point(Vector2(pets.pet.position.x,pets.pet.position.z)),"it stands in the room")
+	pets.feed(Zoo.LIST.puppy.fav)
+	check(await wait_for(func():return pets.mine().fav,14.),"runs over, eats and finds its favourite")
+	pets._want_in=999.
+	var bond:int=pets.mine().bond
+	# Tricks: two clumsy tries, then learned for good.
+	for i in 3:
+		pets.trick("spin")
+		await create_timer(.15).timeout
+	check(pets.mine().tricks.spin==3 and pets.mine().bond>bond,"three tries teach a trick")
+	pets.trick(Zoo.LIST.puppy.move)
+	check(pets.pet.acting==Zoo.LIST.puppy.move,"its own move needs no lesson")
+	# Bath: soap, rinse, shake, all with a finger.
+	pets.wash()
+	await create_timer(.7).timeout
+	var cam:Camera3D=main.rig
+	var spot:=func()->Vector2:return cam.unproject_position(pets.pet.global_position+Vector3(0,pets.pet.height()*.5*pets.size_(),0))
+	check(pets.grab(cam,spot.call(),0),"a finger lands on it in the tub")
+	for i in 30:pets.drag(cam,spot.call(),Vector2(45,0))
+	check(pets.step=="rinse","soap, then rinse")
+	for i in 30:pets.drag(cam,spot.call(),Vector2(45,0))
+	check(pets.step=="shake","then it shakes")
+	pets.drop()
+	check(await wait_for(func():return pets.job=="",4.) and play.store.data.counts.get("pet_wash",0)==1,"bath is done")
+	pets.brush()
+	pets.grab(cam,spot.call(),0)
+	for i in 40:pets.drag(cam,spot.call(),Vector2(45,0))
+	pets.drop()
+	check(pets.job=="" and play.store.data.counts.get("pet_brush",0)==1,"brushing is done")
+	pets.wash()
+	pets.call_pet()
+	check(pets.job=="" and pets._tools.is_empty(),"a call ends the bath")
+	# Stroking and a tap.
+	var got:=[0]
+	pets.tapped.connect(func():got[0]+=1)
+	pets._clear()
+	pets._air=[]
+	pets.pet.position.y=0.
+	pets._state="stay"
+	if pets.grab(cam,spot.call(),0):
+		pets.drop()
+		check(got[0]==1 and main.hud.play_pad._card.visible,"a tap opens its card")
+		pets.grab(cam,spot.call(),0)
+		for i in 12:pets.drag(cam,spot.call(),Vector2(30,0))
+		pets.drop()
+		check(play.store.data.counts.get("pet_stroke",0)>0 and got[0]==1,"stroking makes it happy")
+	else:check(false,"a finger can reach it")
+	# Fetch.
+	var her:Node3D=play.hero()
+	play.toys.tidy()
+	play.toys.add("ball",her.global_position+Vector3(0,.6,.4),Vector3(.4,.5,.6))
+	pets.fetch(play.toys.bodies[0])
+	check(pets._state=="fetch","it runs after a ball")
+	check(await wait_for(func():return play.store.data.counts.get("pet_fetch",0)==1 or pets._state=="stay",22.),"fetch ends")
+	check(play.store.data.counts.get("pet_fetch",0)==1,"and it brings the ball back")
+	check(is_instance_valid(play.toys.bodies[0]) and not play.toys.bodies[0].freeze,"the ball is free again")
+	# Thought bubbles come and go, and cost nothing when missed.
+	for kind in pets.WANTS:
+		pets._show_want(kind)
+		await frames(1)
+	bond=pets.mine().bond
+	pets._hide_want()
+	check(pets.want=="" and pets.mine().bond==bond,"a missed wish costs nothing")
+	# Furniture for pets, and a nap anywhere.
+	for kind in ["petbasket","pethouse","pettree","pettunnel","petbowls","petbath"]:
+		var n:=0
+		for def in Catalog.get_defs():
+			if def.get("kind","")==kind:
+				n+=1
+				check(not Things.uses(def).is_empty(),def.name+" can be used")
+		check(n==4,"four shapes of "+kind)
+	pets.settle()
+	check(await wait_for(func():return pets.pet.rest=="sleep",16.),"it finds a place to nap")
+	pets.call_pet()
+	check(await wait_for(func():return pets.pet.position.y<.01 and pets.pet.rest!="sleep",6.),"and wakes when called")
+	# A new room, a rename, a save.
+	var from:int=play.room_index()
+	pets.mine().name="Biscuit"
+	play.store.dirty=true
+	if main.cottage.get("rooms",[]).size()>1:main.go_to_room((from+1)%main.cottage.rooms.size())
+	await frames(3)
+	check(pets.pet.position.distance_to(play.hero().position)<3.,"it comes along through doors")
+	var copy:Dictionary=Store._clean(JSON.parse_string(JSON.stringify(play.store.data)))
+	check(copy.pet=="puppy" and copy.pets.puppy.name=="Biscuit" and copy.pets.puppy.tricks.spin==3 and copy.pets.puppy.fav,"it is remembered")
+	pets.adopt("ghost")
+	await frames(2)
+	for id in ["dragon","slime","cloud_bunny","squirrel","unicorn","moon_cat"]:
+		pets.adopt(id)
+		await frames(2)
+		pets.special()
+		await create_timer(.5).timeout
+	check(play.store.data.pets.size()==8,"every friend waits at home")
+	pets.send_home()
+	await frames(2)
+	check(pets.pet==null and pets.get_child_count()<8,"home to rest")
+
+func pet_pages()->void:
+	for kind in ["Fluffy","Farm and water","Magic"]:
+		sheet.open("pets:"+kind)
+		await frames(2)
+	play.pets.adopt("fox")
+	for page in ["pet","pet_food","pet_wear:hat","pet_wear:face","pet_wear:neck","pet_wear:back","pet_colour","pet_tricks"]:
+		sheet.open(page)
+		await frames(2)
+		check(sheet.visible and not sheet.find_children("*","Button",true,false).is_empty(),page+" opens")
+		for b in sheet.find_children("*","Button",true,false):
+			if b.accessibility_name.is_empty() and b.text.is_empty():check(false,page+" has a nameless button")
+	sheet.close()

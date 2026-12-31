@@ -1108,8 +1108,8 @@ func _notification(what: int) -> void:
 
 ## A finger that holds a toy belongs to the toy until it lets go.
 func _toy_event(event:InputEvent)->bool:
-	if play==null or play.toys.held==null:return false
-	var toys:Node3D=play.toys
+	if play==null or play.toys.held==null and play.pets._finger==-9:return false
+	var toys:Node3D=play.toys if play.toys.held else play.pets
 	if event is InputEventScreenDrag and event.index==toys._finger or event is InputEventMouseMotion and toys._finger==-2:
 		toys.drag(rig,event.position,event.relative)
 	elif event is InputEventScreenTouch and event.index==toys._finger and not event.pressed or event is InputEventMouseButton and toys._finger==-2 and event.button_index==MOUSE_BUTTON_LEFT and not event.pressed:
@@ -1165,7 +1165,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if is_instance_valid(hud) and hud.call("is_menu_open"):
 		return
 	if play and not editing and rig.view_name!="free" and touches.is_empty() and (event is InputEventScreenTouch and event.pressed or event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT and not mouse_active):
-		if play.toys.grab(rig,event.position,event.index if event is InputEventScreenTouch else -2):
+		var finger:int=event.index if event is InputEventScreenTouch else -2
+		if play.toys.grab(rig,event.position,finger) or play.pets.grab(rig,event.position,finger):
 			get_viewport().set_input_as_handled()
 			return
 	if event is InputEventScreenTouch:

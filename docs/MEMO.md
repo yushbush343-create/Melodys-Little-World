@@ -180,3 +180,13 @@ Owner asked to skip the walkable whole house and continue with the roadmap.
 - Music box: five tunes written for this game, plus rain, birds and crickets, all generated in code.
 
 New fields live in `user://play/play.json` with checks for bad values; world saves did not change. Reduced motion keeps weather still. Checked on a computer with still pictures and tests only. Not checked: a real phone, live motion, heat, and how the music sounds.
+
+## 2026-12-31: Update plan v16 part 1, pets (0.3.18-qa22b)
+
+- 30 pets, each with its own sculpture, face, voice, favorite treat and special move. 25 tricks, 40 wearables, 30 treats, dyes for fur.
+- Care happens in the room: stroke, feed, wash and rinse, brush, throw a toy to fetch. The pet stands beside Melody on the camera's side so she never hides it.
+- 24 pieces of pet furniture. The catalog now has 572 pieces.
+- Pet data lives in `user://play/play.json` and is checked on load. World saves keep their version, but rooms with pet furniture do not open in older builds.
+- Rule one of the update plan (creative, lively, expressive, detailed) was checked with film strips of all 30 special moves.
+
+Not checked: a real phone, live motion, heat, and the pet voices by ear. Part 2 is the heart shop, outfit book and ease-of-use fixes.

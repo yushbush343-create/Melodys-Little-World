@@ -241,6 +241,42 @@ func _strike(pitch:float,loud:float)->void:
 	key.pitch_scale=clampf(pitch,.25,4.)
 	key.play()
 
+var _throat:AudioStreamPlayer
+var _voices:={}
+
+## A pet's own small voice, made from six numbers.
+func voice(id:String,spec:Array,pitch:float)->void:
+	if _paused or not is_enabled() or DisplayServer.get_name()=="headless":return
+	if _throat==null:
+		_throat=AudioStreamPlayer.new()
+		add_child(_throat)
+	if not _voices.has(id):_voices[id]=_pet_call(spec)
+	_throat.stream=_voices[id]
+	_throat.volume_db=_one.volume_db+3.
+	_throat.pitch_scale=pitch*randf_range(.95,1.06)
+	_throat.play()
+
+# [start Hz, end Hz, seconds, wobble, buzz, repeats]
+static func _pet_call(spec:Array)->AudioStreamWAV:
+	var out:=AudioStreamWAV.new()
+	out.format=AudioStreamWAV.FORMAT_16_BITS
+	out.mix_rate=22050
+	var one:=int(spec[2]*22050.)
+	var gap:=int(.06*22050.)
+	var bytes:=PackedByteArray()
+	bytes.resize((one+gap)*int(spec[5])*2)
+	var phase:=0.
+	for i in one*int(spec[5])+gap*(int(spec[5])-1):
+		var j:=i%(one+gap)
+		if j>=one:continue
+		var k:=j/float(one)
+		phase+=TAU*lerpf(spec[0],spec[1],k*k)*(1.+spec[3]*.05*sin(TAU*7.*i/22050.))/22050.
+		var soft:=sin(phase)+.30*sin(phase*2.)+.12*sin(phase*3.)
+		var rough:=sin(phase)*(.6+.4*sin(phase*.5))+.5*sin(phase*2.+.6*sin(phase))
+		bytes.encode_s16(i*2,int(lerpf(soft,rough,clampf(spec[4],0.,1.))*smoothstep(0.,.10,k)*(1.-smoothstep(.45,1.,k))*9500.))
+	out.data=bytes
+	return out
+
 func note(pitch:float)->void:
 	if _paused or not is_enabled() or DisplayServer.get_name()=="headless":return
 	_strike(pitch,4.)
