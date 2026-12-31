@@ -8,11 +8,11 @@ func _initialize()->void:
 	for path:String in Atelier.get_presets().map(func(row):return Atelier.path_for(row.id))+Atelier.warm_paths():
 		var model:Node=load(path).instantiate()
 		for mesh in model.find_children("*","MeshInstance3D",true,false):
-			for i in mesh.mesh.get_surface_count():
-				var kind:=Atelier.shader_kind(mesh.mesh.surface_get_material(i))
+			for own in Atelier.worn_materials(mesh):
+				var kind:=Atelier.shader_kind(own)
 				if seen.has(kind):continue
 				seen[kind]=true
-				var mat:BaseMaterial3D=mesh.mesh.surface_get_material(i).duplicate()
+				var mat:BaseMaterial3D=own.duplicate()
 				for t in BaseMaterial3D.TEXTURE_MAX:mat.set_texture(t,null)
 				var a:=[];a.resize(Mesh.ARRAY_MAX)
 				a[Mesh.ARRAY_VERTEX]=PackedVector3Array([Vector3.ZERO,Vector3(.001,0,0),Vector3(0,.001,0)])

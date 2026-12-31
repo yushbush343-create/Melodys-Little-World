@@ -70,8 +70,8 @@ func apply(options: Dictionary) -> Dictionary:
 			vp.scaling_3d_scale = _options.scale
 			# High, Balanced and Battery all render original full-resolution mesh.
 			vp.mesh_lod_threshold = 0.0
-			# Keep MSAA off: sub-native scale + MSAA has caused a Mali memory leak.
-			vp.msaa_3d = Viewport.MSAA_DISABLED
+			# MSAA only at native scale: sub-native scale + MSAA has caused a Mali memory leak.
+			vp.msaa_3d = Viewport.MSAA_4X if _options.scale >= 1.0 else Viewport.MSAA_DISABLED
 		if is_instance_valid(_sun):
 			_sun.shadow_enabled = _options.shadows
 			_sun.light_energy = 0.55 if _options.lighting else 0.0

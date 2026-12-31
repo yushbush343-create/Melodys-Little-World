@@ -569,9 +569,9 @@ func wrist(id:String)->void:
 				candy(X(Vector3(0,-.010,r+.024),Vector3(0,0,20)),.036)
 
 # A sock over her whole foot, in stripes if there are two parts. Shoes go over it.
-func sock(part:String,top:float,part2:="",stripes:=1,off:=.002)->void:
+func sock(part:String,top:float,part2:="",stripes:=1,off:=.0045)->void:
 	for k in stripes:
-		sheet(part2 if k%2 else part,range(7).map(func(i):return PackedVector3Array(range(56).map(func(j):return sole(lerpf(top,-.083,(k+i/6.)/stripes),TAU*j/56.,off)))),true)
+		sheet(part2 if k%2 else part,range(19 if stripes==1 else 7).map(func(i):return PackedVector3Array(range(56).map(func(j):return sole(lerpf(top,-.083,(k+i/(18. if stripes==1 else 6.))/stripes),TAU*j/56.,off)))),true)
 	sheet(part,[PackedVector3Array(range(56).map(func(j):return sole(-.083,TAU*j/56.,off))),PackedVector3Array(range(56).map(func(_j):return Vector3(0,-.083,.02)))])
 
 func leg(id:String)->void:

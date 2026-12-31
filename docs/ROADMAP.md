@@ -130,7 +130,7 @@ No live code, build or test claims without evidence. Keep plan, memo, design and
 
 ## Reference plush atelier (2026-12-30)
 - [x] Build and verify twenty additional reference-inspired private models IDs 61–80 with individually tailored costumes, plush materials, separate optional props and new signature motions. [Plush atelier QA](REFERENCE-PLUSH-ATELIER-QA.md).
-- [x] Collector 1-60 in the QA22B game: picker, clothing, dyes, saves, run/sneak/skip, shared hats, back pieces, dresses, shoes and held things, 9 moods, 26 idles, 49 emotes, 251 handmade designs (auras, halos, wings, outfits, jewellery, patches, capes, belts, tails, earrings, gloves, socks, little friends, floor pieces) with size, side and glow controls, packed APK 0.3.12. Phone check and models 61-80 stay open.
+- [x] Collector 1-60 in the QA22B game: picker, clothing, dyes, saves, run/sneak/skip, shared hats, back pieces, dresses, shoes and held things, 9 moods, 26 idles, 49 emotes, 968 handmade designs (24 matching sets with rings, new ears, ear charms, skins, coats and petticoats, 69 more stickers, auras, halos, wings, outfits, jewellery, patches, capes, belts, tails, earrings, gloves, socks, little friends, floor pieces) with size, side and glow controls, packed APK 0.3.13. Phone check and models 61-80 stay open.
 - [ ] Integrate all 80 current models (collector IDs 1–60 plus plush atelier IDs 61–80) with optional equipment, wardrobe, all-camera animation/emote controls, autonomy and appearance persistence into private QA22B game. Build and verify Android APK/device.
 
 ### Reference reconstruction visual gate (supersedes draft acceptance)

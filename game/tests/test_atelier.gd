@@ -77,7 +77,7 @@ func check_moves(actor:Atelier,smooth:bool)->void:
 func check_designs(game:Node,actor:Atelier)->void:
 	var offered:=func()->Array:return actor.get_options().map(func(row):return row.slot)
 	ok("aura_glow" not in offered.call() and "eye_size" in offered.call(),"tuning is offered only for what she wears")
-	for id in Atelier.Designs.AURA:
+	for id in Atelier.SHARED.shared_aura:
 		game._wardrobe_choice("shared_aura",id)
 		var motes:Array=actor._shared.shared_aura.nodes.slice(0,-1)
 		var seen:int=motes.filter(func(m):return m.visible).size()
@@ -89,7 +89,7 @@ func check_designs(game:Node,actor:Atelier)->void:
 				ok(not (p.z>.52 and p.y>.4 and p.y<1.18) or mote.scale.x<.45,id+" keeps her face clear")
 		game._wardrobe_choice("aura_amount","many")
 		actor.animate("idle",.1,0.,0.)
-		ok(motes.filter(func(m):return m.visible).size()>maxi(seen,Atelier.Designs.AURA[id][3]),id+" can have more motes")
+		ok(motes.filter(func(m):return m.visible).size()>maxi(seen,Atelier.SHARED.shared_aura[id][3]),id+" can have more motes")
 		var before:Array=motes.map(func(m):return m.transform)
 		actor.animate("idle",.5,0.,0.,0.,"",true)
 		ok(motes.map(func(m):return m.transform)==before,id+" rests under reduced motion")
@@ -123,6 +123,44 @@ func check_designs(game:Node,actor:Atelier)->void:
 	ok(actor.find_child("Small_back_puff",true,false).visible,"her puff returns")
 	for bad in [{"shared_aura":"nope"},{"eye_size":"giant"},{"patch_nose":"heart"}]:ok(not Atelier.is_valid_state({"model":actor.entry.id,"shared":bad}),"refuses %s"%bad)
 
+# Skins, new ears and the layers worn over one another.
+func check_layers(game:Node,actor:Atelier)->void:
+	for spot in Atelier.SHARED:
+		var names:Array=Atelier.SHARED[spot].values().map(func(row):return row[0])
+		for name_ in names:ok(names.count(name_)==1,"%s has one %s"%[spot,name_])
+	for spot in Atelier.Designs.SETS.data:ok(Atelier.Designs.SETS.data[spot].size()>=20,"twenty or more new "+spot)
+	var hood:MeshInstance3D=actor.find_child(Atelier.BARE.Head,true,false)
+	var cloth:=range(hood.mesh.get_surface_count()).filter(func(i):return hood.mesh.surface_get_material(i).resource_name.begins_with("Hood"))[0] as int
+	var own:=hood.get_active_material(cloth)
+	for id in Atelier.SHARED.shared_skin:
+		game._wardrobe_choice("shared_skin",id)
+		ok(hood.get_active_material(cloth).albedo_color.is_equal_approx(Color(Atelier.SHARED.shared_skin[id][1].Fur)) and hood.get_active_material(cloth).detail_mask!=null,id+" skin colours and prints her hood")
+	game._wardrobe_choice("skin_print","none")
+	ok(not hood.get_active_material(cloth).detail_enabled,"a skin can go without its print")
+	for spot in ["skin_print","shared_skin"]:game._wardrobe_choice(spot,"original")
+	ok(hood.get_active_material(cloth)==own,"her own skin returns")
+	var ids:Array=Atelier.Designs.SETS.data.shared_ears.keys()
+	for id in ids:
+		game._wardrobe_choice("shared_ears",id)
+		ok(actor._ears.all(func(m):return not m.visible),id+" ears replace her own")
+		for spot in ["shared_earcharm","patch_ear_l"]:game._wardrobe_choice(spot,Atelier.SHARED[spot].keys()[0])
+		for node in actor._shared.shared_earcharm.nodes+actor._shared.patch_ear_l.nodes:ok(node.position.length()<.6,id+" ears hold charms and stickers")
+	game._wardrobe_choice("ear_match","match")
+	var ear:Array=actor._shared_parts("shared_ears")["shared_ears/%s/Fluff ear"%ids[-1]][0]
+	ok(ear[0].get_active_material(ear[1])==own,"new ears can match her hood")
+	for spot in ["ear_match","shared_ears","shared_earcharm","patch_ear_l"]:game._wardrobe_choice(spot,"original")
+	ok(actor._ears.all(func(m):return m.visible),"her own ears return")
+	# A belt goes round a coat, two necklaces hang apart and a ring fits over a glove.
+	game._wardrobe_choice("shared_waist",ids[0])
+	var slim:float=actor._shared.shared_waist.nodes[0].scale.x
+	for spot in ["shared_over","shared_neck","shared_neck2","shared_ring"]:game._wardrobe_choice(spot,ids[0])
+	ok(actor._shared.shared_waist.nodes[0].scale.x>slim,"a belt goes round a coat")
+	ok(actor._shared.shared_neck2.nodes[0].position.y<actor._shared.shared_neck.nodes[0].position.y-.02,"two necklaces hang apart")
+	var bare:float=actor._shared.shared_ring.nodes[0].scale.x
+	game._wardrobe_choice("shared_gloves",ids[0])
+	ok(actor._shared.shared_ring.nodes[0].scale.x>bare,"a ring fits over a glove")
+	for spot in ["shared_waist","shared_over","shared_neck","shared_neck2","shared_ring","shared_gloves"]:game._wardrobe_choice(spot,"original")
+
 func check_warmup()->void:
 	var warm:ArrayMesh=load("res://scene/atelier_warmup.tres")
 	var kinds:={}
@@ -131,7 +169,7 @@ func check_warmup()->void:
 		var model:Node=load(path).instantiate()
 		var missing:=0
 		for mesh in model.find_children("*","MeshInstance3D",true,false):
-			for i in mesh.mesh.get_surface_count():missing+=int(not kinds.has(Atelier.shader_kind(mesh.mesh.surface_get_material(i))))
+			for mat in Atelier.worn_materials(mesh):missing+=int(not kinds.has(Atelier.shader_kind(mat)))
 		ok(missing==0,path+" shaders are all warmed")
 		model.free()
 func run()->void:
@@ -155,7 +193,9 @@ func run()->void:
 			continue
 		check_feet(actor)
 		if id=="atelier_21":ok(Atelier.fit(actor.find_child("Body",true,false)).is_equal_approx(Atelier.SEWN_ON),"belts are sewn on this body")
-		if id=="atelier_21":check_designs(game,actor)
+		if id=="atelier_21":
+				check_designs(game,actor)
+				check_layers(game,actor)
 		ok(not room.get_character_model().visible,id+" hides hero")
 		ok(actor._slots.size()==row.slots.size(),id+" slots")
 		for slot in row.slots:ok(actor._slots.has(slot[0]),id+" slot "+slot[0])
@@ -183,7 +223,7 @@ func run()->void:
 					ok(actor.get_wardrobe_state().choices[spot]==piece,id+" tunes "+spot)
 					continue
 				var worn:Dictionary=actor._shared.get(spot,{"nodes":[]})
-				ok(not worn.nodes.is_empty() and worn.nodes.all(func(n):return n.is_inside_tree() and n.get_child_count()>0) and actor.get_wardrobe_state().choices[spot]==piece,id+" wears "+piece)
+				ok((spot=="shared_skin" or not worn.nodes.is_empty()) and worn.nodes.all(func(n):return n.is_inside_tree() and n.get_child_count()>0) and actor.get_wardrobe_state().choices[spot]==piece,id+" wears "+piece)
 		var bone:Node=actor.find_child("Back",true,false)
 		for list in actor._slots.values():
 			for mesh in list:

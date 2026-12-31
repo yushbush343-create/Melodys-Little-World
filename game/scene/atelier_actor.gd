@@ -80,7 +80,11 @@ const GROW := {"hat_size":Vector3(0,.2,0),"halo_size":Vector3(0,.42,-.03),"back_
 # Joints a borrowed piece may hang from.
 const BONES := {"shared_hat":["Head"],"shared_back":["Back"],"shared_dress":["Body","Arm_L","Arm_R"],"shared_shoes":["Foot_L","Foot_R","Shin_L","Shin_R"],
 	"shared_halo":["Head"],"shared_clip":["Head"],"shared_face":["Head"],"shared_eyes":["Eye_L","Eye_R"],"shared_neck":["Body"],"shared_wrist":["Forearm_L","Forearm_R"],
-	"shared_cape":["Body"],"shared_waist":["Body"],"shared_tail":["Body"],"shared_earring":["Head"],"shared_mouth":["Head"],"shared_gloves":["Forearm_L","Forearm_R"],"shared_legs":["Foot_L","Foot_R"],"shared_friend":["Stand"],"shared_ground":["Stand"]}
+	"shared_cape":["Body"],"shared_waist":["Body"],"shared_tail":["Body"],"shared_earring":["Head"],"shared_mouth":["Head"],"shared_gloves":["Forearm_L","Forearm_R"],"shared_legs":["Foot_L","Foot_R"],"shared_friend":["Stand"],"shared_ground":["Stand"],
+	"shared_ears":["Ear_L","Ear_R"],"shared_earcharm":["Ear_L","Ear_R"],"shared_ring":["Forearm_L","Forearm_R"],"shared_over":["Body"],"shared_under":["Body"],"shared_neck2":["Body"],"shared_clip2":["Head"]}
+# Which parts of her own cloth each colour of a skin covers, and which are printed.
+const SKIN := {"Fur":["Hood"],"Cream":["Arm","Belly","Feet","Tail","Face"],"Trim":["Edge","Seam"]}
+const PRINTED := ["Hood","Feet","Tail"]
 # Bare body parts that say how much to stretch a borrowed piece.
 const BARE := {"Head":"Hood_and_inset_ivory_mask","Body":"Plump_ivory_belly","Arm_L":"Ivory_upper_arm_L","Arm_R":"Ivory_upper_arm_R","Foot_L":"Flat_standing_foot_L","Foot_R":"Flat_standing_foot_R","Forearm_L":"Ivory_plush_paw_L","Forearm_R":"Ivory_plush_paw_R"}
 # Pieces pinned to the body that fill the space a shared back piece needs.
@@ -113,6 +117,7 @@ var _swings:Array[Node3D]=[]
 var _drift:=0.
 var _lamp:OmniLight3D
 var _grown:Dictionary={}
+var _ears:Array[MeshInstance3D]=[]
 
 static func find_entry(id:Variant)->Dictionary:
 	for row:Dictionary in INDEX.data:
@@ -205,6 +210,7 @@ func setup(id:String)->bool:
 		mesh.layers=2
 		var slot:String=mesh.get_meta("extras",{}).get("wardrobe_slot","")
 		if not slot.is_empty():_slots.get_or_add(slot,[]).append(mesh)
+		elif mesh.get_parent().name.begins_with("Ear_"):_ears.append(mesh)
 		for i in mesh.mesh.get_surface_count():
 			var mat:=mesh.get_active_material(i) as BaseMaterial3D
 			_dyes.get_or_add(mat.resource_name,[]).append([mesh,i,mat])
@@ -220,14 +226,23 @@ func apply(state:Dictionary)->void:
 		for mesh in _slots[slot]:mesh.visible=slot not in removed and not _covered(slot,mesh)
 	var puff:MeshInstance3D=_model.find_child("Small_back_puff",true,false)
 	puff.visible=not _covered("",puff)
+	for mesh in _ears:mesh.visible=not _state.get("shared",{}).has("shared_ears")
 	for spot in SHARED:
 		if not Designs.TUNE.has(spot):_wear_shared(spot,_state.get("shared",{}).get(spot,""))
 	_fit_to_outfit()
 	var colors:Dictionary=_state.get("dyes",{})
 	for part in _dyes:_paint(_dyes[part],colors.get(part,""))
+	_paint_skin(colors)
 	for spot in _shared:
+		if spot=="shared_skin":continue
 		var parts:=_shared_parts(spot)
 		for part in parts:_paint(parts[part],colors.get(part,""))
+	if _tuned("ear_match",0.)>0.:
+		var hood:MeshInstance3D=_model.find_child(BARE.Head,true,false)
+		for i in hood.mesh.get_surface_count():
+			var mat:=hood.get_active_material(i)
+			if mat.resource_name.begins_with("Hood"):
+				for ref in _shared_parts("shared_ears").get("shared_ears/%s/Fluff ear"%_shared.shared_ears.id,[]):ref[0].set_surface_override_material(ref[1],mat)
 
 func _paint(refs:Array,color:String)->void:
 	var dyed:BaseMaterial3D=null
@@ -238,8 +253,51 @@ func _paint(refs:Array,color:String)->void:
 			if dyed.emission_enabled and dyed.resource_name.begins_with("Glow"):dyed.emission=Color(color)
 		ref[0].set_surface_override_material(ref[1],dyed)
 
+# A skin goes over her own cloth, under any colour she picked herself.
+func _paint_skin(colors:Dictionary)->void:
+	if not _shared.has("shared_skin"):return
+	var id:String=_shared.shared_skin.id
+	var made:Array=SHARED.shared_skin[id]
+	var tone:=func(name_:String)->Color:return Color(colors.get("shared_skin/%s/%s"%[id,name_],made[1][name_]))
+	var zoom:=_tuned("skin_print")
+	for part in SKIN:
+		for cloth in _dyes:
+			var kind:String=cloth.get_slice(" ",0)
+			if kind not in SKIN[part] or colors.has(cloth):continue
+			for ref in _dyes[cloth]:ref[0].set_surface_override_material(ref[1],skin_material(ref[2],tone.call(part),id if kind in PRINTED and zoom>0. else "",tone.call("Print"),zoom))
+
+# What a mesh may be drawn with: its own cloth, and that cloth under a printed skin.
+static func worn_materials(mesh:MeshInstance3D)->Array:
+	var out:=[]
+	for i in mesh.mesh.get_surface_count():
+		var own:Material=mesh.mesh.surface_get_material(i)
+		out.append(own)
+		if own.resource_name.get_slice(" ",0) in SKIN.values().reduce(func(a,b):return a+b,[]):
+			for id in ["",SHARED.shared_skin.keys()[0]]:out.append(skin_material(own,Color.WHITE,id,Color.WHITE))
+	return out
+
+static func skin_material(own:BaseMaterial3D,color:Color,print_:String,ink:Color,zoom:=1.)->BaseMaterial3D:
+	var out:BaseMaterial3D=own.duplicate()
+	out.albedo_color=color
+	out.albedo_texture=null
+	if print_.is_empty():return out
+	var dot:=Image.create(1,1,false,Image.FORMAT_RGBA8)
+	dot.fill(ink)
+	out.normal_enabled=false
+	out.uv1_triplanar=true
+	out.uv1_triplanar_sharpness=6.
+	out.uv1_scale=Vector3.ONE*6.*zoom
+	out.detail_enabled=true
+	out.detail_mask=load(DIR+"shared/print_%s.res"%print_)
+	out.detail_albedo=ImageTexture.create_from_image(dot)
+	return out
+
 func _shared_parts(spot:String)->Dictionary:
 	var out:={}
+	if spot=="shared_skin":
+		for part in SHARED.shared_skin[_shared[spot].id][1]:
+			out["%s/%s/%s"%[spot,_shared[spot].id,part]]=_dyes[_dyes.keys().filter(func(k):return k.get_slice(" ",0) in SKIN.get(part,["Hood"]))[0]]
+		return out
 	for node in _shared[spot].nodes:
 		for mesh:MeshInstance3D in node.find_children("*","MeshInstance3D",true,false):
 			for i in mesh.mesh.get_surface_count():
@@ -255,11 +313,17 @@ func _covered(slot:String,mesh:Node)->bool:
 	var joint:=str(mesh.get_parent().name)
 	if worn.has("shared_dress") and joint in ["Body","Arm_L","Arm_R","Leg_L","Leg_R"] or (worn.has("shared_shoes") or worn.has("shared_legs")) and joint in BONES.shared_shoes:return true
 	if worn.has("shared_face") and "eyewear" in slot:return true
+	if worn.has("shared_ears") and joint.begins_with("Ear_"):return true
 	if worn.has("shared_tail") and mesh.name=="Small_back_puff":return true
 	if worn.has("shared_gloves") and "mitten" in slot:return true
-	return worn.has("shared_hat") and _model.find_child("Head",true,false).is_ancestor_of(mesh) and not FACE_SLOTS.any(func(word):return word in slot)
+	# A new hair clip needs the place of her own on that side.
+	var head:Node3D=_model.find_child("Head",true,false)
+	if (worn.has("shared_clip") or worn.has("shared_clip2")) and head.is_ancestor_of(mesh) and not joint.begins_with("Ear_") and not joint.begins_with("Eye_") and not FACE_SLOTS.any(func(word):return word in slot):
+		var side:float=(_within(head,mesh)*mesh.get_aabb()).get_center().x
+		if worn.has("shared_clip") and side<-.10 or worn.has("shared_clip2") and side>.10:return true
+	return worn.has("shared_hat") and head.is_ancestor_of(mesh) and not FACE_SLOTS.any(func(word):return word in slot)
 
-static func shared_path(spot:String,id:String)->String:return DIR+"shared/%s_%s.scn"%["patch" if Designs.PLACES.has(spot) else spot,id]
+static func shared_path(spot:String,id:String)->String:return DIR+"shared/%s_%s.scn"%["patch" if Designs.PLACES.has(spot) else "held" if spot.begins_with("hold_") else Designs.LAYERS.get(spot,spot),id]
 
 # Maps a unit box to a bare body part, so a piece cut for one model fits another.
 # A dress keeps its height: every model's legs start at the same place.
@@ -280,6 +344,8 @@ static func warm_paths()->Array:
 	for spot in SHARED:
 		if BONES.has(spot) or spot=="shared_aura" or Designs.PLACES.has(spot):
 			for id in SHARED[spot]:out[shared_path(spot,id)]=true
+	for id in SHARED.hold_right:
+		if not Props.HELD.has(id):out[shared_path("hold_right",id)]=true
 	return out.keys()
 
 func _wear_shared(spot:String,id:String)->void:
@@ -303,17 +369,22 @@ func _wear_shared(spot:String,id:String)->void:
 		var motes:=piece.get_children()
 		var kinds:=motes.size()-1
 		var on:Node3D=_model if spot=="shared_aura" else _model.find_child(Designs.PLACES[spot][1],true,false)
-		for i in (int(Designs.AURA[id][3]*Designs.TUNE.aura_amount[1].many[1]) if spot=="shared_aura" else 1):
+		for i in (int(SHARED.shared_aura[id][3]*Designs.TUNE.aura_amount[1].many[1]) if spot=="shared_aura" else 1):
 			nodes.append(motes[i%maxi(1,kinds)].duplicate())
 		if spot=="shared_aura":nodes.append(motes[kinds].duplicate())
 		for node in nodes:on.add_child(node)
 		piece.free()
-	else:
-		nodes.append(Props.build(id))
+	elif spot!="shared_skin":
+		if Props.HELD.has(id):nodes.append(Props.build(id))
+		else:
+			var piece:Node3D=load(shared_path(spot,id)).instantiate()
+			nodes.append(piece.get_child(0).duplicate())
+			piece.free()
 		_moves.nodes.Body.add_child(nodes[0])
 	_shared[spot]={"id":id,"nodes":nodes}
 
 func _tuned(slot:String,normal:=1.)->float:
+	if not Designs.TUNE[slot][2].is_empty() and not Designs.TUNE[slot][2].any(func(spot):return _shared.has(spot)):return normal
 	var choice:String=_state.get("shared",{}).get(slot,"")
 	return Designs.TUNE[slot][1][choice][1] if not choice.is_empty() else normal
 
@@ -332,31 +403,59 @@ func _fit_to_outfit()->void:
 	for slot in ["eye_size","ear_size"]:
 		for joint in (["Eye_L","Eye_R"] if slot=="eye_size" else ["Ear_L","Ear_R"]):
 			for mesh in _model.find_child(joint,true,false).get_children():
-				if not mesh is MeshInstance3D and not _is_shared(mesh,"shared_eyes"):continue
+				if not mesh is MeshInstance3D and not _is_shared(mesh,"shared_eyes") and not _is_shared(mesh,"shared_ears"):continue
 				if not _grown.has(mesh):_grown[mesh]=mesh.transform
 				mesh.transform=Transform3D(Basis.from_scale(Vector3.ONE*_tuned(slot)),Vector3.ZERO)*_grown[mesh]
 	if _shared.has("shared_friend") and _tuned("friend_side")<0.:
 		for node:Node3D in _shared.shared_friend.nodes:node.position.x-=2.*GROW.friend_size.x
-	if _shared.has("shared_neck"):
-		var node:Node3D=_shared.shared_neck.nodes[0]
-		node.hide()
-		var hit:=_touch("Body",Vector3(0,.145,1),Vector3(0,0,-1))
-		node.show()
-		# Only its front moves out to clear a collar or bib.
-		var room:=clampf(hit.origin.z+.012-.150,0.,.09)
-		node.transform=Transform3D(Basis.from_scale(Vector3(1,1,1.+room/.30)),Vector3(0,0,room*.5))*fit(node.get_parent())
-	if _shared.has("shared_waist"):
-		var node:Node3D=_shared.shared_waist.nodes[0]
-		var hung:Array=[node]
-		for spot in ["shared_cape","shared_tail","shared_neck"]:
-			if _shared.has(spot):hung.append_array(_shared[spot].nodes)
-		for part in hung:part.hide()
+	if _shared.has("shared_clip2"):
+		var node:Node3D=_shared.shared_clip2.nodes[0]
+		node.transform=Transform3D(Basis.from_scale(Vector3(-1,1,1)))*fit(node.get_parent())
+	if _shared.has("shared_ring"):
+		# Every paw, and any glove on it, is round in its own way.
+		var hung:=_hide_worn(["shared_ring","shared_wrist"])
+		for node:Node3D in _shared.shared_ring.nodes:
+			var joint:=str(node.get_parent().name)
+			var side:=-1. if joint.ends_with("L") else 1.
+			var turn:=Basis(Quaternion(Vector3.DOWN,Vector3(side*.52,-.72,.46).normalized()))
+			var middle:=Vector3(side*.012,-.024,.010)+turn*Vector3(0,-.044,0)
+			var shift:=Vector3.ZERO
+			var wide:=0.
+			for i in 8:
+				var out:=turn*Vector3(sin(TAU*i/8.),0,cos(TAU*i/8.))
+				var r:=(_touch(joint,middle+out*.3,-out).origin-middle).dot(out)
+				if r<.02 or r>.11:r=.0525
+				shift+=out*r*.25
+				wide+=r/8.
+			# The hoop is sewn .0575 wide, so its middle runs in the fur.
+			var grow:=Basis.from_scale(Vector3.ONE*wide/.0575)
+			node.transform=Transform3D(grow,middle+shift-grow*middle)*fit(node.get_parent())
+		for part in hung:part.show()
+	# Outer layers first, so belts and then necklaces lie on top of them.
+	for spot in ["shared_over","shared_waist"]:
+		if not _shared.has(spot):continue
+		var node:Node3D=_shared[spot].nodes[0]
+		var hung:=_hide_worn([spot,"shared_waist","shared_cape","shared_tail","shared_neck","shared_neck2","shared_under"])
 		# As wide and deep as whatever dress she has on, plus a hair. A bag on one hip does not count.
 		var reach:=[Vector3.RIGHT,Vector3.LEFT,Vector3.BACK,Vector3.FORWARD].map(func(d):return absf(_touch("Body",Vector3(0,.052,0)+d,-d,true).origin.dot(d)))
 		for part in hung:part.show()
 		var wide:=clampf((minf(reach[0],reach[1])+.006)/.200,.85,1.5)
 		var deep:=clampf(((reach[2]+reach[3])*.5+.006)/.164,.85,1.6)
 		node.transform=Transform3D(Basis.from_scale(Vector3(wide,1,deep)),Vector3(0,0,(reach[2]-reach[3])*.5-.016*deep))*SEWN_ON
+	if _shared.has("shared_neck") or _shared.has("shared_neck2"):
+		var hung:=_hide_worn(["shared_neck","shared_neck2"])
+		var hit:=_touch("Body",Vector3(0,.145,1),Vector3(0,0,-1))
+		for part in hung:part.show()
+		# Only its front moves out to clear a collar or bib.
+		var room:=clampf(hit.origin.z+.012-.150,0.,.09)
+		for spot in ["shared_neck","shared_neck2"]:
+			if not _shared.has(spot):continue
+			var node:Node3D=_shared[spot].nodes[0]
+			# The second one hangs lower and a little wider than the first.
+			var layer:=Transform3D(Basis.from_scale(Vector3(1.10,1.,1.10)),Vector3(0,-.030,.004)) if spot=="shared_neck2" else Transform3D.IDENTITY
+			node.transform=Transform3D(Basis.from_scale(Vector3(1,1,1.+room/.30)),Vector3(0,0,room*.5))*layer*fit(node.get_parent())
+	if _shared.has("shared_earcharm"):
+		for node:Node3D in _shared.shared_earcharm.nodes:node.transform=_touch(str(node.get_parent().name),Vector3.ZERO,Vector3.FORWARD)
 	for spot in Designs.PLACES:
 		if not _shared.has(spot):continue
 		var place:Array=Designs.PLACES[spot]
@@ -375,13 +474,28 @@ func _fit_to_outfit()->void:
 		var glow:=_tuned("aura_glow")
 		_lamp.visible=glow>0.
 		_lamp.light_energy=.45*glow
-		_lamp.light_color=Color(_state.get("dyes",{}).get("shared_aura/%s/Glow light"%_shared.shared_aura.id,Designs.AURA[_shared.shared_aura.id][1]["Glow light"]))
+		_lamp.light_color=Color(_state.get("dyes",{}).get("shared_aura/%s/Glow light"%_shared.shared_aura.id,SHARED.shared_aura[_shared.shared_aura.id][1]["Glow light"]))
 		var halo:Node3D=_shared.shared_aura.nodes[-1]
 		halo.visible=glow>0.
 		halo.position=Vector3(0,.62,0)
 		halo.scale=Vector3.ONE*(.65+.35*glow)
 
+func _hide_worn(spots:Array)->Array:
+	var out:=[]
+	for spot in spots:
+		if _shared.has(spot):out.append_array(_shared[spot].nodes)
+	for part in out:part.hide()
+	return out
+
 func _is_shared(node:Node,spot:String)->bool:return _shared.has(spot) and node in _shared[spot].nodes
+
+static func _within(bone:Node3D,mesh:Node3D)->Transform3D:
+	var at:=mesh.transform
+	var up:=mesh.get_parent()
+	while up!=bone:
+		at=up.transform*at
+		up=up.get_parent()
+	return at
 
 # Where a line toward this joint first meets what she shows there, facing out.
 func _touch(joint:String,from:Vector3,toward:Vector3,trunk:=false)->Transform3D:
@@ -391,23 +505,20 @@ func _touch(joint:String,from:Vector3,toward:Vector3,trunk:=false)->Transform3D:
 		if trunk and LIMBS.any(func(limb):return _model.find_child(limb,true,false).is_ancestor_of(m)):return false
 		# Faces and ears take a sticker on the hood itself, not on a hat or glasses.
 		if joint=="Head":return str(m.name)==BARE.Head
+		if joint.begins_with("Ear") and _shared.has("shared_ears"):return _shared.shared_ears.nodes.any(func(n):return n.is_ancestor_of(m))
 		if joint.begins_with("Ear"):return str(m.name).begins_with("Padded_ear") or m.get_meta("extras",{}).get("wardrobe_slot","").begins_with("ear_facing")
 		return true)
 	var starts:=[from]
 	if joint.begins_with("Ear"):
 		# Every ear is folded its own way: aim at its middle, then around it.
-		var pad:MeshInstance3D=meshes.filter(func(m):return str(m.name).begins_with("Padded_ear"))[0]
-		var box:=pad.transform*pad.get_aabb()
+		var pad:MeshInstance3D=meshes[0] if _shared.has("shared_ears") else meshes.filter(func(m):return str(m.name).begins_with("Padded_ear"))[0]
+		var box:=_within(bone,pad)*pad.get_aabb()
 		starts=[Vector2(.5,.62),Vector2(.4,.62),Vector2(.6,.62),Vector2(.5,.45),Vector2(.35,.4),Vector2(.65,.4),Vector2(.5,.8)].map(func(q):return Vector3(box.position.x+box.size.x*q.x,box.position.y+box.size.y*q.y,1.))
 	var best:=Transform3D(Basis.looking_at(toward),from+toward*.85)
 	for start in starts:
 		var near:=INF
 		for mesh:MeshInstance3D in meshes:
-			var at:=mesh.transform
-			var up:=mesh.get_parent()
-			while up!=bone:
-				at=up.transform*at
-				up=up.get_parent()
+			var at:=_within(bone,mesh)
 			var back:=at.affine_inverse()
 			if mesh.get_aabb().intersects_ray(back*start,back.basis*toward)==null:continue
 			var hit:=mesh.mesh.generate_triangle_mesh().intersect_ray(back*start,(back.basis*toward).normalized())
@@ -435,7 +546,7 @@ func _sway(dt:float,speed:float,still:bool)->void:
 	if not _shared.has("shared_aura"):return
 	_drift+=0. if still else dt*_tuned("aura_speed")
 	var motes:Array=_shared.shared_aura.nodes
-	var row:Array=Designs.AURA[_shared.shared_aura.id]
+	var row:Array=SHARED.shared_aura[_shared.shared_aura.id]
 	var count:=int(row[3]*_tuned("aura_amount"))
 	for i in motes.size()-1:
 		motes[i].visible=i<count
@@ -579,7 +690,7 @@ func animate(clip:String,dt:float,speed:float,eyes_closed:float,time:=0.,mood:="
 	if _blend<1.:
 		_blend=minf(1.,_blend+dt/BLEND)
 		for label in _moves.nodes:_moves.nodes[label].transform=_from[label].interpolate_with(_moves.nodes[label].transform,smoothstep(0.,1.,_blend))
-	for side in carried:carried[side].nodes[0].transform=_moves.held(side,Props.PLACE[carried[side].id])
+	for side in carried:carried[side].nodes[0].transform=_moves.held(side,Props.PLACE.get(carried[side].id,[Vector3(0,.03,.02),Vector3(12,0,-22)]))
 	_stage(clip,options,time,still)
 	_sway(dt,speed,still)
 

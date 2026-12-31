@@ -126,3 +126,17 @@ Owner asked for more designs and accessories, "anything that can be wearable/pla
 Belts measure the dress she has on and size themselves. Socks replace her own shoes, and shared shoes go over them. A tail or cape hides her own back piece.
 
 Model test run in four shares, zero failures, on source and on the packed APK. Patches land on cloth at all 14 places on all 60 models. 38 of 39 suites pass; the furniture color-region suite keeps its 56 old failures. Legs through the nine new dresses were measured on four bodies: less than own clothes on models 05, 16 and 33, a little on model 21. Still pictures only, no live motion and no phone check. Phase 3 on `gpt1` is untouched and not merged.
+
+## 2026-12-31: Matching sets, new layers and skins (0.3.13-qa22b)
+
+Owner asked for 20+ more in every category, plus rings, new ears, skins and layering, and said not to make it bland. 24 themed sets now each have one matching design in 27 kinds, and there are 69 more picture stickers: 717 new designs, 968 handmade in all. Themes, colours and builders live in `game/scripts/atelier_sets.gd`, the small pictures in `atelier_motifs.gd`; both sew through `make_atelier_shared.gd`.
+
+New kinds: rings, ears that replace her own, ear charms, coats over a dress, petticoats under it, and printed skins. A second necklace and a second clip can be worn with the first. Rings measure each paw or glove, and the hoop runs half sunk in the fur so it does not look loose.
+
+Owner felt the graphics had got worse. Every graphics preset had edge smoothing (MSAA) off. It is now 4X at 100% render scale and off below that. It was off because of a memory leak seen on some Mali graphics chips, so watch heat and memory on a phone.
+
+The APK is about 523 MB, over the chat limit, and one private page holds 256 MB, so it goes out as two private download pages that join the halves, instead of being cut down. About 37% of the mesh data in the 60 models is exact copies of the same shapes; sharing those would save roughly 100 MB with no quality loss, but it changes how every model loads.
+
+Legs through ten of the 24 new dresses were measured on four bodies: about the same as or less than own clothes, except the mushroom forest dress, which shows slightly more on model 21. Still pictures only, no live motion and no phone check. Phase 3 on `gpt1` is untouched and not merged.
+
+Model test on the packed APK, all 60 models in four shares: 150,725 checks, zero failures. 36 of the 37 current suites pass besides it; the furniture color-region suite keeps its 56 old failures. The two old Phase 0 tests that `check-packed-game.sh` lists as replaced also fail and are not part of its list.

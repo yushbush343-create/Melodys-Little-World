@@ -41,7 +41,7 @@ func _run() -> void:
 		check(is_equal_approx(root.scaling_3d_scale,row[1]),"3D scale "+preset)
 		check(root.scaling_3d_mode == Viewport.SCALING_3D_MODE_BILINEAR,"scale mode "+preset)
 		check(root.mesh_lod_threshold == 0,"no automatic mesh LOD "+preset)
-		check(root.msaa_3d == Viewport.MSAA_DISABLED,"MSAA stays disabled "+preset)
+		check(root.msaa_3d == (Viewport.MSAA_4X if row[1] >= 1.0 else Viewport.MSAA_DISABLED),"MSAA only at native scale "+preset)
 		check(room.get_node("AfternoonKey").shadow_enabled == row[2],"shadow "+preset)
 		check(room.get_node("AfternoonKey").visible == row[3],"lighting "+preset)
 		check(room.get_node("OptionalWindowDust").visible == row[4],"dust effects "+preset)
