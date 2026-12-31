@@ -60,8 +60,12 @@ static func furnished(kind:String,x:int,z:int)->Dictionary:
 
 static func complete()->Dictionary:
 	var h={"rooms":[],"active":0}
+	# Keep the room indices stable. The entry opens into the tea room,
+	# with the kitchen beside the veranda and sleeping rooms at the back.
+	var cells=[Vector2i(0,0),Vector2i(0,1),Vector2i(1,1),Vector2i(1,0),
+		Vector2i(2,0),Vector2i(2,1),Vector2i(0,2),Vector2i(1,2)]
 	for i in TYPES.size():
-		h.rooms.append(furnished(TYPES[i],i%3,floori(i/3.0)))
+		h.rooms.append(furnished(TYPES[i],cells[i].x,cells[i].y))
 	return h
 
 static func pack(state:Dictionary)->Dictionary:

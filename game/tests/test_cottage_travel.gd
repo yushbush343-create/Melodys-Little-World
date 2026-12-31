@@ -14,6 +14,8 @@ func run():
 	root.add_child(game)
 	await process_frame
 	game._world_requested("new_cottage","","Travel")
+	assert(game.house_view and game.house_view.showing_exterior)
+	game._close_house(-1)
 	var house=game.cottage.duplicate(true)
 	house.rooms[0].extension=3
 	assert(H.valid(house))

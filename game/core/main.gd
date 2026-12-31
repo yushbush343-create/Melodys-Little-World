@@ -723,7 +723,7 @@ func _switch_world(id:String)->bool:
 			_edit_status()
 		hud.notify_status("Could not select room; previous room restored")
 		return false
-	if shell:shell.visibility_modes=_house_modes(cottage).get(int(cottage.active),{})
+	if shell:shell.visibility_modes=_room_surfaces()
 	_refresh_world_ui()
 	hud.notify_status("Room opened")
 	return true
@@ -737,8 +737,9 @@ func _world_requested(action:String,id:String,name:String)->void:
 			var created:String=world_save.create_world(name,"cottage" if action=="new_cottage" else ("furnished" if action=="new_furnished" else "blank"))
 			if created.is_empty():
 				hud.notify_status("Enter a room name and try again")
-			else:
-				_switch_world(created)
+			elif _switch_world(created) and action=="new_cottage":
+				hud.close_menu()
+				_open_house()
 		"select":_switch_world(id)
 		"rename":
 			hud.notify_status("Room renamed" if world_save.rename_world(id,name) else "Could not rename room")
@@ -1224,7 +1225,7 @@ func _install_house(state:Dictionary):
 	if current.template=="furnished":return
 	room.set_custom_shell(true)
 	shell=Shell.new()
-	shell.visibility_modes=_house_modes(cottage).get(int(cottage.active),{})
+	shell.visibility_modes=_room_surfaces()
 	room.add_child(shell)
 	shell.build(cottage)
 
@@ -1324,6 +1325,12 @@ func _house_modes(h:Dictionary)->Dictionary:
 		surface_plan=signature
 	return surface_preferences
 
+func _room_surfaces()->Dictionary:
+	# The outside and walking presets should never obscure the room editor.
+	var prefs=_house_modes(cottage)
+	var surfaces:Dictionary=prefs.get(int(cottage.active),{})
+	return {} if prefs.get("closed",false) or surfaces.get(4)==2 else surfaces.duplicate()
+
 func _open_house():
 	if house_view:return
 	house_from_editor=cottage_panel.visible
@@ -1358,7 +1365,7 @@ func _close_house(target:int):
 	room.show()
 	room.set_process(not _app_paused)
 	hud.show()
-	if shell:shell.visibility_modes=surface_preferences.get(int(cottage.active),{})
+	if shell:shell.visibility_modes=_room_surfaces()
 	if target>=0:
 		if target!=int(plan.active):
 			_commit_plan(plan,target)

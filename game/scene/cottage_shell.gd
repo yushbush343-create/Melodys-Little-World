@@ -56,19 +56,21 @@ func cutaway(open:bool):
 		_surface(walls[side],visibility_modes.get(side,Surface.OFF if open and side in [1,2] else Surface.ON))
 	_surface(roof,visibility_modes.get(4,Surface.OFF if open else Surface.ON))
 
-func build(h:Dictionary,open:=true):
+func build(h:Dictionary,open:=true,bay:=Vector2.ZERO):
 	var r:Dictionary=h.rooms[int(h.active)]
 	var garden:bool=r.kind=="Garden"
 	var outside:bool=garden or r.kind=="Porch"
 	var margin=House.margin(h,h.active)
-	var half_x=3.4+margin
-	var half_z=2.48+margin
-	var plinth=Trim.new(Color(COLORS[int(r.back)%10]))
-	for band in 3:
-		var extra=.173-band*.058
-		plinth.box(0,-.24+band*.102,0,2*half_x+extra,.125,2*half_z+extra,[Color("#A05A61"),Color("#F1AE78"),Color("#FFF1D6")][band])
-	plinth.skirt(half_x,half_z)
-	plinth.finish(self)
+	var joined=bay!=Vector2.ZERO
+	var half_x=bay.x*.5 if joined else 3.4+margin
+	var half_z=bay.y*.5 if joined else 2.48+margin
+	if not joined:
+		var plinth=Trim.new(Color(COLORS[int(r.back)%10]))
+		for band in 3:
+			var extra=.173-band*.058
+			plinth.box(0,-.24+band*.102,0,2*half_x+extra,.125,2*half_z+extra,[Color("#A05A61"),Color("#F1AE78"),Color("#FFF1D6")][band])
+		plinth.skirt(half_x,half_z)
+		plinth.finish(self)
 	var f=int(r.floor)
 	var tint=Color(COLORS[f%12]).lerp(Color("#ECC194"),.63) if f<12 else Color(COLORS[f%12])
 	if garden:tint=Color("#8EB976").lerp(tint,.12)
@@ -90,6 +92,23 @@ func build(h:Dictionary,open:=true):
 		var design=int(r.back if side%2==0 else r.left)
 		var details=Trim.new(Color(COLORS[design%10]))
 		var paper=Color(COLORS[design%10]).lerp(Color("#fff7e9"),.5)
+		if joined and (link<0 or h.rooms[link].kind in ["Garden","Porch"]):paper=Color("#ffe8bf")
+		if joined and outside and link<0:
+			var gap=1.13 if (side+int(r.rotation))%4==2 else 0.
+			for sign_x in [-1,1]:
+				var length=width*.5-gap
+				var center=sign_x*(gap+length*.5)
+				for y in [.169,.427]:details.box(center,y,0,length,.079,.107,Trim.CREAM)
+				var n=ceili(length/.263)
+				for j in n:
+					var x=sign_x*(gap+(j+.5)*length/n)
+					details.box(x,.32,.054,.144,.574,.082,Trim.CREAM)
+					details.bead(x,.594,.054,.143,.159,.081,Trim.CREAM)
+				if gap>0:
+					details.box(sign_x*gap,.463,0,.219,.882,.214,Trim.CREAM)
+					details.bead(sign_x*gap,.922,0,.293,.293,.293,details.GOLD)
+			details.finish(wall)
+			continue
 		var cream=Color("#FFF0D9")
 		var height=.63 if outside else 3.05
 		for sign_x in [-1,1]:
@@ -127,22 +146,22 @@ func build(h:Dictionary,open:=true):
 			var x=-1.67
 			details.window(x,Color(COLORS[int(r.window)]),int(r.window)%3)
 			details.keepsake(r.kind,1.411)
-		if garden and side in [0,3]:details.orchard(width,side)
-		if outside and side in [0,3] and link<0:details.pergola(width)
+		if garden and side in [0,3] and not joined:details.orchard(width,side)
+		if outside and not joined and side in [0,3] and link<0:details.pergola(width)
 		if side==3 and not outside:details.garland(width)
 		details.finish(wall)
-		if link<0 and not outside:
+		if (link<0 or (joined and h.rooms[link].kind=="Porch")) and not outside:
 			var exterior=Node3D.new()
 			wall.add_child(exterior)
 			exterior.rotation.y=PI
 			var facade=Trim.new(Color(COLORS[int(r.door)]))
 			facade.facade(width)
 			facade.finish(exterior)
-		if r.kind=="Porch":
+		if r.kind=="Porch" and not joined:
 			for side_x in [-1,1]:
 				block(wall,Vector3(side_x*(width*.5-.16),1.58,.075),Vector3(.175,3.12,.175),cream)
 				block(wall,Vector3(side_x*(width*.5-.16),2.83,.075),Vector3(.282,.152,.282),Color(COLORS[int(r.door)]))
-	if not garden:
+	if not garden and not joined:
 		roof=Node3D.new()
 		add_child(roof)
 		var dormer=Trim.new(Color(COLORS[int(r.roof)]))

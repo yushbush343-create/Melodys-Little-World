@@ -54,6 +54,7 @@ func setup(house):
 		view.select(view.selected))
 	button("next",">",func():view.select(view.selected+1))
 	button("enter","Enter",func():view.finished.emit(view.selected))
+	button("walk","Walk",view.start_walk)
 	button("fly","Fly",func():
 		if view.flying:view.fit()
 		else:
@@ -65,7 +66,7 @@ func setup(house):
 	button("down","−",func():view.magnify(-1.))
 	button("all","",func():view.change(4,true))
 	for i in 5:button(str(i),"",func():view.change(i))
-	button("reset","Reset",view.reset_surfaces)
+	button("reset","Open",view.reset_surfaces)
 	button("outside","Exterior",view.exterior)
 	buttons.prev.accessibility_name="Previous room"
 	buttons.next.accessibility_name="Next room"
@@ -84,9 +85,9 @@ func layout():
 	sheet.position=area.position
 	sheet.size=area.size
 	var size=sheet.size/unit
-	var x=(size.x-632)*.5
-	for key in ["prev","room","next","enter","fly","fit","done"]:
-		var w=float({"room":190,"enter":84,"fly":74,"fit":62,"done":86}.get(key,49))
+	var x=(size.x-715)*.5
+	for key in ["prev","room","next","enter","walk","fly","fit","done"]:
+		var w=float({"room":190,"enter":84,"walk":76,"fly":74,"fit":62,"done":86}.get(key,49))
 		buttons[key].position=Vector2(x,9)
 		buttons[key].size=Vector2(w,48)
 		x+=w+7
@@ -116,6 +117,9 @@ func refresh():
 	buttons.room.tooltip_text="Focus on selected room"
 	buttons.fly.text="Map" if view.flying else "Fly"
 	stick.visible=view.flying
+	buttons.up.visible=not view.walking
+	buttons.down.visible=not view.walking
+	paint(buttons.walk,view.walking)
 	var roofs=[]
 	for part in view.shells:
 		if part.roof:roofs.append(part.visibility_modes.get(4,0))
@@ -124,7 +128,7 @@ func refresh():
 	if not roofs.is_empty() and roofs.min()!=roofs.max():buttons.all.text="Roofs · Mix"
 	buttons.all.tooltip_text="All roofs together"
 	for side in 5:
-		var mode=shell.visibility_modes.get(side,0 if side in [1,2,4] else 2)
+		var mode=view.surface_mode(i,side)
 		var label=["Back","Right","Front","Left","Roof"][side]
 		var b=buttons[str(side)]
 		b.text=label+" · "+CAPTIONS[mode]

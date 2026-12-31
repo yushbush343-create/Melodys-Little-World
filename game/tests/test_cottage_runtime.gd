@@ -7,6 +7,8 @@ func run():
 	root.add_child(game)
 	await process_frame
 	game._world_requested("new_cottage","","Rose cottage")
+	assert(game.house_view and game.house_view.showing_exterior)
+	game._close_house(-1)
 	assert(game.cottage.rooms.size()==8)
 	game._set_edit(true)
 	game._show_cottage()

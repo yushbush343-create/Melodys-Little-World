@@ -2,17 +2,21 @@
 
 ## First visit
 
-Open **Room → Worlds**, enter a new name, cycle the bedroom template button to **Cottage**, then tap **New**. The cottage starts with eight furnished rooms. To design your own floor plan, start with a blank bedroom.
+Open **Room → Worlds**, enter a new name, cycle the bedroom template button to **Cottage**, then tap **New**. The cottage opens in a full exterior view with six furnished rooms, a covered veranda and a garden. To design your own floor plan, start with a blank bedroom.
 
 Open **Room → Arrange room → Tools → Cottage map, finishes & storage**. Select a room on the map and tap **Enter**. In play mode you can also tap a visible opening to visit a neighbor. The game saves before switching rooms. Use **Done** to close the panel.
 
 ## Whole house
 
-Choose **Room → Views → Whole house** or **Whole house** in the cottage editor. From a standalone bedroom, the Worlds dialog opens with Cottage selected. Choose **New** to make a separate eight-room home, then open Whole house. Your previous world stays available.
+Choose **Room → Views → Whole house** or **Whole house** in the cottage editor. From a standalone bedroom, the Worlds dialog opens with Cottage selected. Choose **New** to open a separate cottage. Your previous world stays available.
+
+The starter house opens on a veranda and a garden with a path into the tea room. The kitchen is beside the veranda, the hobby room occupies the tower corner, and the bedroom, bathroom and nursery sit across the back. Existing saves keep their floor plans. The house view aligns each row and column to its largest room and extends the floor to meet its neighbors. The editor retains the original dimensions.
+
+Choose **Walk** to explore at eye level. Move with the flower stick or WASD and drag to look. You can cross all ten doorways in the starter home in either direction. Furniture and partitions block this camera even when a wall is hidden. The room name updates as you cross a threshold. **Enter** switches to the character and editor in that room.
 
 Drag to orbit. Pinch or use the wheel to zoom. Pan with two fingers or the right mouse button. Tap a floor or use the arrows to select a room, tap its name to focus, and choose **Enter** to play there. **Fly** lets the camera travel across the entire house with the stick or WASD. Use + and − for height. **Fit** returns to the full plan. Character movement and furniture editing take place in the room you enter.
 
-**Roofs** changes all roofs together. **Roof** changes the selected room only. The garden stays open. Each wall button controls one side of the selected room in its own orientation. Each surface cycles through Off, Glass (translucent) and On. Shared doorways have a wall on each side. **Exterior** closes the house and **Reset** restores the cutaway. Visibility choices last for the current session and reset when switching worlds or rearranging the plan.
+**Roofs** changes all roofs together. **Roof** changes the selected room only. The garden stays open. Each wall button controls one side of the selected room in its own orientation. Each surface cycles through Off, Glass (translucent) and On. Both sides of an interior doorway control the same partition. **Exterior** closes the house and **Open** restores the cutaway. Visibility choices last for the current session and reset when switching worlds or rearranging the plan.
 
 ## Graphics
 
