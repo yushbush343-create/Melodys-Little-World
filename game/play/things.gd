@@ -185,10 +185,35 @@ const TOYS := {
 	"cup_pinball":["Moon pinball cup","#EE5F6E","box",.150,.20,.60,1.],
 	"cup_coins":["Coin waterfall cup","#F6B26B","box",.150,.20,.60,1.],
 	"cup_ducks":["Duck pond cup","#FFD75E","box",.150,.20,.60,1.],
-	"cup_stack":["Sleepy cat stack cup","#C9A9F2","box",.150,.20,.60,1.]
+	"cup_stack":["Sleepy cat stack cup","#C9A9F2","box",.150,.20,.60,1.],
+	"cup_kart":["Macaron karts cup","#F7A3B8","box",.150,.20,.60,1.],
+	"cup_sled":["Pine tree sleds cup","#7CC6A4","box",.150,.20,.60,1.],
+	"cup_boats":["Teacup boats cup","#8FC7E8","box",.150,.20,.60,1.],
+	"cup_petrace":["Pet derby cup","#F6B26B","box",.150,.20,.60,1.],
+	"cup_dashrun":["Picnic dash cup","#E9486A","box",.150,.20,.60,1.],
+	"cup_dance":["Flower stage cup","#C9B0EE","box",.150,.20,.60,1.],
+	"cup_snowfight":["Snowball tea cup","#A9D3F2","box",.150,.20,.60,1.],
+	"cup_angling":["Fishing contest cup","#6DB5C9","box",.150,.20,.60,1.],
+	"cup_chairs":["Musical chairs cup","#F6C445","box",.150,.20,.60,1.],
+	"cup_digging":["Treasure beach cup","#F2C78A","box",.150,.20,.60,1.],
+	"hug_mochibunny":["Mochi bunny plush","#FFFFFF","ball",.165,.62,.25,1.],
+	"hug_ramencat":["Ramen cat plush","#F6D3A8","ball",.165,.62,.25,1.],
+	"hug_honeybear":["Honey pot bear plush","#E3A65C","ball",.165,.62,.25,1.],
+	"hug_macaronmouse":["Macaron mouse plush","#E6DDEB","ball",.165,.62,.25,1.],
+	"hug_kiwibird":["Kiwi kiwi plush","#A9805A","ball",.165,.62,.25,1.],
+	"hug_blueberrybat":["Blueberry bat plush","#8596E2","ball",.165,.62,.25,1.],
+	"hug_softllama":["Soft serve llama plush","#FFFDF8","ball",.165,.62,.25,1.],
+	"hug_croissantcrab":["Croissant crab plush","#F08A76","ball",.165,.62,.25,1.],
+	"hug_pinegator":["Pineapple gator plush","#8CCB82","ball",.165,.62,.25,1.],
+	"hug_teaphant":["Teapot elephant plush","#B9CBEA","ball",.165,.62,.25,1.],
+	"hug_snowmoth":["Snow moth plush","#FFFBF2","ball",.165,.62,.25,1.],
+	"hug_acornsquirrel":["Acorn squirrel plush","#D98F5A","ball",.165,.62,.25,1.],
+	"hug_candyseahorse":["Candy seahorse plush","#8FD8D2","ball",.165,.62,.25,1.],
+	"hug_flosspoodle":["Cotton candy poodle plush","#FFE3EC","ball",.165,.62,.25,1.],
+	"hug_mallowghost":["Marshmallow ghost plush","#FFFDFB","ball",.165,.62,.25,1.]
 }
 const TOYS_MAX := 24
-const TOOLS := ["golfgreen","golfcup","golfcane","golfjelly","golfmill","strawball","lane","penguin","snowball","frog","peach","earbunny","ring_0","ring_1","ring_2","ring_3","arrow","moontarget","sleepcloud","goal","keeper","hedgehog","melonball","pongtable","paddle_0","paddle_1","rink","mallet_0","mallet_1","puck","clawcloud","clawcase","zoo_0","zoo_1","zoo_2","zoo_3","zoo_4","zoo_5","beeballoon","marbleboard","leaframp","hopper","pail_0","pail_1","pail_2","pail_3","pinboard","shroom","ladle","starlamp","coinboard","faircoin","piggy","pondduck_0","pondduck_1","fairpond","hookring","napcat_0","napcat_1","napcat_2","napcat_3","napcushion","table","board","knife","bowl","spoon","jug","glass","pan","stove","pin","can","sponge","rod","bobber","tub","tray","petbath","petsponge","petshower","petbrush","petbubble","teacup","kettle","bun_0","bun_1","bun_2","basket","vase_0","vase_1","book_0","book_1","book_2","book_3","book_4","book_5","book_end","trolley","trunk_0","trunk_1","trunk_2","trunk_3","mailbag","envelope","burrow","lily","pen","snowhat","bathtub","rocket","wheel_foot","wheel_ring","cabin_0","cabin_1","cabin_2","beacon","jobsign","token_newyear","token_mitten","token_hearts","token_books","token_blossom","token_egg","token_rain","token_tea","token_bubbles","token_star","token_icecream","token_splash","token_train","token_harvest","token_mushroom","token_boo","token_lantern","token_toys","token_flower","token_cosy"]
+const TOOLS := ["kart_0","kart_1","kart_2","kart_3","racearch","sweettree_0","sweettree_1","sweettree_2","sled","snowpine","raceflag_0","raceflag_1","snowman","teaboat_0","teaboat_1","teaboat_2","buoyring","lilypad","hurdle","lowsign","jamjar","dancestage","dancepad_0","dancepad_1","dancepad_2","dancepad_3","notepetal_0","notepetal_1","notepetal_2","notepetal_3","snowwall_0","snowwall_1","fishreel","partybox","tinychair_0","tinychair_1","tinychair_2","tinychair_3","digbeach","sandtile","beachstone","digshovel","golfgreen","golfcup","golfcane","golfjelly","golfmill","strawball","lane","penguin","snowball","frog","peach","earbunny","ring_0","ring_1","ring_2","ring_3","arrow","moontarget","sleepcloud","goal","keeper","hedgehog","melonball","pongtable","paddle_0","paddle_1","rink","mallet_0","mallet_1","puck","clawcloud","clawcase","zoo_0","zoo_1","zoo_2","zoo_3","zoo_4","zoo_5","beeballoon","marbleboard","leaframp","hopper","pail_0","pail_1","pail_2","pail_3","pinboard","shroom","ladle","starlamp","coinboard","faircoin","piggy","pondduck_0","pondduck_1","fairpond","hookring","napcat_0","napcat_1","napcat_2","napcat_3","napcushion","table","board","knife","bowl","spoon","jug","glass","pan","stove","pin","can","sponge","rod","bobber","tub","tray","petbath","petsponge","petshower","petbrush","petbubble","teacup","kettle","bun_0","bun_1","bun_2","basket","vase_0","vase_1","book_0","book_1","book_2","book_3","book_4","book_5","book_end","trolley","trunk_0","trunk_1","trunk_2","trunk_3","mailbag","envelope","burrow","lily","pen","snowhat","bathtub","rocket","wheel_foot","wheel_ring","cabin_0","cabin_1","cabin_2","beacon","jobsign","token_newyear","token_mitten","token_hearts","token_books","token_blossom","token_egg","token_rain","token_tea","token_bubbles","token_star","token_icecream","token_splash","token_train","token_harvest","token_mushroom","token_boo","token_lantern","token_toys","token_flower","token_cosy"]
 
 # What each kind of furniture lets her do: [id, button, what it is, argument].
 # pose: she goes and does it until told to move. move: one emote, a burst and a
@@ -198,6 +223,13 @@ const USES := {
 	"pethouse":[["nap","Pet nap","pet","bed"],["sit","Pet sits here","pet","perch"]],
 	"pettree":[["climb","Climb up","pet","perch"],["nap","Nap up high","pet","bed"]],
 	"pettunnel":[["run","Run through","pet","tunnel"]],
+	"clawcab":[["play","Play Cloud claw","open","booth:claw"],["cheer","Cheer for the cloud","move",["cheer","star","So close! It nearly had the bear."]],["prizes","See the prizes","open","prizes"]],
+	"pinball":[["play","Play Moon pinball","open","booth:pinball"],["cheer","Shake it a little","move",["disco","star","Tilt! The moon giggles."]]],
+	"airhockey":[["play","Play Macaron hockey","open","booth:hockey"],["warm","Warm up","move",["cheer","sparkle","Her paws are faster than yours."]]],
+	"dancefloor":[["dance","Up on the stage","move",["disco","note","The mirror ball knows her name."]],["play","Play Flower stage","open","booth:dance"],["bow","Take a bow","move",["curtsy","petal","The front row is all plushies."]]],
+	"kartseat":[["sit","Hop in","pose","sit"],["bounce","Vroom vroom!","pose","bounce"],["play","Race a real one","open","booth:kart"]],
+	"popcart":[["treat","A warm bag, please","treat",""],["snack","See the food","open","pantry"],["pop","Listen to it pop","move",["cheer","crumb","Pop. Pop pop. Pop!"]]],
+	"prizecase":[["show","Show them all","move",["twirl","sparkle","She won every one. Some twice."]],["prizes","Prize shelf","open","prizes"],["fair","Go to the fair","open","fair"]],
 	"petbowls":[["feed","Give a treat","pet","bowl"]],
 	"petbath":[["wash","Bath time","pet","bath"]],
 	"shower":[["shower","Take a shower","pose","shower"],["run","Water on or off","run",""],["scrub","Scrub the tiles","open","clean:tub"]],

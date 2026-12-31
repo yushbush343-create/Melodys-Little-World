@@ -281,6 +281,11 @@ func note(pitch:float)->void:
 	if _paused or not is_enabled() or DisplayServer.get_name()=="headless":return
 	_strike(pitch,4.)
 
+## One plucked note of a tune, in half steps, for games that play along.
+func strum(half_steps:int,loud:float)->void:
+	if _paused or not is_enabled() or DisplayServer.get_name()=="headless":return
+	_strike(pow(2.,half_steps/12.),loud)
+
 func feedback(kind: String, vibrate := false, pitch := 1.) -> void:
 	if _paused or not CLIPS.has(kind):
 		return

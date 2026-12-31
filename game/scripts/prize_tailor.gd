@@ -542,6 +542,9 @@ func trophy(id:String)->void:
 	put(X(at_),func():
 		var pieces:Dictionary={"golf":[g_strawball,.075,.040],"bowling":[g_penguin,.29,0.],"basket":[g_peach,.078,.036],"rings":[g_earbunny,.27,0.],"archery":[g_moontarget,.10,0.],"soccer":[g_melonball,.080,.038],"pingpong":[g_paddle,.36,.045],
 			"hockey":[g_puck,.42,.0],"claw":[g_sleepcloud,.24,0.],"balloons":[g_zoo,.17,.045],"marble":[g_hopper,.42,0.],"pinball":[g_shroom,.50,0.],"coins":[g_piggy,.37,0.],"ducks":[g_pondduck,.40,0.],"stack":[g_napcat,.36,.0]}
+		for e in {"kart":["kart",.30,.004],"sled":["sled",.26,.004],"boats":["teaboat",.32,0.],"petrace":["hurdle",.30,0.],"dashrun":["jamjar",.36,0.],"dance":["dancepad",.42,.004],"snowfight":["snowman",.40,0.],"angling":["fishreel",.46,.004],"chairs":["tinychair",.42,0.],"digging":["digshovel",.24,-.010]}.get(id,[]):
+			if e is String:pieces[id]=[Callable(self,"g_"+e)]
+			else:pieces[id].append(e)
 		var e:Array=pieces[id]
 		w=["0"]
 		put(X(v3(0,e[2],0),V,e[1]),e[0]))

@@ -3,6 +3,7 @@ extends RefCounted
 const Arcade := preload("res://play/arcade.gd")
 const Data := preload("res://play/arcade_data.gd")
 const Things := preload("res://play/things.gd")
+const Catalog := preload("res://scene/catalog.gd")
 var s # the sheet
 var d:Dictionary
 
@@ -19,7 +20,7 @@ func fair(_arg:String)->void:
 	var cards:=[s.tile(s.art("icon_ticket"),"Prize shelf",s.open.bind("prizes"),"%d tickets"%d.tickets,false,Vector2(150,132))]
 	for id in Data.GAMES:
 		cards.append(s.tile(s.art(Data.GAMES[id][3]),Data.GAMES[id][0],s.open.bind("booth:"+id),"%d / 60 stars"%_total(id) if d.fair.has(id) else "new",false,Vector2(150,132)))
-	s._fill("Little fair","Fifteen 3D games, 20 levels each",s.grid(cards))
+	s._fill("Little fair","Twenty-five 3D games, 20 levels each",s.grid(cards))
 
 func booth(id:String)->void:
 	if not Data.GAMES.has(id):return fair("")
@@ -92,34 +93,49 @@ func _over(b:Control,id:String,level:int,got:int)->void:
 	parts.append(s.line(buttons))
 	s._fill(Data.GAMES[id][0],"+%d hearts"%got,s._pair(s.art("toy_cup_"+id if won_cup else Data.GAMES[id][3]),s.column(parts,10)))
 
-func prizes(_arg:String)->void:
+const SHELVES := {"plush":"Plush friends","home":"Furniture","cups":"Cups"}
+func _name(id:String)->String:return Catalog.get_def(id).name if id.begins_with("home_") else Things.TOYS[id][0]
+func _picture(id:String)->Texture2D:return s.art("play_"+id if id.begins_with("home_") else "toy_"+id)
+
+func prizes(shelf:String)->void:
+	if not SHELVES.has(shelf):shelf="plush"
 	var cards:=[]
-	for id in Data.HUGS:
-		cards.append(s.tile(s.art("toy_hug_"+id),Data.HUGS[id][0],s.open.bind("prize:hug_"+id),"yours" if "keep:hug_"+id in d.owned else "%d tickets"%Data.HUGS[id][2],false,Vector2(150,140)))
-	for id in Data.GAMES:
-		cards.append(s.tile(s.art("toy_cup_"+id),Data.GAMES[id][0]+" cup",s.open.bind("prize:cup_"+id),"yours" if "keep:cup_"+id in d.owned else "%d / 30 stars"%mini(30,_total(id)),false,Vector2(150,140)))
-	s._fill("Prize shelf","%d tickets. Plush friends first, cups below"%d.tickets,s.grid(cards))
+	var ids:Array={"plush":Data.HUGS.keys().map(func(id):return "hug_"+id),"cups":Data.GAMES.keys().map(func(id):return "cup_"+id),"home":[]}[shelf]
+	if shelf=="home":
+		for family in Data.FURNITURE:for n in 4:ids.append("%s_%d"%[family,n])
+	for id in ids:
+		var words:="%d tickets"%Data.price(id) if shelf!="cups" else "%d / 30 stars"%mini(30,_total(id.substr(4)))
+		cards.append(s.tile(_picture(id),_name(id).trim_suffix(" plush"),s.open.bind("prize:"+id),"yours" if "keep:"+id in d.owned else words,false,Vector2(150,140)))
+	var tabs:Control=s.line(SHELVES.keys().map(func(k):return s.btn(SHELVES[k],s._show_page.bind("prizes:"+k),k==shelf,118)))
+	s._fill("Prize shelf","%d tickets"%d.tickets,s.column([tabs,s.grid(cards)],8))
 
 func prize(id:String)->void:
 	if not Data.prize(id):return prizes("")
 	var mine:bool="keep:"+id in d.owned
+	var home:=id.begins_with("home_")
+	var price:=Data.price(id)
 	var buttons:=[]
-	var words:="Win 30 stars in %s."%Data.GAMES[id.substr(4)][0] if id.begins_with("cup_") else "Soft, squeaky and ready for a hug."
+	var words:="Soft, squeaky and ready for a hug."
+	if home:words="Real furniture. Dye it, move it, use it as often as you like."
+	elif price==0:words="Win 30 stars in %s."%Data.GAMES[id.substr(4)][0]
 	if mine:buttons.append(s.btn("Put it in the room",func():
-		if s.toss(id):s.close(),true,170))
-	elif id.begins_with("hug_"):
-		var price:int=Data.HUGS[id.substr(4)][2]
-		if d.tickets>=price:buttons.append(s.btn("Take it home for %d"%price,buy.bind(id),true,190))
-		else:words+=" %d more tickets to go."%(price-d.tickets)
-	else:buttons.append(s.btn("Play",s.open.bind("booth:"+id.substr(4)),true,90))
-	s._fill(Things.TOYS[id][0],"Yours, for always" if mine else "%d tickets"%d.tickets,s._pair(s.art("toy_"+id),s.column([s.text(words,17,s.BERRY,s.TITLE),s.line(buttons)],12)))
+		if home:
+			s.close()
+			s.play.main._catalog_item(id)
+		elif s.toss(id):s.close(),true,170))
+	elif price==0:buttons.append(s.btn("Play",s.open.bind("booth:"+id.substr(4)),true,90))
+	elif d.tickets>=price:buttons.append(s.btn("Take it home for %d"%price,buy.bind(id),true,190))
+	else:
+		words+=" %d more tickets to go."%(price-d.tickets)
+		buttons.append(s.btn("Go to the fair",s.open.bind("fair"),true,140))
+	s._fill(_name(id),"Yours, for always" if mine else "%d tickets"%d.tickets,s._pair(_picture(id),s.column([s.text(words,17,s.BERRY,s.TITLE),s.line(buttons)],12)))
 
 func buy(id:String)->void:
-	var price:int=Data.HUGS[id.substr(4)][2]
-	if "keep:"+id in d.owned or d.tickets<price:return
+	var price:=Data.price(id)
+	if price==0 or "keep:"+id in d.owned or d.tickets<price:return
 	d.tickets-=price
 	d.owned.append("keep:"+id)
 	s.play.store.dirty=true
 	s.ring("pet")
-	s.toast("%s is yours"%Things.TOYS[id][0])
+	s.toast("%s is yours"%_name(id))
 	s._show_page("prize:"+id)

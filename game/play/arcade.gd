@@ -7,7 +7,7 @@ const NAMES := ["Strawberry","Blueberry"]
 const G := 5.
 
 static func make(id_:String)->Control:
-	var b:Control=load("res://play/arcade_%s.gd"%("sport" if Data.GAMES[id_][4]=="sport" else "booth")).game(id_)
+	var b:Control=load("res://play/arcade_%s.gd"%Data.FILES[Data.GAMES[id_][4]]).game(id_)
 	b.id=id_
 	return b
 
@@ -199,6 +199,83 @@ func show_ball(b:Dictionary,dt:float,y:float)->void:
 	b.node.position=Vector3(b.p.x,y,b.p.y)
 	var fast:float=b.v.length()
 	if fast>.01 and not still:b.node.rotate(Vector3(b.v.y,0,-b.v.x).normalized(),fast*dt/b.r)
+
+# --- plush friends who play along ---------------------------------------------
+var _cast:Array=[]
+## Number 0 is the newest plush she owns, the others change with the level.
+func mate(i:int)->String:
+	if _cast.is_empty():
+		var mine:Array=play.store.data.owned.filter(func(o):return o.begins_with("keep:hug_")).map(func(o):return o.trim_prefix("keep:hug_"))
+		_cast=Data.HUGS.keys()
+		_cast.sort_custom(func(a,b):return hash(a+str(level))<hash(b+str(level)))
+		var me:String=mine.back() if not mine.is_empty() and Data.HUGS.has(mine.back()) else "strawberrycow"
+		_cast.erase(me)
+		_cast.push_front(me)
+	return _cast[i%_cast.size()]
+func pal(i:int,at:Vector3,size:float,turn_:=0.)->Node3D:return put("toy_hug_"+mate(i),at,size,turn_,true)
+
+## Puts one thing on another, so they move together.
+func ride(n:Node3D,on:Node3D,at:Vector3)->Node3D:
+	n.get_parent().remove_child(n)
+	on.add_child(n)
+	n.position=at
+	return n
+
+## A little hopping heart over the one you play.
+var _mark:Node3D
+func you_are(at:Vector3)->void:
+	if _mark==null:
+		_mark=token("heart",Color("#EE3F5C"),at,.034,false,true)
+	_mark.position=at+Vector3(0,0. if still else absf(sin(clock*5.))*.012,0)
+	_mark.rotation.y=0. if still else sin(clock*2.5)*.6
+
+## A flat ribbon along a line: a road, a river, a slope.
+func strip(line:Array,wide:float,color:Color,y:float,closed:=true)->MeshInstance3D:
+	var st:=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n:=line.size()
+	var most:=n if closed else n-1
+	for i in n:
+		var a:Vector2=line[(i-1+n)%n] if closed or i>0 else line[0]
+		var b:Vector2=line[(i+1)%n] if closed or i<n-1 else line[n-1]
+		var side:=(b-a).orthogonal().normalized()*wide*.5
+		for k in [-1.,1.]:
+			st.set_normal(Vector3.UP)
+			st.add_vertex(Vector3(line[i].x+side.x*k,0,line[i].y+side.y*k))
+	for i in most:
+		var j:=(i+1)%n
+		for v in [i*2,i*2+1,j*2,i*2+1,j*2+1,j*2]:st.add_index(v)
+	var out:=shape3(st.commit(),color,Vector3(0,y,0))
+	out.material_override.cull_mode=BaseMaterial3D.CULL_DISABLED
+	out.layers=1
+	return out
+
+## Many small sweets in one go. rows: [where, size, colour]
+func sprinkle(rows:Array)->void:
+	var m:=MultiMesh.new()
+	m.transform_format=MultiMesh.TRANSFORM_3D
+	m.use_colors=true
+	m.mesh=ball_mesh()
+	m.mesh.radial_segments=16
+	m.mesh.rings=8
+	m.instance_count=rows.size()
+	for i in rows.size():
+		m.set_instance_transform(i,Transform3D(Basis.from_scale(rows[i][1]),rows[i][0]))
+		m.set_instance_color(i,rows[i][2])
+	var n:=MultiMeshInstance3D.new()
+	n.multimesh=m
+	var mat:=StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo=true
+	mat.vertex_color_is_srgb=true
+	mat.roughness=.45
+	n.material_override=mat
+	n.layers=1
+	stage.add_child(n)
+
+## First gets everything, the others a good part. For two players the time counts.
+func placed(place:int,seconds:float)->void:
+	gain(maxi(10,300-int(seconds*6.)) if duo else [100,70,40,20][mini(3,place)],Vector3(0,.22,0),["First!","Second!","Third!","Home!"][mini(3,place)])
+	puff("confetti" if place==0 else "star",Vector3(0,.3,0),26)
 
 # --- a dotted line that shows where it will go -------------------------------
 func dots(line:Array)->void:

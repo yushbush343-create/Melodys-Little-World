@@ -12,10 +12,12 @@ const ROWS := {
 		["Fireplace","fireplace",134,52,127],["Aquarium","aquarium",100,47,116],["Piano","piano",144,64,145]],
 	"Playroom":[["Arcade machine","arcade",69,76,174],["Slide","slide",82,186,149],["Trampoline","trampoline",150,150,54],["Rocking pony","pony",54,102,96],
 		["Play tent","tent",130,130,176],["Ball pit","ballpit",159,160,58],["Candy machine","candy",48,48,124],["Telescope","telescope",70,86,136]],
-	"Pets":[["Pet basket","petbasket",74,62,38],["Pet house","pethouse",92,88,104],["Climbing tree","pettree",88,78,158],["Play tunnel","pettunnel",138,62,60],["Snack bowls","petbowls",62,34,24],["Pet bath","petbath",92,66,96]]
+	"Pets":[["Pet basket","petbasket",74,62,38],["Pet house","pethouse",92,88,104],["Climbing tree","pettree",88,78,158],["Play tunnel","pettunnel",138,62,60],["Snack bowls","petbowls",62,34,24],["Pet bath","petbath",92,66,96]],
+	"Fair":[["Claw cabinet","clawcab",84,78,200],["Pinball table","pinball",70,122,146],["Hockey table","airhockey",92,150,104],["Dance stage","dancefloor",164,122,176],
+		["Macaron kart","kartseat",84,124,86],["Popcorn cart","popcart",112,66,170],["Prize cabinet","prizecase",112,46,190]]
 }
 # Trim, handles and ears that reach past the frame each family is drawn to, in cm.
-const TRIM := {"shower":Vector3(2,4,3),"toilet":Vector3(0,9,4),"washer":Vector3(0,7,2),"bunk":Vector3(2,0,2),"vending":Vector3(0,13,4),"hammock":Vector3(1,0,0),"sofa":Vector3(5,0,0),"beanbag":Vector3(0,8,0),"tv":Vector3(0,10,3),"gramophone":Vector3(7,6,2),"fireplace":Vector3(0,3,4),"aquarium":Vector3(0,0,3),"piano":Vector3(0,21,0),"arcade":Vector3(3,10,0),"slide":Vector3(0,3,0),"pony":Vector3(0,2,2),"ballpit":Vector3(3,0,4),"telescope":Vector3(0,0,8)}
+const TRIM := {"shower":Vector3(2,4,3),"toilet":Vector3(0,9,4),"washer":Vector3(0,7,2),"bunk":Vector3(2,0,2),"vending":Vector3(0,13,4),"hammock":Vector3(1,0,0),"sofa":Vector3(5,0,0),"beanbag":Vector3(0,8,0),"tv":Vector3(0,10,3),"gramophone":Vector3(7,6,2),"fireplace":Vector3(0,3,4),"aquarium":Vector3(0,0,3),"piano":Vector3(0,21,0),"arcade":Vector3(3,10,0),"slide":Vector3(0,3,0),"pony":Vector3(0,2,2),"ballpit":Vector3(3,0,4),"telescope":Vector3(0,0,8),"clawcab":Vector3(0,0,10),"pinball":Vector3(0,0,26),"airhockey":Vector3(3,0,0),"dancefloor":Vector3(0,0,2),"kartseat":Vector3(3,0,5),"prizecase":Vector3(0,0,2)}
 # Where things happen on each kind, in metres from the floor middle.
 const SPOTS := {
 	"shower":{"tap":Vector3(0,1.90,-.10),"level":.10,"wide":.62,"fall":1.78},
@@ -34,6 +36,16 @@ const SPOTS := {
 	"slide":{"top":Vector3(0,1.02,-.60),"end":Vector3(0,.10,.86)}
 }
 const SWEETS := ["#F28BA6","#F6CF6B","#9BD9C0","#A9C8F5","#C9B0EE","#F7A678"]
+
+# Fair pieces hold dozens of tiny toys: what is under 7.5 cm gets a lighter ball.
+var _crumb:SphereMesh
+var _tiny:=false
+func dot(x,y,z,w,h,d,c:Color,group:="metal",angle:=0.0):
+	var whole=bead
+	var s:Vector3=host.scale3
+	if _tiny and maxf(w*s.x,maxf(h*s.y,d*s.z))<.075:bead=_crumb
+	super(x,y,z,w,h,d,c,group,angle)
+	bead=whole
 
 # Metres in, unit envelope out.
 func p(x,y,z,w,h,d,slot:=0,mesh:="box",rot:=Vector3.ZERO,target=null):
@@ -86,6 +98,12 @@ func scallops(y,z,wide,n,r,slot:=1):
 	for i in n:p(((i+.5)/n-.5)*wide,y,z,wide/n*1.08,r,r*.5,slot,"ball")
 
 func build(def:Dictionary,baker):
+	if not _crumb:
+		_crumb=SphereMesh.new()
+		_crumb.radius=.5
+		_crumb.height=1.
+		_crumb.radial_segments=6
+		_crumb.rings=2
 	if not bead:
 		bead=SphereMesh.new()
 		bead.radius=.5
@@ -98,6 +116,7 @@ func build(def:Dictionary,baker):
 	contrast=def.thumbnail_color.lightened(.53)
 	count=def.shape+2
 	var trim:Vector3=TRIM.get(def.kind,Vector3.ZERO)*.01
+	_tiny=ROWS.Fair.any(func(row):return row[1]==def.kind)
 	call(def.kind,def.size.x-trim.x,def.size.y-trim.z,def.height-trim.y)
 
 func shower(w:float,d:float,h:float):
@@ -777,3 +796,288 @@ func petbath(w:float,d:float,h:float):
 	q(w*.28,.475,.04,.075,.075,.075,HONEY)
 	q(w*.285,.470,.085,.035,.018,.03,Color("#F2933F"))
 	ears(.365,-d*.30,w*.34,.05)
+
+# --- from the prize shelf of the little fair ---------------------------------------
+# A row of round bulbs that takes the sweet colours in turn.
+func bulbs(a:Vector3,b:Vector3,n:int,r:=.032):
+	for i in n:
+		var e:=a.lerp(b,i/float(n-1))
+		q(e.x,e.y,e.z,r,r,r,Color(SWEETS[(i+host.shape)%6]) if i%2 else HONEY)
+
+# A small sitting toy, seen from the front.
+func toy(x,y,z,r,c:Color,kind:=0):
+	q(x,y+r*.55,z,r*1.05,r*1.05,r*.95,c,"body")
+	q(x,y+r*1.45,z+r*.05,r*1.15,r*1.0,r*1.0,c,"body")
+	for k in [-1,1]:
+		match kind%3:
+			0:q(x+k*r*.40,y+r*2.00,z,r*.40,r*.40,r*.24,c,"body")
+			1:q(x+k*r*.26,y+r*2.25,z,r*.26,r*.80,r*.22,c,"body",-k*.12)
+			2:q(x+k*r*.40,y+r*1.98,z,r*.30,r*.52,r*.22,c,"body",-k*.5)
+		q(x+k*r*.36,y+r*.20,z+r*.42,r*.40,r*.34,r*.50,c.lightened(.25),"body")
+	q(x,y+r*.55,z+r*.38,r*.62,r*.70,r*.30,MILK,"body")
+	face(x/host.scale3.x,(y+r*1.45)/host.scale3.y,(z+r*.56)/host.scale3.z,r*.62)
+
+func clawcab(w:float,d:float,h:float):
+	p(0,.05,0,w*.98,.10,d*.96,2)
+	p(0,.40,0,w*.94,.62,d*.90,0)
+	p(0,.735,0,w,.06,d*.98,1)
+	for x in [-1,1]:
+		for z in [-1,1]:
+			p(x*w*.45,1.17,z*d*.43,.05,.86,.05,3,"disk")
+			p(x*w*.45,.80,z*d*.43,.085,.07,.085,1,"ball")
+			p(x*w*.45,1.56,z*d*.43,.085,.07,.085,1,"ball")
+	p(0,1.17,-d*.44,w*.88,.82,.03,1)
+	for i in 5:motif((i-2)*w*.17,1.36+.06*(i%2),-d*.41,.035)
+	p(0,1.63,0,w,.13,d*.98,0)
+	p(0,1.715,0,w*.90,.05,d*.88,1)
+	scallops(1.56,d*.485,w*.96,8,.075,1)
+	# The kind cloud and its rail.
+	p(0,1.53,0,w*.86,.03,.03,3,"disk",Vector3(0,0,PI*.5))
+	p(.08,1.45,.03,.018,.14,.018,3,"disk")
+	for e in [[0,0,.17],[-.085,-.015,.12],[.085,-.015,.12],[-.04,.045,.11],[.045,.040,.10]]:q(.08+e[0],1.345+e[1],.03,e[2],e[2]*.86,e[2]*.86,MILK,"body")
+	face(.08/host.scale3.x,1.34/host.scale3.y,.115/host.scale3.z,.085)
+	for k in [-1,0,1]:q(.08+k*.055,1.245,.03,.024,.10,.03,HONEY,"metal",k*.35)
+	# The heap of toys, in three rows, each with ears of its own.
+	for r in 3:
+		for i in 4-r%2:
+			var x:float=(i-(1.5 if r%2==0 else 1.))*w*.205
+			toy(x,.765+.055*(2-r),(r-1)*d*.235,.070,Color(SWEETS[(i*2+r+host.shape)%6]),i+r)
+	# Front: buttons, a stick, and the little door where toys come out.
+	p(0,.655,d*.475,w*.80,.055,.13,1,"box",Vector3(.22,0,0))
+	p(-w*.22,.72,d*.49,.022,.10,.022,3,"disk")
+	q(-w*.22,.785,d*.49,.065,.065,.065,ROSE)
+	for i in 3:q(w*(.08+.12*i),.698,d*.495,.060,.034,.060,Color(SWEETS[i+1]))
+	p(-w*.16,.33,d*.455,w*.42,.34,.03,1)
+	p(-w*.16,.33,d*.470,w*.32,.25,.03,2,"ball")
+	motif(-w*.16,.33,d*.500,.055)
+	face((w*.25)/host.scale3.x,.36/host.scale3.y,(d*.462)/host.scale3.z,.16)
+	bulbs(Vector3(-w*.44,1.63,d*.50),Vector3(w*.44,1.63,d*.50),9)
+	ears(1.735,0,w*.30,.105)
+	motif(0,1.80,d*.10,.085)
+
+func pinball(w:float,d:float,h:float):
+	for x in [-1,1]:
+		for z in [-1,1]:
+			p(x*w*.40,.34,z*d*.41,.065,.66,.065,3,"disk",Vector3(0,0,0))
+			p(x*w*.40,.035,z*d*.41,.10,.07,.10,1,"ball")
+	p(0,.735,.02,w*.94,.16,d*.92,1,"box",Vector3(.075,0,0))
+	p(0,.805,.02,w*.80,.05,d*.80,0,"box",Vector3(.075,0,0))
+	for k in [-1,1]:p(k*w*.455,.815,.02,.05,.085,d*.94,1,"box",Vector3(.075,0,0))
+	p(0,.775,d*.475,w*.94,.10,.05,1)
+	# The play field tips toward her: z in -d/2..d/2, a little higher at the back.
+	var at:=func(x:float,z:float,up_:float)->Vector3:return Vector3(x*w*.40,.838-(z*d*.40)*.075+up_,.02+z*d*.40)
+	for e in [[-.45,-.42,0],[.42,-.50,1],[0,-.10,2]]:
+		var c:Vector3=at.call(e[0],e[1],.0)
+		p(c.x,c.y+.022,c.z,.055,.045,.055,1,"disk")
+		q(c.x,c.y+.058,c.z,.115,.060,.115,Color(SWEETS[e[2]*2]),"body")
+		for i in 5:q(c.x+cos(TAU*i/5.)*.034,c.y+.082,c.z+sin(TAU*i/5.)*.034,.018,.012,.018,MILK)
+	for k in [-1,1]:
+		var c:Vector3=at.call(k*.34,.70,.012)
+		p(c.x,c.y,c.z,.150,.026,.040,3,"ball",Vector3(0,k*.42,0))
+		q(c.x+k*.055,c.y+.012,c.z-.022,.040,.034,.040,HONEY)
+		for i in 5:
+			var g:Vector3=at.call(k*.90,-.70+i*.30,.014)
+			q(g.x,g.y,g.z,.028,.028,.028,Color(SWEETS[(i+host.shape)%6]))
+	for i in 9:
+		var s:Vector3=at.call(sin(i*2.4)*.66,-.80+i*.17,.004)
+		q(s.x,s.y,s.z,.030,.008,.030,HONEY if i%2 else MILK)
+	var b:Vector3=at.call(.16,.34,.018)
+	q(b.x,b.y,b.z,.044,.044,.044,Color("#EDEBF2"),"metal")
+	p(w*.40,.76,d*.53,.03,.03,.12,3,"disk",Vector3(PI*.5,0,0))
+	q(w*.40,.76,d*.585,.055,.055,.045,ROSE)
+	# The back board: a sleeping moon over soft hills.
+	p(0,1.10,-d*.43,w,.52,.12,0)
+	p(0,1.10,-d*.375,w*.84,.42,.03,2)
+	q(-.10,1.13,-d*.355,.22,.22,.04,HONEY)
+	face(-.10/host.scale3.x,1.13/host.scale3.y,(-d*.355+.022)/host.scale3.z,.12)
+	for i in 5:star(.05+.055*i,1.21-.045*absf(i-2),-d*.352,.022,MILK)
+	for i in 4:q((i-1.5)*.145,.945,-d*.352,.19,.09,.03,Color(SWEETS[(i+2)%6]),"body")
+	bulbs(Vector3(-w*.45,1.345,-d*.36),Vector3(w*.45,1.345,-d*.36),9,.030)
+	ears(1.36,-d*.43,w*.32,.036)
+
+func airhockey(w:float,d:float,h:float):
+	for x in [-1,1]:
+		for z in [-1,1]:
+			p(x*w*.33,.33,z*d*.36,.13,.66,.13,1,"disk")
+			p(x*w*.33,.05,z*d*.36,.19,.10,.19,3,"ball")
+	p(0,.60,0,w*.90,.14,d*.92,0)
+	p(0,.70,0,w*.98,.10,d*.98,1)
+	p(0,.755,0,w*.84,.02,d*.88,1)
+	for k in [-1,1]:
+		p(k*w*.455,.78,0,.075,.075,d*.94,0,"ball")
+		p(k*w*.29,.78,d*.462,w*.30,.075,.075,0,"ball")
+		p(k*w*.29,.78,-d*.462,w*.30,.075,.075,0,"ball")
+		q(0,.768,k*d*.415,w*.26,.006,.060,COCOA)
+	for i in 21:q((i-10)*w*.038,.7675,0,.022,.005,.014,ROSE)
+	for i in 26:q(cos(TAU*i/26.)*.13,.7675,sin(TAU*i/26.)*.13,.018,.005,.018,ROSE)
+	for i in 7:
+		for j in 11:
+			if absf(j-5)>1 and (i+j)%2:q((i-3)*w*.115,.7665,(j-5)*d*.074,.010,.004,.010,MILK)
+	for k in [-1,1]: # two paw mallets and a macaron
+		p(k*.10,.788,k*d*.30,.125,.035,.125,3 if k<0 else 1,"disk")
+		q(k*.10,.830,k*d*.30,.060,.075,.060,Color(SWEETS[0 if k<0 else 3]),"body")
+		for i in 3:q(k*.10+(i-1)*.022,.868,k*d*.30-.004,.018,.012,.018,MILK)
+	for i in 2:q(-.06,.776+i*.020,.10,.080,.018,.080,Color(SWEETS[2]),"body")
+	q(-.06,.786,.10,.072,.010,.072,MILK)
+	# An arch with the score at the far end.
+	for k in [-1,1]:p(k*w*.40,.88,-d*.455,.045,.26,.045,3,"disk")
+	p(0,.955,-d*.455,w*.70,.13,.07,0)
+	for k in [-1,1]:
+		q(k*w*.16,.955,-d*.425,.085,.085,.020,MILK)
+		for i in 3:q(k*w*.16+(i-1)*.022,.955,-d*.415,.014,.014,.010,Color(SWEETS[1+i]))
+	motif(0,.955,-d*.415,.040)
+	for k in [-1,1]:
+		for i in 4:motif(k*w*.462,.61,(i-1.5)*d*.21,.040)
+	face(0,.60/host.scale3.y,(d*.465)/host.scale3.z,.18)
+
+func dancefloor(w:float,d:float,h:float):
+	p(0,.05,0,w*.98,.10,d*.98,0)
+	p(0,.11,0,w*.92,.03,d*.90,1)
+	for i in 5:
+		for j in 4:
+			var c:=Color(SWEETS[(i+j*2+host.shape)%6]).lightened(.25)
+			q((i-2)*w*.175,.128,(j-1.5)*d*.205+.03,w*.165,.018,d*.19,c)
+			if (i+j)%2==0:q((i-2)*w*.175,.138,(j-1.5)*d*.205+.03,.07,.008,.07,MILK)
+	scallops(.055,d*.49,w*.96,12,.075,1)
+	bulbs(Vector3(-w*.45,.125,d*.455),Vector3(w*.45,.125,d*.455),13,.036)
+	for k in [-1,1]:
+		p(k*w*.46,.86,-d*.42,.07,1.56,.07,3,"disk")
+		p(k*w*.46,1.66,-d*.42,.12,.12,.12,1,"ball")
+		# Curtains gathered with a tie.
+		for i in 5:
+			p(k*w*(.42-.040*i),1.20,-d*.41,.080,.78,.075,0 if i%2 else 1,"ball",Vector3(0,0,k*.055*i))
+			p(k*w*(.425-.016*i),.52,-d*.41,.070,.78,.075,0 if i%2 else 1,"ball",Vector3(0,0,-k*.030*i))
+		p(k*w*.40,.84,-d*.37,.20,.05,.05,3,"ball")
+		motif(k*w*.39,.84,-d*.345,.045)
+		# Speakers with round cheeks.
+		p(k*w*.37,.30,-d*.27,.24,.36,.20,2)
+		q(k*w*.37,.36,-d*.185,.17,.17,.05,COCOA)
+		q(k*w*.37,.36,-d*.165,.085,.085,.05,Color(SWEETS[1]))
+		q(k*w*.37,.205,-d*.180,.085,.085,.04,COCOA)
+	p(0,1.55,-d*.42,w*.92,.11,.09,0)
+	for i in 9:p((i-4)*w*.103,1.475,-d*.40,w*.112,.17,.06,1 if i%2 else 0,"ball")
+	# A mirror ball made of small round panes.
+	p(0,1.42,-d*.20,.012,.22,.012,3,"disk")
+	p(0,1.535,-d*.31,.03,.03,d*.24,3,"disk",Vector3(PI*.5,0,0))
+	q(0,1.24,-d*.20,.17,.17,.17,Color("#DCE4F2"),"metal")
+	for i in 34:
+		var y:=1.-2.*(i+.5)/34.
+		var r:=sqrt(1.-y*y)
+		q(sin(i*2.4)*r*.085,1.24+y*.085,-d*.20+cos(i*2.4)*r*.085,.030,.030,.030,MILK if i%3 else Color(SWEETS[i%6]).lightened(.3),"metal")
+	bulbs(Vector3(-w*.42,1.56,-d*.365),Vector3(w*.42,1.56,-d*.365),11,.036)
+	motif(0,1.66,-d*.40,.075)
+
+func kartseat(w:float,d:float,h:float):
+	for x in [-1,1]:
+		for z in [-1,1]:
+			p(x*w*.42,.15,z*d*.33,.13,.30,.30,2,"disk",Vector3(0,0,PI*.5))
+			q(x*w*.488,.15,z*d*.33,.030,.17,.17,MILK)
+			for i in 5:q(x*w*.498,.15+cos(TAU*i/5.)*.052,z*d*.33+sin(TAU*i/5.)*.052,.018,.040,.040,Color(SWEETS[(i+host.shape)%6]))
+			q(x*w*.502,.15,z*d*.33,.022,.050,.050,HONEY)
+	# Two shells with cream between them.
+	p(0,.20,0,w*.76,.17,d*.94,0,"ball")
+	p(0,.27,0,w*.74,.10,d*.92,1,"ball")
+	for i in 30:
+		var a:=TAU*i/30.
+		p(sin(a)*w*.365,.265,cos(a)*d*.452,.075,.055,.075,0,"ball")
+	p(0,.34,0,w*.74,.15,d*.90,0,"ball")
+	p(0,.42,-.06,w*.50,.05,d*.42,1,"ball")
+	p(0,.445,-.06,w*.42,.045,d*.34,3,"ball")
+	# The padded back wears her motif.
+	p(0,.58,-d*.27,w*.56,.42,.13,1,"ball",Vector3(-.14,0,0))
+	p(0,.59,-d*.225,w*.42,.30,.10,3,"ball",Vector3(-.14,0,0))
+	motif(0,.62,-d*.172,.065)
+	for i in 9:
+		var a:=PI*i/8.
+		p(cos(a)*w*.285,.60+sin(a)*.185,-d*.275,.07,.07,.07,0,"ball")
+	# Wheel, bonnet and a happy front.
+	p(0,.47,d*.17,.035,.24,.035,3,"disk",Vector3(-.55,0,0))
+	for i in 14:
+		var a:=TAU*i/14.
+		q(cos(a)*.105,.565+sin(a)*.085,d*.115-sin(a)*.055,.042,.042,.042,ROSE if i%2 else MILK)
+	q(0,.565,d*.115,.05,.05,.03,HONEY)
+	face(0,.315/host.scale3.y,(d*.452)/host.scale3.z,.24)
+	for k in [-1,1]:
+		q(k*w*.25,.33,d*.375,.095,.095,.06,HONEY)
+		q(k*w*.25,.33,d*.400,.055,.055,.04,MILK)
+		p(k*w*.13,.30,-d*.47,.055,.055,.12,3,"disk",Vector3(PI*.5,0,0))
+	ears(.40,d*.30,w*.17,.085)
+	motif(0,.445,d*.30,.045)
+
+func popcart(w:float,d:float,h:float):
+	for k in [-1,1]:
+		p(k*w*.30,.22,d*.36,.44,.44,.045,3,"disk",Vector3(PI*.5,0,0))
+		p(k*w*.30,.22,d*.375,.36,.36,.045,1,"disk",Vector3(PI*.5,0,0))
+		for i in 8:q(k*w*.30+cos(TAU*i/8.)*.115,.22+sin(TAU*i/8.)*.115,d*.415,.16,.022,.020,HONEY,"trim",TAU*i/8.)
+		motif(k*w*.30,.22,d*.432,.036)
+		p(k*w*.30,.10,-d*.34,.05,.20,.05,3,"disk")
+		q(k*w*.30,.03,-d*.34,.075,.06,.075,HONEY)
+	p(0,.62,0,w*.86,.40,d*.72,0)
+	for i in 8:p((i-3.5)*w*.105,.62,d*.365,w*.052,.38,.020,1,"flat")
+	p(0,.835,0,w*.92,.05,d*.82,1)
+	p(-w*.485,.74,0,.03,.03,d*.60,3,"disk",Vector3(PI*.5,0,0))
+	for z in [-1,1]:p(-w*.455,.74,z*d*.26,.08,.03,.03,3,"disk",Vector3(0,0,PI*.5))
+	# The glass box: posts, a heap of corn, and the copper pot above it.
+	for x in [-1,1]:
+		for z in [-1,1]:p(x*w*.36,1.10,z*d*.29,.035,.50,.035,3,"disk")
+	p(0,1.10,-d*.30,w*.72,.48,.025,1)
+	for i in 74:
+		var a:=i*2.4
+		var r:=sqrt(i/74.)
+		q(cos(a)*r*w*.31,.885+.17*(1.-r*r)+.012*(i%3),sin(a)*r*d*.23,.062,.054,.060,[Color("#FFF3C9"),Color("#FFE08A"),MILK][i%3],"body")
+	p(.10,1.235,0,.21,.13,.20,3,"ball")
+	q(.10,1.300,0,.17,.03,.16,Color("#F6C98A"),"metal")
+	for i in 6:q(.10+cos(i*1.3)*.055,1.318+.010*(i%2),sin(i*1.3)*.050,.045,.040,.045,Color("#FFF3C9"),"body")
+	# Striped roof with a scalloped edge.
+	p(0,1.375,0,w*.84,.05,d*.76,1)
+	for i in 9:
+		var x:=(i-4)*w*.108
+		p(x,1.47-.0045*(i-4)*(i-4),0,w*.112,.17-.008*absf(i-4),d*.90,0 if i%2 else 1,"ball")
+		p(x,1.385,d*.42,w*.108,.12,.06,1 if i%2 else 0,"ball")
+	motif(0,1.60,0,.080)
+	for k in [-1,1]:motif(k*w*.19,1.545,.05,.040)
+	# A sign with a face, and paper bags waiting.
+	p(-w*.17,.64,d*.385,w*.40,.22,.03,1,"ball")
+	face((-w*.17)/host.scale3.x,.64/host.scale3.y,(d*.385+.020)/host.scale3.z,.17)
+	for i in 3:
+		p(w*(.14+.11*i),.905,d*.33,.085,.12,.065,0 if i%2 else 1)
+		for j in 4:q(w*(.14+.11*i)+(j-1.5)*.020,.975+.008*(j%2),d*.33,.036,.032,.044,Color("#FFF3C9"),"body")
+
+func prizecase(w:float,d:float,h:float):
+	p(0,.06,0,w*.98,.12,d*.96,2)
+	p(0,.90,-d*.42,w*.92,1.58,.05,1)
+	for k in [-1,1]:
+		p(k*w*.455,.90,0,.06,1.60,d*.84,0)
+		for i in 4:motif(k*w*.455,.33+i*.395,d*.435,.030)
+	for i in 4:
+		p(0,.135+i*.395,0,w*.90,.045,d*.84,0)
+		scallops(.120+i*.395,d*.425,w*.86,7,.045,3)
+	p(0,1.70,0,w,.12,d*.94,0)
+	# Three shelves: plush friends, cups, and small wonders.
+	for i in 4:toy((i-1.5)*w*.205,.165,.02,.088,Color(SWEETS[(i+host.shape)%6]),i)
+	for i in 3:
+		var x:=(i-1)*w*.27
+		p(x,.590,0,.13,.045,.13,[0,2,1][i],"disk")
+		q(x,.630,0,.045,.05,.045,HONEY,"metal")
+		q(x,.710,0,.155,.13,.135,HONEY,"metal")
+		q(x,.755,0,.150,.03,.135,Color("#FFE7A6"),"metal")
+		for k in [-1,1]:q(x+k*.092,.715,0,.030,.085,.030,HONEY,"metal",k*.25)
+		motif(x,.708,.072,.030)
+		q(x,.795,0,.070,.070,.070,Color(SWEETS[i*2]),"body")
+	for i in 5:
+		var x:=(i-2)*w*.165
+		if i%2==0:toy(x,.955,.02,.068,Color(SWEETS[(i+2+host.shape)%6]),i/2+1)
+		else:
+			p(x,.985,.0,.10,.06,.10,3,"disk")
+			q(x,1.065,0,.125,.125,.125,Color("#CDE8F6"))
+			q(x,1.035,.035,.080,.050,.060,MILK)
+			q(x,1.075,.048,.030,.045,.030,Color(SWEETS[i]))
+	for i in 4:
+		var x:=(i-1.5)*w*.205
+		p(x,1.405,0,.14,.12,.12,[0,2,3,1][i])
+		q(x,1.405,.062,.022,.12,.010,MILK)
+		q(x,1.470,0,.145,.014,.022,MILK)
+		for k in [-1,1]:q(x+k*.026,1.490,0,.050,.036,.026,ROSE if i%2 else HONEY,"trim",k*.5)
+	bulbs(Vector3(-w*.45,1.70,d*.48),Vector3(w*.45,1.70,d*.48),9)
+	ears(1.76,0,w*.34,.050)
+	motif(0,1.80,.03,.060)

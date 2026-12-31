@@ -56,6 +56,9 @@ func run()->void:
 	if part in ["","j"]:await fair_games(0,5)
 	if part in ["","k"]:await fair_games(5,10)
 	if part in ["","l"]:await fair_games(10,15)
+	if part in ["","n"]:await fair_games(15,18)
+	if part in ["","o"]:await fair_games(18,22)
+	if part in ["","p"]:await fair_games(22,25)
 	if part=="x":await fair_games(int(OS.get_cmdline_user_args()[1]),int(OS.get_cmdline_user_args()[1])+1)
 	if part in ["","m"]:
 		await fair_courses()
@@ -959,7 +962,7 @@ func shop()->void:
 func keepsakes()->void:
 	play.toys.tidy()
 	var ids:=Things.TOYS.keys().filter(func(id):return "_" in id)
-	check(ids.size()==118,"48 keepsakes and 20 festival globes")
+	check(ids.size()==143,"73 keepsakes and 20 festival globes")
 	for id in ids:
 		if play.toys.bodies.size()>12:play.toys.tidy()
 		check(play.toys.add(id,Vector3(0,.6,.6)),"keepsake "+id)
@@ -1688,6 +1691,92 @@ func _fairhand(id:String,b)->Array:
 			if b.cat.is_empty() or b.cat.fall:return []
 			var under:float=b.pile.back().x if not b.pile.is_empty() else 0.
 			return [["down",Vector3(0,.1,0)],["up",Vector3(0,.1,0)]] if absf(b.cat.x-under)<.012 else []
+		"kart":
+			var k:Dictionary=b.karts[0]
+			var go_:bool=b.racing>=0. and k.v<b.safe(k.s+k.v*.10,.90)
+			if go_!=b.held:return [["down" if go_ else "up",Vector3(0,0,.1)]]
+		"sled":
+			var to:=0.
+			var near:=9.
+			for e in b.items:
+				var far:float=e.s-b.dist
+				if e.kind=="gate" and far>0. and far<near:
+					near=far
+					to=e.x
+			for e in b.items:
+				if e.kind in ["man","pine"] and e.s-b.dist>-.03 and e.s-b.dist<minf(near,.30) and absf(e.x-to)<.10:to=e.x+(.10 if to>=e.x else -.10)
+			return [["down",Vector3(to,0,.2)]]
+		"boats":
+			if b.racing<0.:return []
+			var boat:Dictionary=b.boats[0]
+			var way:Vector2=b.rings[boat.next].p-boat.p
+			var want:=way.normalized()*clampf(way.length()*2.,.13,.27)
+			for q in b.pads:
+				if boat.p.distance_to(q)<.11 and (q-boat.p).dot(way)>0.:want=want.rotated(.8 if way.cross(q-boat.p)<0. else -.8)
+			var push:Vector2=(want-boat.v)/1.05
+			if push.length()<.05:return []
+			return [["down",Vector3.ZERO],["move",Vector3(push.x,0,push.y).limit_length(.2)],["up",Vector3.ZERO]]
+		"petrace":
+			var i:int=b.soon()
+			if i>=0 and b.racing>=0. and b.beats[i].t-b.racing<.05:return [["down",Vector3.ZERO],["up",Vector3.ZERO]]
+		"dashrun":
+			if b.trip>0.:return []
+			var next_=null
+			for e in b.items:
+				if e.s>b.dist+.01 and e.has("lane") and (e.kind=="star" or e.get("best",false)) and (next_==null or e.s<next_.s):next_=e
+			if next_==null:return []
+			var from:=Vector3(0,0,.1)
+			if next_.lane!=b.lane:
+				var side:=.12*signf(next_.lane-b.lane)
+				return [["down",from],["move",from+Vector3(side,0,0)],["up",from+Vector3(side,0,0)]]
+			for e in b.items:
+				if e.get("lane",-1)!=b.lane or e.s<b.dist or e.s-b.dist>b.speed*.30:continue
+				if e.kind=="hedge" and b.jump<=0.:return [["down",from],["move",from-Vector3(0,0,.12)],["up",from]]
+				if e.kind=="sign" and b.duck<=0.:return [["down",from],["move",from+Vector3(0,0,.12)],["up",from]]
+		"dance":
+			for e in b.petals:
+				if not e.done and e.t-b.time_<.04:return [["down",Vector3(b.px(e.lane),.0,b.PAD_Z)],["up",Vector3.ZERO]]
+		"snowfight":
+			var danger:bool=b.balls.any(func(o):return o.who<0) or b.foes.any(func(f):return f.state=="aim" and f.t<.10)
+			if danger:return [] if b.hide_ else [["down",Vector3(0,0,.28)]]
+			if b.hide_:return [["up",Vector3(0,0,.28)]]
+			for i in 5:
+				if b.foes[i].state in ["peek","aim"] and not b.balls.any(func(o):return o.who==i):
+					return [["down",b.at(i)],["up",b.at(i)]]
+		"angling":
+			if b.state=="aim":
+				var f:Dictionary=b.fish[0]
+				for o in b.fish:
+					if o.p.distance_to(b.at_)<f.p.distance_to(b.at_):f=o
+				var at:Vector2=f.p+Vector2.from_angle(f.a)*.075
+				return [["down",Vector3(at.x,0,at.y)],["up",Vector3(at.x,0,at.y)]]
+			if b.state=="reel":
+				if b.dash>0. or b.strain>.75:return []
+				var a:float=b.before+.32
+				var c_:=Vector3(cos(a)*.15,0,.05+sin(a)*.15)
+				return [["move",c_]] if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or b.turn_>0. and b.pull>0. else [["down",c_],["move",Vector3(cos(a+.3)*.15,0,.05+sin(a+.3)*.15)]]
+		"chairs":
+			if b.state=="grab" and b.gang[0].to<0 and b.away>.42:
+				var best=null
+				for c_ in b.chairs:
+					if c_.by<0 and (best==null or b.at(c_).distance_to(b.gang[0].p)<b.at(best).distance_to(b.gang[0].p)):best=c_
+				if best!=null:return [["down",Vector3(b.at(best).x,0,b.at(best).y)],["up",Vector3.ZERO]]
+		"digging":
+			if b.busy>0.:return []
+			var best:=-1
+			var worth:=-99.
+			for i in b.tiles.size():
+				if b.tiles[i].open:continue
+				var v:float=-.01*absf(i%8-3.5)-.01*absf(i/8-2.)
+				for j in b.tiles.size():
+					if not b.tiles[j].has("far"):continue
+					var gap:int=b.far(i,j)
+					if gap<b.tiles[j].far:v-=50.
+					elif gap==b.tiles[j].far:v+=1./gap
+				if v>worth:
+					worth=v
+					best=i
+			return [["down",b.spot(best)*Vector3(1,0,1)],["up",Vector3.ZERO]]
 	return []
 
 func _fairplay(id:String,way:String,most:=60000)->Array:
@@ -1722,7 +1811,7 @@ func fair_games(from:int,to:int)->void:
 	for id in A.GAMES.keys().slice(from,to):
 		d.fair[id]=[]
 		for i in 19:d.fair[id].append(1)
-		for lv in [1,10,20]:
+		for lv in ([1,5,10,15,18,20] if "x" in OS.get_cmdline_user_args() else [1,10,20]):
 			var tickets:int=d.tickets
 			var hearts:int=d.hearts
 			var got:Array=await _fairplay(id,"%s:%d"%[id,lv])
@@ -1803,7 +1892,7 @@ func fair_pages()->void:
 	var d:Dictionary=play.store.data
 	d.fair={}
 	d.tickets=0
-	for page in ["fair","prizes"]+A.GAMES.keys().map(func(i):return "booth:"+i)+A.HUGS.keys().map(func(i):return "prize:hug_"+i)+A.GAMES.keys().map(func(i):return "prize:cup_"+i)+["booth:nope","prize:nope","fairplay:nope"]:
+	for page in ["fair","prizes","prizes:home","prizes:cups"]+A.FURNITURE.keys().map(func(i):return "prize:%s_2"%i)+A.GAMES.keys().map(func(i):return "booth:"+i)+A.HUGS.keys().map(func(i):return "prize:hug_"+i)+A.GAMES.keys().map(func(i):return "prize:cup_"+i)+["booth:nope","prize:nope","fairplay:nope"]:
 		main.hud.open_play(page)
 		await frames(1)
 		check(sheet._panel.visible and sheet._body.get_child_count()>0,"page "+page)
@@ -1816,6 +1905,33 @@ func fair_pages()->void:
 	pages.buy("hug_moonbear")
 	pages.buy("hug_moonbear")
 	check(d.tickets==100-A.HUGS.moonbear[2] and d.owned.count("keep:hug_moonbear")==1,"a plush is paid once")
+	# Fair furniture: locked until paid, then it opens like any other piece.
+	d.tickets=100
+	main._catalog_item("home_macaron_kart_1")
+	await frames(2)
+	check(not main.editing and sheet._panel.visible and main.pending_catalog!="home_macaron_kart_1","a locked piece shows its price")
+	pages.buy("home_macaron_kart_1")
+	pages.buy("home_macaron_kart_1")
+	check(d.tickets==40 and "keep:home_macaron_kart_1" in d.owned,"furniture is paid once")
+	pages.buy("cup_golf")
+	check(not "keep:cup_golf" in d.owned,"a cup is not for sale")
+	sheet.close()
+	main._catalog_item("home_macaron_kart_1")
+	check(main.editing and main.pending_catalog=="home_macaron_kart_1","an owned piece can be placed")
+	main._set_edit(false)
+	for family in A.FURNITURE:for n in 4:check(play.Things.USES.has(Catalog.get_def("%s_%d"%[family,n]).get("kind","")) and sheet.art("play_%s_%d"%[family,n])!=null,"%s %d has a use and a picture"%[family,n])
+	var back_home:String=main.world_save.get_active_id()
+	for family in A.FURNITURE:
+		var bare:Dictionary=House.furnished("Bedroom",0,0)
+		var piece:Dictionary=bare.layout[0].duplicate(true)
+		piece.catalog=family+"_1"
+		piece.x=-1.6
+		piece.z=-.9
+		bare.layout=[piece]
+		var id:String=main.world_save.create_house("Fair",{"active":0,"rooms":[bare]})
+		check(main._switch_world(id) and main._capture_state().layout.size()==1,"a room with %s opens"%family)
+		main._switch_world(back_home)
+	check(A.prize("home_macaron_kart_1") and not A.prize("home_macaron_kart_9") and not A.prize("home_sofa_1"),"only fair furniture is a prize")
 	for id in ["hug_moonbear","cup_golf"]:
 		d.owned.append("keep:"+id)
 		check(sheet.toss(id),"put %s in the room"%id)

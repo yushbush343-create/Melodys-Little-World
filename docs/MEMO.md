@@ -220,3 +220,10 @@ Not checked: a real phone, live motion, heat, and the pet voices by ear. Part 2 
 - Tickets buy 35 plushies; 30 stars in a game earn its cup (15 cups). The other 50 prizes, the 5 races and the 5 party games are part 2.
 - Tickets, stars and fair settings live in the play data (`tickets`, `fair`, `calm`, `hard`). Old data opens as before.
 - Levels were tuned with a robot player, so real fingers may find some too easy or too hard. Phone test open.
+
+## 2026-12-31: v18 part 2, races, party games and fair furniture (0.3.23)
+
+- Ten games: five races (`play/arcade_race.gd`) and five party games (`play/arcade_party.gd`). A robot player finished each on levels 1, 5, 10, 15, 18 and 20, for two, on hard, and without a clock where there is one.
+- 15 plushies, 10 cups and 28 pieces of fair furniture. Furniture ownership is a `keep:` id like the plushies. Placed pieces are ordinary catalog rows, so older builds cannot open a room that holds one.
+- Fixed on the way: a finished tea boat parked on the last ring and blocked everyone; ribbons were drawn inside out.
+- Late fishing levels are the hardest (robot: 2 of 3 stars). Phone test open.

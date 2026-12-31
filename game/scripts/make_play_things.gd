@@ -5,7 +5,8 @@ const TownPack := preload("res://scripts/town_pack.gd")
 const Things := preload("res://play/things.gd")
 const Atelier := preload("res://scene/atelier_actor.gd")
 const Zoo := preload("res://scripts/pet_tailor.gd")
-const Boutique := preload("res://scripts/prize_tailor.gd")
+const Arcade := preload("res://play/arcade_data.gd")
+const Boutique := preload("res://scripts/race_tailor.gd")
 const Town := preload("res://play/town_data.gd")
 const Shop := preload("res://play/shop_data.gd")
 const Pets := preload("res://play/pets_data.gd")
@@ -38,6 +39,7 @@ func run()->void:
 	for id in ["switch","planter","dust","chick","puddle","leaves","snow0","snow1","snow2","blossoms","pinwheel","wheel","melon","rainbow","cloud","lantern","party","bunting","charm_spring","charm_summer","charm_autumn","charm_winter"]:jobs.append(["thing",id])
 	for id in Things.TOYS:jobs.append(["toy",id])
 	for id in Things.TOOLS:jobs.append(["tool",id])
+	for family in Arcade.FURNITURE:for n in 4:jobs.append(["play","%s_%d"%[family,n]])
 	for id in Pets.LIST:jobs.append(["pet",id])
 	for id in Pets.TREATS:jobs.append(["treat",id])
 	for id in Pets.WEAR:jobs.append(["petwear",id])
@@ -86,12 +88,15 @@ func run()->void:
 			"treat":made=Zoo.new().small("treat",job[1])
 			"petwear":made=Boutique.new().small("wear",job[1])
 			"wear":made=_model(job[1])
+			"play": # furniture is built by its catalog; only the picture is kept
+				made=preload("res://scene/catalog.gd").create(job[1])
+				for m in made.find_children("*","VisualInstance3D",true,false):m.layers=1
 			_:made=Boutique.new().make(job[0],job[1])
 		if job[0] in ["place","spot","find"] or job[1]=="cloud":TownPack.pack(made,4.5 if job[0]=="place" else 0.)
 		for m in made.find_children("*","",true,false):m.owner=made
 		var pack:=PackedScene.new()
 		pack.pack(made)
-		if job[0]!="wear" and ResourceSaver.save(pack,Things.DIR+name+".scn",ResourceSaver.FLAG_COMPRESS)!=OK:failed+=1
+		if job[0] not in ["wear","play"] and ResourceSaver.save(pack,Things.DIR+name+".scn",ResourceSaver.FLAG_COMPRESS)!=OK:failed+=1
 		view.add_child(made)
 		var box:AABB
 		var first:=true

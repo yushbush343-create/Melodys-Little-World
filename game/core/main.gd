@@ -13,6 +13,7 @@ const Motion = preload("res://scene/character_motion.gd")
 const Atelier = preload("res://scene/atelier_actor.gd")
 const Backup := preload("res://play/backup.gd")
 const PlayScript = preload("res://play/playground.gd")
+const Arcade := preload("res://play/arcade_data.gd")
 const Houses = preload("res://play/houses.gd")
 const WardrobeScript = preload("res://scene/wardrobe.gd")
 
@@ -803,6 +804,10 @@ func _toggle_favorite(id:String)->void:
 func _catalog_item(id:String)->void:
 	var d:Dictionary=Catalog.get_def(id)
 	if d.is_empty():return
+	if Arcade.locked(id,play.store.data.owned): # won at the fair, not free
+		if editing:_set_edit(false)
+		hud.open_play("prize:"+id)
+		return
 	if not editing:_set_edit(true)
 	pending_sticker.clear()
 	placement.clear_selection()
