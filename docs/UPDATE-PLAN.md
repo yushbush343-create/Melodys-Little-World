@@ -1,6 +1,6 @@
 # Update plan: v16 to v21
 
-Approved as a plan by the owner on 2026-12-31. **Status: planning only.** Each update starts only when the owner says so (for example "start v16"). After an update ships, tick its boxes and read the next section here.
+Approved as a plan by the owner on 2026-12-31. **Status: v16 started on 2026-12-31.** Each later update starts only when the owner says so (for example "start v16"). After an update ships, tick its boxes and read the next section here.
 
 This plan comes after roadmap Phase 4. The owner does not want Phase 5 of [ROADMAP.md](ROADMAP.md) now.
 
@@ -9,6 +9,15 @@ This plan comes after roadmap Phase 4. The owner does not want Phase 5 of [ROADM
 Play, earn hearts and finds, unlock or make something, use it at home, a friend reacts, new things open.
 
 ## Rules
+
+**Rule one, from the owner (2026-12-31): nothing lifeless, bland, expressionless or uncreative.** Everything made or updated must be highly creative, unique, cute, lovely, lively and highly detailed, with fluid motion, good expressions and high energy. Before anything ships, check it against this list:
+
+- **Alive:** it moves when nobody touches it (breath, blink, sway, look around), and no two idles look the same.
+- **Fluid:** moves ease in and out, squash, stretch and follow through. Ears, tails, skirts and petals arrive a moment late. Nothing snaps or slides.
+- **Expressive:** every character shows how it feels with eyes, mouth, cheeks, ears and body, and reacts to what the player does.
+- **Energetic:** big happy poses, bounce, sparkle and sound on every good moment.
+- **Unique:** it has its own idea, shape and secret, not a recolor of something else.
+- **Detailed:** it still looks finished up close, with small surprises to find.
 
 - Works offline. No ads, no real money, no punishment for missing a day. Pets never get sick or leave.
 - Everything the player already has stays free.
