@@ -169,7 +169,7 @@ func refresh():
 	if r.template=="furnished":
 		title("Original bedroom uses fixed finishes",list).autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	elif selected==active:
-		button(list,"Room size   ·   "+["Standard","Large","Grand"][int(r.extension)]+"   ›",func():cycle("extension"))
+		button(list,"Room size   ·   "+["Standard","Large","Grand","Ballroom"][int(r.extension)]+"   ›",func():cycle("extension"))
 	for key in ["floor","back","left","door","window","roof"]:
 		if r.template=="furnished":break
 		if key=="roof" and r.kind=="Garden":continue
@@ -197,7 +197,7 @@ func cycle(key:String):
 	var before=int(r[key])
 	r[key]=(before+1)%H.LIMITS[key]
 	if key=="extension":
-		var change=(int(r[key])-before)*.4
+		var change=H.MARGINS[int(r[key])]-H.MARGINS[before]
 		for item in r.layout:
 			if item.support=="wall_left":item.x-=change
 			if item.support=="wall_back":item.z-=change

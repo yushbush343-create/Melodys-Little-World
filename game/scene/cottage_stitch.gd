@@ -59,6 +59,7 @@ func garnishes(def:Dictionary,baker):
 	accent=[ROSE,LEAF,PLUM,Color("#d67645")][def.shape]
 	contrast=def.thumbnail_color.lightened(.53)
 	var kind:String=def.kind
+	details(kind,def.id)
 	match kind:
 		"bed","crib","canopy":
 			var y=.46 if kind!="canopy" else .23
@@ -204,3 +205,127 @@ func garnishes(def:Dictionary,baker):
 				for x in [-.202,.202]:daisy(x,.255,.474,.069,accent)
 		_:
 			daisy(0,.54,.409,.151,contrast)
+
+# Relief work stays on the same mesh as the part it decorates.
+func bear_cushion(y:float,z:float,r:float):
+	for s in [-1,1]:
+		dot(s*r*.69,y+r*.48,z,r*.58,r*.58,r*.22,HONEY,"trim")
+		dot(s*r*.69,y+r*.48,z+r*.108,r*.35,r*.33,r*.074,ROSE)
+	dot(0,y,z,1.74*r,1.26*r,.36*r,MILK,"trim")
+	dot(0,y-.13*r,z+.167*r,.62*r,.42*r,.125*r,contrast)
+	for s in [-1,1]:
+		for i in 5:
+			dot((s*.415+(i-2)*.045)*r,y+(.046+.012*(i-2)*(i-2))*r,z+.166*r,.07*r,.053*r,.039*r,COCOA)
+		dot(s*r*.545,y-r*.115,z+.142*r,r*.233,r*.084,r*.047,ROSE)
+	dot(0,y-.085*r,z+.226*r,r*.18,r*.108,r*.063,COCOA)
+
+func strawberry(x:float,y:float,z:float,r:float):
+	dot(x,y,z,r*1.44,r*1.55,r*.34,ROSE,"body")
+	dot(x,y-.43*r,z,r*.96,r*.91,r*.33,ROSE,"body")
+	for i in [-1,0,1]:
+		dot(x+i*r*.34,y+r*.55,z+r*.15,r*.32,r*.67,r*.12,LEAF,"trim",i*.93)
+		dot(x+i*r*.34,y+r*.082,z+r*.168,r*.112,r*.195,r*.067,MILK)
+	for s in [-1,1]:dot(x+s*r*.184,y-r*.345,z+r*.16,r*.103,r*.173,r*.072,HONEY)
+
+func details(kind:String,sku:String):
+	match kind:
+		"bed","crib":
+			bear_cushion(.838,-.365,.192)
+			for s in [-1,1]:
+				dot(.428*s,.352,.416,.136,.682,.135,host.colors[2],"wood")
+				dot(.428*s,.668,.416,.141,.136,.14,HONEY)
+				dot(.428*s,.622,.416,.144,.029,.145,MILK)
+			for i in 9:
+				dot((i-4)*.087,.4,.477,.106,.173-.054*cos(i*PI/2),.036,contrast if i%2 else MILK,"trim")
+		"chair","swing":
+			for s in [-1,1]:
+				dot(.339*s,.757,-.214,.201,.463,.246,host.colors[0],"body",-.17*s)
+				dot(.339*s,.811,-.103,.108,.27,.042,contrast,"trim",-.17*s)
+				for j in 4:dot(.4*s,.726,-.128+j*.127,.066,.046,.066,MILK)
+			for i in 9:dot((i-4)*.086,.492,.475,.111,.15,.046,accent if i%2 else contrast,"trim")
+		"vanity":
+			for i in 3:
+				var x=.32 if i==0 else -.407+(i-1)*.18
+				var h=[.127,.08,.104][i]
+				dot(x,.54+h*.48,-.127,.132,h,.19,[PLUM,MINT,ROSE][i],"body")
+				dot(x,.54+h,-.127,.069,.044,.088,HONEY)
+				dot(x,.572+h,-.127,.094,.041,.113,MILK)
+				dot(x,.54+h*.5,-.039,.053,h*.48,.021,MILK)
+			for s in [-1,1]:
+				host.part(.256*s,.394,0,.46,.126,.81,1)
+				dot(.256*s,.385,.423,.108,.049,.096,HONEY)
+		"cabinet","chest","basket","fridge":
+			section=host.moving
+			for i in count:
+				var y=(i+.5)/count
+				for s in [-1,1]:
+					host.part(0,y+s*.362/count,.452,.827,.026/count,.005,1,"flat",section)
+					host.part(.412*s,y,.452,.012,.741/count,.005,1,"flat",section)
+					dot(.145*s,y,.48,.062,.104/count,.039,HONEY)
+			section=host.body
+			# Painted climbing vines on both exposed side panels.
+			for s in [-1,1]:
+				for i in 7:
+					var z=.178*sin(.67*i)
+					var y=.17+i*.11
+					dot(.498*s,y,z,.004,.13,.035,LEAF,"trim")
+					dot(.498*s,y,z+.061*(-1 if i%2 else 1),.006,.046,.151,MINT if i%2 else LEAF,"trim")
+					if i%4==1:dot(.499*s,y,z,.005,.063,.135,accent)
+		"table","seat","cart":
+			for s in [-1,1]:
+				for z in [-.38,.38]:
+					dot(s*.39,.738,z,.157,.211,.154,host.colors[2],"wood")
+					dot(s*.39,.666,z,.155,.056,.157,HONEY)
+					dot(s*.39,.193,z,.132,.073,.13,contrast,"trim")
+				dot(s*.389,.254,0,.076,.073,.765,host.colors[2],"wood")
+			if kind=="table":
+				for i in 3:
+					host.part((i-1)*.316,.712,.336,.305,.213,.126,1)
+					strawberry((i-1)*.316,.705,.406,.087)
+		"clock":
+			dot(0,.5,.31,.827,.825,.177,MILK,"trim")
+			for i in 12:
+				var a=i*PI/6
+				dot(.322*sin(a),.5+.322*cos(a),.39,.043,.079,.026,HONEY,"metal",-a)
+			dot(0,.607,.412,.037,.237,.038,COCOA)
+			dot(.084,.544,.412,.202,.04,.039,COCOA,"metal",.47)
+			dot(0,.5,.434,.083,.083,.048,ROSE)
+		"lamp","lantern":
+			for i in 8:
+				var a=i*TAU/8
+				var x=.395*cos(a)
+				var z=.395*sin(a)
+				dot(x,.57,z,.013,.165,.013,HONEY)
+				dot(x,.495,z,.059,.072,.059,accent if i%2 else MILK)
+		"shelf":
+			# Each shelf has its own little collection, fitted between the boards.
+			for row in range(1,count):
+				var base=.08+.92*row/count
+				var h=.92/count-.08
+				for i in 3:
+					var x=(i-1)*.258
+					var glaze=[accent,MINT,contrast][(row+i)%3]
+					if "thread" in sku:
+						for side in [0.,.65]:dot(x,base+h*(.075+side),.075,.244,.15*h,.52,HONEY)
+						dot(x,base+h*.39,.075,.197,.64*h,.452,glaze,"body")
+					elif "shoe" in sku:
+						for side in [-1,1]:
+							dot(x+side*.056,base+h*.197,.12,.108,h*.394,.55,glaze,"body")
+							dot(x+side*.056,base+h*.36,.019,.106,h*.51,.282,contrast)
+					elif row%2==0 or "spice" in sku:
+						dot(x,base+h*.316,.092,.219,h*.632,.459,glaze,"body")
+						dot(x,base+h*.636,.092,.139,h*.127,.318,HONEY)
+						dot(x,base+h*.351,.311,.094,h*.243,.047,MILK)
+					else:
+						for j in 3:
+							dot(x,base+h*(.092+j*.146),.065,.239,.184*h,.568,MILK if j!=1 else glaze,"trim")
+		"oven":
+			for x in [-.24,.24]:
+				host.part(x,.999,0,.401,.004,.481,3,"disk")
+				host.part(x,1.001,0,.289,.0024,.361,2,"disk")
+		"mail":
+			host.part(.405,.793,-.12,.037,.386,.037,3)
+			host.part(.408,.928,.025,.042,.116,.295,0)
+			strawberry(0,.678,.463,.114)
+		"sign":
+			for i in 3:strawberry((i-1)*.273,.773,.315,.158)

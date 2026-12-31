@@ -203,7 +203,7 @@ func bake(def:Dictionary,b,m,l,source:Callable,palette:Array):
 				panel(.95,.1,1)
 			elif k=="crib":
 				for x in [-.47,.47]:
-					for i in n+5:part(x,.70,(i+.5)/(n+5)-.5,.045,.55,.045,2)
+					for i in n+5:part(x,.70,(i+.5)/(n+5)-.5,.045,.55,.045,2,"box" if original else "flat")
 					part(x,.97,0,.06,.06,1,3)
 			else:
 				for i in n:part((i+.5)/n-.5,.62,-.44,.98/n,.76,.12,0,"ball")

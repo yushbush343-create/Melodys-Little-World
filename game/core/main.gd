@@ -797,7 +797,7 @@ func _set_edit(value:bool)->void:
 	if editing==value:return
 	placement.clear_preview()
 	if value:
-		if rig.get("view_name") in ["first","third"]:_set_view("dollhouse")
+		if rig.get("view_name") in ["first","third","free"]:_set_view("dollhouse")
 		room.cancel_cozy_action()
 		_was_playing=playing
 		_set_play(true)
@@ -894,7 +894,15 @@ func _edit_action(action:String)->void:
 func _process(delta:float)->void:
 	if _app_paused or options.is_empty():return
 	if shell and not cottage_panel.visible:
-		shell.cutaway(rig.view_name in ["overhead","dollhouse"])
+		shell.cutaway(rig.view_name in ["overhead","dollhouse","free"])
+	if rig.view_name in ["first","free"]:
+		var axis:=Vector2.ZERO
+		if hud.stick.is_visible_in_tree() and not hud.is_menu_open() and not cottage_panel.visible and not _studio_active and get_window().has_focus():
+			axis=hud.stick.direction
+			if axis.is_zero_approx():
+				axis=Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W))).normalized()
+		var motion:Vector2=rig.travel(axis,delta)
+		if rig.view_name=="first":room.steer(motion)
 	if _studio_active:_update_portrait()
 	if not _loading_model.is_empty():_finish_loading_model()
 	if _dirty:
@@ -907,10 +915,13 @@ func _process(delta:float)->void:
 			hud.set_diagnostics(graphics.get_diagnostics())
 
 func _set_view(view:String)->void:
-	if editing and view in ["first","third"]:
+	if editing and view in ["first","third","free"]:
 		hud.notify_status("Finish arranging to explore with Melody")
 		return
-	if rig.switch_view(view):hud.set_view(view)
+	if rig.switch_view(view):
+		room.first_person=view=="first"
+		room.steer(Vector2.ZERO)
+		hud.set_view(view)
 
 func _toggle_play()->void:
 	if editing:return
@@ -923,7 +934,7 @@ func _set_play(value:bool)->void:
 	room.set_playing(playing)
 
 func _tap(where:Vector2)->void:
-	if _app_paused:return
+	if _app_paused or rig.view_name=="free" or not hud.stick.direction.is_zero_approx():return
 	var ray_origin:=rig.project_ray_origin(where)
 	var ray_direction:=rig.project_ray_normal(where)
 	if editing:
@@ -1009,6 +1020,8 @@ func _tap(where:Vector2)->void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
+		if is_instance_valid(hud):hud.stick.release()
+		if is_instance_valid(room):room.steer(Vector2.ZERO)
 		touches.clear()
 		touch_start.clear()
 		gesture_cancelled = true

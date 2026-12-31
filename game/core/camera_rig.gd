@@ -1,5 +1,5 @@
 extends Camera3D
-## Four views: orthographic cutaway + camera guided first-/third-person.
+## Five views: orthographic cutaway + camera guided first-/third-person.
 ## Character viewpoint offset never modifies the original character geometry.
 const DEFAULT_YAW := 0.65
 const DEFAULT_TILT := 0.58
@@ -8,10 +8,23 @@ const OVERHEAD_SIZE := 10.6
 const MIN_SIZE := 4.3
 const MAX_SIZE := 12.0
 const RANGE := 15.0
-const VIEWS := ["dollhouse","overhead","first","third"]
+const VIEWS := ["dollhouse","overhead","first","third","free"]
 const HERO_LAYER := 2
 const CAMERA_TRANSITION := .34
-var room_margin:=0.0
+var room_margin:=0.0:
+	set(value):
+		if view_name in ["dollhouse","overhead"] and is_inside_tree():
+			size=clampf(size+2*(value-room_margin),MIN_SIZE,MAX_SIZE+value*2)
+		room_margin=value
+var flight:=Vector3.ZERO
+
+func travel(input:Vector2,delta:float)->Vector2:
+	var forward:=Vector2(sin(_look_yaw),cos(_look_yaw))
+	var motion:=forward*(-input.y)+Vector2(-forward.y,forward.x)*input.x
+	if view_name=="free" and not motion.is_zero_approx():
+		flight+=Vector3(motion.x,0,motion.y)*minf(delta,.1)*3.2
+		apply_pose()
+	return motion
 const ROOM_MIN := Vector2(-3.04,-2.10)
 const ROOM_MAX := Vector2(3.04,2.10)
 var _actor: Node3D
@@ -124,7 +137,10 @@ func reset_view() -> void:
 	_follow_distance=2.3
 	_follow_height=1.65
 	pan_offset = Vector3.ZERO
-	if _is_follow():
+	if _is_follow() or view_name=="free":
+		if view_name=="free":
+			flight=Vector3(0,1.6,1.9+room_margin)
+			_look_yaw=PI
 		if view_name=="first" and is_instance_valid(_actor):
 			var p:=_actor.global_position
 			_look_yaw=atan2(-p.x,-p.z) if Vector2(p.x,p.z).length()>.25 else _actor.global_rotation.y
@@ -136,7 +152,7 @@ func reset_view() -> void:
 		projection=Camera3D.PROJECTION_ORTHOGONAL
 		near=.1
 		cull_mask=_actor_fade_mask
-		size = OVERHEAD_SIZE if view_name == "overhead" else DEFAULT_SIZE
+		size = (OVERHEAD_SIZE if view_name == "overhead" else DEFAULT_SIZE)+2*room_margin
 	apply_pose()
 
 func switch_view(view: String) -> bool:
@@ -158,10 +174,10 @@ func switch_view(view: String) -> bool:
 
 func orbit(relative: Vector2) -> void:
 	if not relative.is_finite():return
-	if _is_follow():
+	if _is_follow() or view_name=="free":
 		_look_yaw=wrapf(_look_yaw-relative.x*.005,-PI,PI)
-		if view_name=="first":
-			_look_pitch=clampf(_look_pitch+relative.y*.004,-.35,.92)
+		if view_name in ["first","free"]:
+			_look_pitch=clampf(_look_pitch+relative.y*.004,-1.48,1.48)
 		else:
 			_follow_height=clampf(_follow_height+relative.y*.006,1.15,2.8)
 	else:
@@ -173,17 +189,19 @@ func orbit(relative: Vector2) -> void:
 func zoom(delta: float) -> void:
 	if not is_finite(delta): return
 	delta=clampf(delta,-20.0,20.0)
-	if view_name=="first":
+	if view_name=="free":
+		flight.y+=delta*.35
+	elif view_name=="first":
 		fov=clampf(fov-delta*5.0,44.0,82.0)
 	elif view_name=="third":
 		_follow_distance=clampf(_follow_distance*exp(-delta*.14),1.10,3.8)
 	else:
-		size = clampf(size*exp(-delta*0.14),MIN_SIZE,MAX_SIZE)
+		size = clampf(size*exp(-delta*0.14),MIN_SIZE,MAX_SIZE+2*room_margin)
 	apply_pose()
 
 func pan(relative: Vector2) -> void:
 	if not relative.is_finite():return
-	if _is_follow():
+	if _is_follow() or view_name=="free":
 		# Two fingers turn the viewpoint, never teleport the character.
 		orbit(relative*.55)
 		return
@@ -198,6 +216,12 @@ func pan(relative: Vector2) -> void:
 
 func apply_pose() -> void:
 	_transition_time=0.0
+	if view_name=="free":
+		flight=flight.clamp(Vector3(-9,.12,-9),Vector3(9,12,9))
+		position=flight
+		rotation=Vector3(-_look_pitch,_look_yaw-PI,0)
+		_transition_to=transform
+		return
 	if _is_follow() and is_instance_valid(_actor):
 		transform=_follow_pose()
 		_transition_to=transform

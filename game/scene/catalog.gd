@@ -212,6 +212,7 @@ static func _primitive(kind: String) -> Mesh:
 		return _primitives[kind]
 	var mesh: Mesh
 	match kind:
+		"flat":mesh=BoxMesh.new()
 		"seed":
 			var seed=SphereMesh.new()
 			seed.radius=.5

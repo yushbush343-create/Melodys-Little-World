@@ -50,6 +50,7 @@ const TITLE_FONT: Font = preload("res://ui/type/Fraunces_700Bold.ttf")
 const TOOL_FONT: Font = preload("res://ui/type/Nunito_700Bold.ttf")
 const TAG_TEXTURE: Texture2D = preload("res://ui/linen-label.svg")
 
+var stick=preload("res://ui/travel_stick.gd").new()
 var _sheet := Control.new()
 var _tag := TextureRect.new()
 var _name := Label.new()
@@ -100,6 +101,8 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_sheet)
+	_sheet.add_child(stick)
+	stick.hide()
 	_tag.texture = TAG_TEXTURE
 	_tag.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_tag.stretch_mode = TextureRect.STRETCH_SCALE
@@ -432,11 +435,17 @@ func set_room_name(value: String) -> void:
 		_name.text = value
 
 func set_view(value: String) -> void:
-	_current_view = value if value in ["dollhouse","overhead","first","third"] else "dollhouse"
+	_current_view = value if value in ["dollhouse","overhead","first","third","free"] else "dollhouse"
+	stick.release()
+	stick.visible=_current_view in ["free","first"]
 	if is_instance_valid(_phase2):
 		_phase2.set_camera_context(_current_view,_editing)
 	if not is_instance_valid(_change_view):
 		return
+	_minus.tooltip_text="Lower camera" if _current_view=="free" else "Zoom out"
+	_plus.tooltip_text="Raise camera" if _current_view=="free" else "Zoom in"
+	_minus.accessibility_name=_minus.tooltip_text
+	_plus.accessibility_name=_plus.tooltip_text
 	_change_view.text = "Top view" if _current_view == "dollhouse" else "Dollhouse"
 	_change_view.tooltip_text = "Switch to a top-down view" if _current_view == "dollhouse" else "Return to the dollhouse view"
 	_change_view.accessibility_name = _change_view.tooltip_text
@@ -480,12 +489,14 @@ func set_playing(value: bool) -> void:
 func _refresh_hint() -> void:
 	if _editing:
 		_hint.text = "Arrange your room"
+	elif _current_view=="free":
+		_hint.text="Fly · + / − for height"
+	elif _current_view=="first":
+		_hint.text="Stick to walk · drag to look"
 	elif _playing:
 		_hint.text = "Tap the floor to walk"
 	elif _current_view == "overhead":
 		_hint.text = "Top-down view"
-	elif _current_view == "first":
-		_hint.text = "Melody’s viewpoint"
 	elif _current_view == "third":
 		_hint.text = "Following Melody"
 	else:
@@ -536,6 +547,8 @@ func _layout() -> void:
 	# Visible actions stay grouped at the thumb edge; blank HUD area passes
 	# touches through to the room. No decorative buttons or disabled shop tabs.
 	var toolbar_y := h - margin - 48
+	stick.size=Vector2.ONE*clampf(minf(w,h)*.28,84,132)
+	stick.position=Vector2(margin,toolbar_y-stick.size.y-10)
 	_change_view.position = Vector2(margin, toolbar_y)
 	_change_view.size = Vector2(92, 48)
 	var x := w - margin - 198
@@ -555,6 +568,7 @@ func _layout() -> void:
 		if motion_x<margin+100.:
 			motion_x=w-margin-motion_width
 			motion_y=toolbar_y-56.
+			if motion_x<stick.position.x+stick.size.x+8:stick.position.y-=56.
 		_animate_button.position=Vector2(motion_x,motion_y)
 		_animate_button.size=Vector2(102,48)
 		_wave_button.position=Vector2(motion_x+110,motion_y)

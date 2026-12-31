@@ -300,7 +300,7 @@ func _choose_auto(rows:Array,current:String)->String:
 	return choices[_auto_rng.randi_range(0,choices.size()-1)] if not choices.is_empty() else current
 
 func _tick_autonomy(dt:float,moving:bool)->void:
-	if _playing or _studio or not _cozy_action.is_empty() or _pet_time>0. or _jump_elapsed>=0. or moving or not _character_emote.is_empty():return
+	if first_person or _playing or _studio or not _cozy_action.is_empty() or _pet_time>0. or _jump_elapsed>=0. or moving or not _character_emote.is_empty():return
 	if _autonomy.get("idle",false):
 		_auto_idle_timer-=dt
 		if _auto_idle_timer<=0.:
@@ -685,6 +685,35 @@ func set_character_target(world_point: Vector3) -> bool:
 	_idle_clock = 0.0
 	return true
 
+var first_person:=false
+var steering:=Vector2.ZERO
+
+func steer(axis:Vector2):
+	if steering.is_zero_approx() and not axis.is_zero_approx():
+		_clear_route()
+		_cancel_performance()
+		cancel_cozy_action()
+		_auto_locomotion=""
+		_pet_time=0.
+	elif not steering.is_zero_approx() and axis.is_zero_approx():
+		_speed=0.
+		_settle=.2
+	steering=axis.limit_length()
+
+func _slide(start:Vector2,step:Vector2)->Vector2:
+	var end:=start
+	for i in 2:
+		var next:=end
+		next[i]=clampf(end[i]+step[i],walk_origin[i],walk_origin[i]+(walk_size[i]-1)*STEP)
+		if not _dynamic_line_free(end,next):continue
+		var blocked:=false
+		for box in _static_blocks:
+			if _intersects_block(end,next,box):
+				blocked=true
+				break
+		if not blocked:end=next
+	return end
+
 func _process(delta: float) -> void:
 	if not _visual:
 		return
@@ -716,12 +745,14 @@ func _process(delta: float) -> void:
 		if _cozy_remaining<=0.0:
 			_cozy_action=""
 			_idle_clock=0.0
-	var moving := _index < _waypoints.size()
-	_tick_autonomy(dt,moving)
+	var manual:=not steering.is_zero_approx()
+	var moving := manual or _index < _waypoints.size()
+	if manual:_idle_clock=0.
+	else:_tick_autonomy(dt,moving)
 	var gait:=_effective_gait()
 	if moving:
 		var old := Vector2(_character.position.x,_character.position.z)
-		var target := _waypoints[_index]
+		var target := old+steering if manual else _waypoints[_index]
 		var distance := old.distance_to(target)
 		var remaining := distance
 		if _index < _waypoints.size()-1:
@@ -736,7 +767,9 @@ func _process(delta: float) -> void:
 		var pace:=_gait_pace(gait)
 		var desired := minf(pace,maxf(0.24,sqrt(3.8*remaining)))
 		_speed = move_toward(_speed,desired,dt*(6.0 if gait=="run" else 3.8))
-		var step := old.move_toward(target,dt*_speed)
+		if manual:_speed=pace*steering.length()
+		var step := _slide(old,steering*dt*pace) if manual else old.move_toward(target,dt*_speed)
+		if manual and step.is_equal_approx(old):moving=false
 		var displacement := step-old
 		if not _dynamic_line_free(old,step):
 			_clear_route()
@@ -746,7 +779,7 @@ func _process(delta: float) -> void:
 			_character.position = Vector3(step.x,FLOOR_Y,step.y)
 			# Distance, not wall time, governs gait (no sliding at standstill).
 			_stride_phase = fposmod(_stride_phase+displacement.length()*TAU/Motion.stride_length(gait),TAU)
-		if moving and step.distance_to(target)<0.004:
+		if moving and not manual and step.distance_to(target)<0.004:
 			_index += 1
 			if _index >= _waypoints.size():
 				_settle = 0.32
@@ -755,7 +788,7 @@ func _process(delta: float) -> void:
 				if not _pending_cozy.is_empty():
 					var next:=_pending_cozy
 					request_cozy_action(next)
-	elif not _studio and not _playing and _pet_time <= 0.0 and _cozy_action.is_empty() and _character_emote.is_empty() and _jump_elapsed<0.:
+	elif not first_person and not _studio and not _playing and _pet_time <= 0.0 and _cozy_action.is_empty() and _character_emote.is_empty() and _jump_elapsed<0.:
 		_idle_clock += dt
 		if _idle_clock>IDLE_SECONDS:
 			var spots := [Vector3(0.77,0,0.67),Vector3(1.75,0,1.43),Vector3(-0.47,0,1.16),Vector3(2.70,0,0.12)]

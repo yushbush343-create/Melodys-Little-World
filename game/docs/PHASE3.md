@@ -16,7 +16,7 @@ Existing saves keep their furniture positions. Create a new cottage or add a fur
 
 - Select a map cell, a compass direction and a room type. Choose empty or furnished and check the starter pieces before adding the room. The same type can appear more than once.
 - **Move** shifts the selected room one cell. **Rotate** changes the direction its openings face on the plan. Adjacent cells connect automatically. The editor rejects occupied destinations, disconnected plans and blocked thresholds. Removing a room requires a second tap and discards its contents.
-- Open a custom room to cycle between three sizes. Each increase extends the floor by 40 cm on every side. Move objects in from the edges before shrinking. Use privacy screens as interior partitions.
+- In a custom room, cycle **Room size** through Standard, Large, Grand and Ballroom. Ballroom has a 10 × 8.16 m floor, with 1.6 m of extra space on every side. Move objects in from the edges before shrinking. Use privacy screens as interior partitions.
 - Change the floor, paired wall finishes, door trim, window frames and roof. **Exterior** shows the roof and outer walls of the active room. The original prebuilt furnished bedroom retains its fixed shell. Use the cottage bedroom for editable architecture.
 - Furnish outdoor cells with paths, hedges, fencing, ponds, mailboxes, bridges and plants. Their boundaries use the same rectangular units as indoor rooms.
 
@@ -48,3 +48,9 @@ The development checks used Godot 4.7.2 with local QA2.1 resources and an empty 
 The headless run passed six cottage suites covering save upgrades, eight layouts, catalog geometry, thumbnails, editor actions and room transitions. The runtime suite includes a storage round trip and isolation between drawers in a single chest. The catalog suite passed 22,042 checks across 460 entries. Surface sticker tests exercised all 460 models. The archived geometry, color and pattern baselines cover the original 40. The contact sheet shows the new models from one angle.
 
 Other passing checks included world persistence, world switching, placement, the original integration scenarios, saved furniture, and camera and cozy controls. No signed package was produced. Remaining visual review includes lighting, material appearance and touch ergonomics in the shipping configuration.
+
+## Walking and flying
+
+Finish arranging and open **Room → Views**. In **First person**, move the flower stick with your left thumb and drag elsewhere to look around. You can still tap the floor to walk. The stick takes over from a walking route and stops when released.
+
+In **Free camera**, the stick moves the camera independently of the character. Drag to turn, use **+** to rise and **−** to descend, or pinch to adjust height. This view lets you pass through furniture. Reset returns you to the starting viewpoint. On desktop, WASD works in both views.
