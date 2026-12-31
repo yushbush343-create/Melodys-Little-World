@@ -2,6 +2,8 @@ extends RefCounted
 ## Food, garden, fish, hearts, notebook and paintings. Kept beside the worlds,
 ## never inside them, so a world file still opens in older versions.
 const Things := preload("res://play/things.gd")
+const Weather := preload("res://play/weather.gd")
+const Sound := preload("res://core/cozy_sound.gd")
 const SILL := 6
 const PAGES := 24
 var root := "user://play/"
@@ -40,16 +42,20 @@ static func _clean(raw:Dictionary)->Dictionary:
 		"basket":_counts(raw.get("basket"),crops),"fish":_counts(raw.get("fish"),Things.FISH),"best":{},"sill":[],"worlds":{},
 		"day":_whole(raw.get("day")),"counts":{},"claimed":[],"dust":_whole(raw.get("dust"),0,9),"letter":_whole(raw.get("letter")),"kept":[],
 		"time":raw.get("time") if raw.get("time") in ["clock","day","sunset","night"] else "day",
-		"size":raw.get("size") if raw.get("size") in ["small","cozy","big"] else "cozy","chick":raw.get("chick")==true}
+		"size":raw.get("size") if raw.get("size") in ["small","cozy","big"] else "cozy","chick":raw.get("chick")==true,
+		"weather":raw.get("weather") if Weather.KINDS.has(raw.get("weather")) else "auto","season":raw.get("season") if Weather.SEASONS.has(raw.get("season")) else "auto",
+		"garland":raw.get("garland")!=false,"routine":raw.get("routine")==true,"music":raw.get("music") if Sound.TUNES.has(raw.get("music")) or str(raw.get("music"))=="off" else "auto","friends":{}}
 	for id in _dict(raw.get("best")):out.best[str(id)]=_whole(raw.best[id])
 	for id in _dict(raw.get("counts")):out.counts[str(id)]=_whole(raw.counts[id])
+	for id in _dict(raw.get("friends")):
+		if _whole(raw.friends[id])>0:out.friends[str(id)]=_whole(raw.friends[id])
 	for n in _list(raw.get("claimed")):out.claimed.append(_whole(n))
 	for line in _list(raw.get("kept")):
 		if line in Things.FINDS and line not in out.kept:out.kept.append(line)
 	for i in SILL:out.sill.append(_plot(_list(raw.get("sill"))[i] if i<_list(raw.get("sill")).size() else {}))
 	for id in _dict(raw.get("worlds")):
 		var w:=_dict(raw.worlds[id])
-		var mine:={"plots":{},"served":{},"hung":[],"dark":{},"on":{},"toys":[]}
+		var mine:={"plots":{},"served":{},"hung":[],"dark":{},"on":{},"toys":[],"snow":{}}
 		for key in _dict(w.get("plots")):
 			if not _plot(w.plots[key]).is_empty():mine.plots[str(key)]=_plot(w.plots[key])
 		for key in _dict(w.get("served")):
@@ -58,6 +64,7 @@ static func _clean(raw:Dictionary)->Dictionary:
 		for h in _list(w.get("hung")):
 			if h is Dictionary and h.get("file") is String and str(h.file).is_valid_filename() and h.get("at") is Array and h.at.size()==2 and h.at.all(func(n):return n is float or n is int):
 				mine.hung.append({"file":h.file,"room":_whole(h.get("room")),"wall":"left" if h.get("wall")=="left" else "back","at":[float(h.at[0]),float(h.at[1])],"item":str(h.get("item",""))})
+		for key in _dict(w.get("snow")):mine.snow[str(key)]=_whole(w.snow[key],0,2)
 		for key in _dict(w.get("dark")):mine.dark[str(key)]=true
 		for key in _dict(w.get("on")):mine.on[str(key)]=w.on[key]==true
 		for toy in _list(w.get("toys")).slice(0,Things.TOYS_MAX):
@@ -102,7 +109,7 @@ func save()->bool:
 	return not dirty and not pages_dirty
 
 func world(id:String)->Dictionary:
-	if not data.worlds.has(id):data.worlds[id]={"plots":{},"served":{},"hung":[],"dark":{},"on":{},"toys":[]}
+	if not data.worlds.has(id):data.worlds[id]={"plots":{},"served":{},"hung":[],"dark":{},"on":{},"toys":[],"snow":{}}
 	return data.worlds[id]
 
 static func add(bag:Dictionary,id:String,by:=1)->void:

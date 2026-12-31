@@ -8,6 +8,9 @@ const Catalog := preload("res://scene/catalog.gd")
 const House := preload("res://core/cottage.gd")
 const Works := preload("res://play/works.gd")
 const Toys := preload("res://play/toys.gd")
+const Weather := preload("res://play/weather.gd")
+const Party := preload("res://play/party.gd")
+const Routine := preload("res://play/routine.gd")
 # clock name: [sun strength, sun colour, room light, room tint, lamp strength]
 const TIMES := {
 	"day":[1.,"#fff3df",1.,"#ffffff",.34],
@@ -15,7 +18,7 @@ const TIMES := {
 	"night":[.16,"#9db2f2",.50,"#b9c2ee",1.05]
 }
 const TOUCH := 1.75
-const PARTICLES := {"star":["star","#FFD45E"],"heart":["heart","#F36F8E"],"note":["star","#A48AD0"],"sparkle":["star","#FFF0A6"],"petal":["heart","#F9A9BC"],"bubble":["s","#CDEBFA"],"drop":["s","#7CC6E8"],"steam":["s","#FFFFFF"],"crumb":["s","#D9A066"],"leaf":["heart","#8CC56F"],"feather":["heart","#FFFFFF"]}
+const PARTICLES := {"star":["star","#FFD45E"],"heart":["heart","#F36F8E"],"note":["star","#A48AD0"],"sparkle":["star","#FFF0A6"],"petal":["heart","#F9A9BC"],"bubble":["s","#CDEBFA"],"drop":["s","#7CC6E8"],"steam":["s","#FFFFFF"],"crumb":["s","#D9A066"],"leaf":["heart","#8CC56F"],"feather":["heart","#FFFFFF"],"leaves":["heart","#E8894A"]}
 
 signal words(text:String)
 signal item_ready(row:Dictionary) # an item was tapped or reached: show its buttons
@@ -28,6 +31,9 @@ var store:Store
 var decor:=Node3D.new()
 var works:=Works.new()
 var toys:=Toys.new()
+var weather:=Weather.new()
+var party:=Party.new()
+var routine:=Routine.new()
 var _ride:={}
 var seeking:={}
 var _lamp:=OmniLight3D.new()
@@ -49,7 +55,7 @@ func setup(owner_:Node,folder:="user://play/")->void:
 	main=owner_
 	store=Store.new(folder)
 	add_child(decor)
-	for part in [works,toys]:
+	for part in [works,toys,weather,party,routine]:
 		part.play=self
 		add_child(part)
 	_lamp.name="CeilingLamp"
@@ -93,6 +99,7 @@ func say(text:String)->void:words.emit(text)
 
 ## Counts a deed and gives hearts, telling her about wishes and new levels.
 func earn(hearts:int,deed:String)->void:
+	if routine.acting:return # hearts are for playing together
 	var was:=store.level()
 	store.data.hearts+=hearts
 	var granted:=store.did(deed)
@@ -140,6 +147,7 @@ func refresh()->void:
 	_place_chick()
 	works.refresh()
 	toys.refresh()
+	weather.refresh()
 	relight()
 
 func _put(n:Node3D,at:Vector3,tags:Dictionary)->void:
@@ -303,28 +311,48 @@ func flip_lights()->void:
 	say("Lights on" if lit() else "Lights off")
 	changed.emit()
 
+## The tune that fits now, unless one was picked or the music box is shut.
+func tune()->String:
+	if store.data.music=="off":return ""
+	if store.data.music!="auto":return store.data.music
+	if party.on():return "tea"
+	if weather.sky() in ["rain","snow"]:return "rain"
+	return "moon" if hour_name()=="night" else ("garden" if weather.outdoors() else "morning")
+
+func set_music(id:String)->void:
+	store.data.music=id
+	store.dirty=true
+	main.sound.set_tune(tune())
+	changed.emit()
+
+func set_routine(on:bool)->void:
+	store.data.routine=on
+	store.dirty=true
+	changed.emit()
+
 func set_time(id:String)->void:
 	store.data.time=id
 	store.dirty=true
-	relight()
+	refresh()
 	changed.emit()
 
 ## Called after the graphics settings too, since those reset the sun.
 func relight()->void:
 	var rich:bool=main.options.get("lighting",true)
 	var t:Array=TIMES[hour_name()]
+	var w:=weather.light()
 	var on:=lit()
 	# Indoors the roof keeps the sun out, so the lamp and sky work harder.
 	var inside:bool=main.rig.view_name in ["first","third"]
 	var sun:DirectionalLight3D=main.graphics._sun
 	var env:Environment=main.graphics._environment
 	if sun:
-		sun.light_energy=.55*t[0] if rich else 0.
+		sun.light_energy=.55*t[0]*w[0] if rich else 0.
 		sun.light_color=Color(t[1])
 	if env:
-		env.ambient_light_energy=(.39 if rich else .82)*t[2]*(1. if on else .62)*(1.55 if inside and rich and on else 1.)
-		env.ambient_light_color=_ambient_color*Color(t[3])
-		env.background_color=_sky*Color(t[3]).darkened(.45 if hour_name()=="night" else 0.)
+		env.ambient_light_energy=(.39 if rich else .82)*t[2]*w[1]*(1. if on else .62)*(1.55 if inside and rich and on else 1.)
+		env.ambient_light_color=_ambient_color*Color(t[3])*Color(w[2])
+		env.background_color=_sky*Color(w[2])*Color(t[3]).darkened(.45 if hour_name()=="night" else 0.)
 	var foot:Rect2=main.placement.footprint
 	_lamp.visible=on and rich
 	_lamp.position=Vector3(foot.get_center().x,2.35,foot.get_center().y+.3)
@@ -338,7 +366,7 @@ func tap(origin:Vector3,direction:Vector3)->bool:
 	var best:Node3D
 	var near:=INF
 	for c in decor.get_children():
-		if not (c.has_meta("switch") or c.has_meta("dust") or c.has_meta("plot") or c.has_meta("painting") or c.has_meta("chick") or c.has_meta("served")):continue
+		if not (c.has_meta("switch") or c.has_meta("dust") or c.has_meta("plot") or c.has_meta("painting") or c.has_meta("chick") or c.has_meta("served") or c.has_meta("nature")):continue
 		var reach:=.38 if c.has_meta("painting") else (.20 if c.has_meta("served") else .26)
 		var p:Vector3=c.global_position+Vector3(0,0. if c.has_meta("painting") or c.has_meta("switch") else .10,0)
 		var along:float=(p-origin).dot(direction)
@@ -348,6 +376,7 @@ func tap(origin:Vector3,direction:Vector3)->bool:
 	if best==null:return false
 	if best.has_meta("switch"):flip_lights()
 	elif best.has_meta("dust"):_catch_dust(best)
+	elif best.has_meta("nature"):weather.touch(best)
 	elif best.has_meta("plot"):tend(best.get_meta("plot"))
 	elif best.has_meta("painting"):screen.emit("painting",str(best.get_meta("painting")),{})
 	elif best.has_meta("chick"):
@@ -874,7 +903,7 @@ func burst(at:Vector3,kind:String,amount:int)->void:
 	p.explosiveness=.85
 	p.direction=Vector3.UP
 	p.spread=70.
-	var falls:=kind in ["crumb","drop","petal","leaf","feather"]
+	var falls:=kind in ["crumb","drop","petal","leaf","leaves","feather"]
 	p.initial_velocity_min=.35 if not still() else .02
 	p.initial_velocity_max=1.0 if not still() else .05
 	p.gravity=Vector3(0,-2.2 if falls else .25,0)
@@ -923,6 +952,8 @@ func _process(dt:float)->void:
 					store.dirty=true
 					_refresh_due=true
 		if store.data.time=="clock":relight()
+		weather.tick()
+		main.sound.set_tune(tune())
 	if _refresh_due:refresh()
 	_save_in-=dt
 	if _save_in<=0.:

@@ -149,7 +149,7 @@ func _process(dt:float)->void:
 	if _look>0.:return
 	_look=.2
 	var up:bool=not play.main.room.perched().is_empty()
-	if up and not _card.visible and not walking() and not editing:
+	if up and not _card.visible and not walking() and not editing and not play.party.on():
 		_open("Comfy")
 		_add("Stand up",play.main.room.unperch)
 		_fit_card()

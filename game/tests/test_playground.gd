@@ -37,13 +37,18 @@ func run()->void:
 	check(play!=null and sheet!=null,"playground starts")
 	if play==null or sheet==null:return end()
 	play.store.data.time="day"
-	# "-- a" and "-- b" each run half, so both halves can run side by side.
+	# "-- a", "-- b" and "-- c" each run a third, so they can run side by side.
 	var part:String=(OS.get_cmdline_user_args()+PackedStringArray([""]))[0]
-	if part!="b":
+	if part in ["","a"]:
 		await hands()
 		await toys()
 		await living()
-	if part!="a":
+	if part in ["","c"]:
+		await weather()
+		await party()
+		await routine()
+		tunes()
+	if part in ["","b"]:
 		await pages()
 		await lights()
 		await furniture()
@@ -342,6 +347,173 @@ func toys()->void:
 	t.tidy()
 	check(t.bodies.is_empty() and play.world().toys.is_empty(),"toys tidied")
 
+func weather()->void:
+	var w:Node3D=play.weather
+	for month_like in w.ORDER:
+		for day in 40:
+			for part in 8:check(w.KINDS.has(w.pick(month_like,day,part,"day")) and w.pick(month_like,day,part,"day")!="fireflies","%s day %d has weather"%[month_like,day])
+	for kind in ["Bedroom","Garden"]:
+		check(_go("Garden" if kind=="Garden" else "Kitchen"),"a room opens for the weather")
+		await frames(3)
+		check(w.outdoors()==(kind=="Garden"),"%s knows whether it has a roof"%kind)
+		for s in w.ORDER:
+			w.set_season(s)
+			for id in w.KINDS:
+				w.set_weather(id)
+				await frames(1)
+				check(w.sky()==id and w.season()==s,"%s in %s in the %s"%[id,s,kind])
+				check(main.graphics._environment.ambient_light_energy>.2,"still bright enough in "+id)
+				var kinds:Array=play.decor.get_children().filter(func(n):return n.has_meta("nature")).map(func(n):return n.get_meta("nature"))
+				if kind=="Garden":
+					check(not kinds.is_empty(),"%s leaves something to play with"%s)
+					if id=="rain":check("puddle" in kinds,"rain leaves puddles")
+				else:check(kinds.is_empty(),"no puddles on the carpet")
+	# every garden piece can be tapped
+	w.set_weather("rain")
+	for s in w.ORDER:
+		w.set_season(s)
+		await frames(1)
+		for i in play.decor.get_child_count():
+			var n:Node3D=play.decor.get_child(i)
+			if not n.has_meta("nature"):continue
+			var at:=n.global_position+Vector3(0,.10,0)
+			play.store.data.counts.erase("season")
+			var was:int=play.store.data.counts.get("season",0)
+			var snow:bool=n.get_meta("nature")=="snow"
+			check(play.tap(at+Vector3(0,3,0),Vector3.DOWN),"%s can be touched"%n.get_meta("nature"))
+			await frames(2)
+			if not snow:check(play.store.data.counts.get("season",0)>was,"%s counts"%n.get_meta("nature"))
+			if snow:break
+	# three taps: pile, body, bunny, pile again
+	w.set_season("winter")
+	await frames(1)
+	for stage in 4:
+		var pile:Node3D=null
+		for n in play.decor.get_children():
+			if n.get_meta("nature","")=="snow" and n.get_meta("spot")==0:pile=n
+		check(pile!=null,"snow at step %d"%stage)
+		if pile==null:break
+		var before:int=w._built(0)
+		w.touch(pile)
+		await frames(2)
+		check(w._built(0)==(before+1)%3,"the snow bunny grows from %d"%before)
+	# rain does the watering outside, and only outside
+	play.world().plots["%d:rain test"%play.room_index()]={"c":Things.CROPS.keys()[0],"s":0,"w":0}
+	w.set_weather("clear")
+	w.tick()
+	check(play.world().plots["%d:rain test"%play.room_index()].w==0,"no rain, no water")
+	w.set_weather("rain")
+	w.tick()
+	check(play.world().plots["%d:rain test"%play.room_index()].w>0,"rain waters the garden")
+	play.world().plots.erase("%d:rain test"%play.room_index())
+	# decorations can be put away; bad saves fall back
+	w.set_garland(false)
+	check(not play.decor.get_children().any(func(n):return n.has_meta("nature")),"season pieces can be switched off")
+	w.set_garland(true)
+	var bad:=Store._clean({"weather":"lava","season":7,"music":[],"friends":{"x":-3,"y":2},"worlds":{"w":{"snow":{"0:0":9}}}})
+	check(bad.weather=="auto" and bad.season=="auto" and bad.music=="auto" and bad.friends=={"y":2} and bad.worlds.w.snow["0:0"]==2 and bad.garland and not bad.routine,"odd weather in a save is ignored")
+	var kept:=Store._clean(JSON.parse_string(JSON.stringify(play.store.data)))
+	check(kept.weather=="rain" and kept.season=="winter","weather is kept")
+	w.set_weather("auto")
+	w.set_season("auto")
+
+func _go(kind:String)->bool:
+	for again in 2:
+		for i in main.cottage.get("rooms",[]).size():
+			if main.cottage.rooms[i].kind==kind:return i==play.room_index() or main.go_to_room(i)
+		main.move_into("greenhouse")
+	return false
+
+func party()->void:
+	var p:Node3D=play.party
+	var bag:Dictionary=play.store.data.pantry
+	bag.clear()
+	bag["cupcake"]=2
+	bag["shortcake"]=1
+	check(not p.start([],["cupcake"]) and not p.start(["atelier_05"],[]),"a party needs guests and treats")
+	# somewhere with floor: an empty room always has it
+	var layout:Array=play.rows()
+	if p.find_spot()==Vector2.INF:
+		main.placement.replace_layout([])
+		await frames(2)
+	check(p.find_spot()!=Vector2.INF,"there is room for the quilt")
+	check(p.start(["atelier_05","atelier_21"],["cupcake","shortcake"]),"the party starts")
+	check(bag.get("cupcake")==1 and not bag.has("shortcake"),"treats leave the pantry")
+	for i in 900:
+		if p._state!="load":break
+		await process_frame
+	check(p._state=="hello" and p.guests.size()==2,"both guests arrive")
+	check(main.room.perched()=="sit_floor","Melody sits down")
+	for i in 2:check(p.guests[i].find_children("*","MeshInstance3D",true,false).size()>5,"guest %d is a whole model"%i)
+	var said:={}
+	for i in 700:
+		p._process(.1)
+		if p._state=="tea":
+			said[p._words.text]=true
+			if p._turn%3==0:check(main.room.perched()=="tea","she sips on her turn")
+		if not p.on():break
+	check(not p.on() and p.guests.is_empty(),"the party ends by itself")
+	check(said.size()>=4,"guests chat about different things")
+	check(play.store.data.friends.get("atelier_05")==1 and play.store.data.friends.get("atelier_21")==1,"friends are remembered")
+	check(play.store.data.counts.get("party",0)==1,"the party counts")
+	check(main.room.perched().is_empty(),"she stands up again")
+	await frames(2)
+	check(p.get_child_count()==0 and main.hud.get_children().all(func(n):return not n is PanelContainer or n!=p._bubble),"nothing is left on the floor")
+	# called off while loading and after: food comes back, nothing stays loaded
+	for wait in [1,400]:
+		bag.clear()
+		bag["cupcake"]=1
+		check(p.start(["atelier_33"],["cupcake"]),"another party")
+		for i in wait:
+			if p._state=="hello":break
+			await process_frame
+		p.stop()
+		check(bag.get("cupcake")==1 and not p.on(),"a party called off gives the cake back")
+		await frames(3)
+		check(ResourceLoader.load_threaded_get_status(p.Atelier.path_for("atelier_33"))==ResourceLoader.THREAD_LOAD_INVALID_RESOURCE,"no guest is left half loaded")
+	main.placement.replace_layout(layout)
+
+func routine()->void:
+	var r:Node=play.routine
+	r._process(60.)
+	check(not r.acting,"she waits to be told")
+	play.set_routine(true)
+	var hearts:int=play.store.data.hearts
+	for hour in ["day","sunset","night"]:
+		play.set_time(hour)
+		r._wake()
+		r._last=""
+		r._process(5.)
+		check(not r.acting,"not while someone is there")
+		r._process(8.)
+		check(r.acting,"she finds something to do at "+hour)
+		for i in 12:
+			r._left=0.
+			r.step()
+			await frames(2)
+	check(play.store.data.hearts==hearts,"no hearts while nobody plays")
+	var tap_:=InputEventScreenTouch.new()
+	tap_.pressed=true
+	r._input(tap_)
+	check(not r.acting and r._quiet==0.,"a touch gives her back")
+	play.set_routine(false)
+	play.set_time("day")
+	main.room.unperch()
+
+func tunes()->void:
+	var s:Node=main.sound
+	for id in s.TUNES:
+		var t:Dictionary=s.TUNES[id]
+		var beats:=0.
+		for n in t.tune:beats+=n[1]
+		check(is_equal_approx(beats,t.chords.size()*t.bar),"%s fills its bars: %s of %s"%[id,beats,t.chords.size()*t.bar])
+		var score:Array=s.score(id)
+		check(score.all(func(n):return n[0]>=0. and n[0]<s.length(id) and absi(n[1])<=24),"%s stays on the comb"%id)
+	for id in ["auto","off"]+s.TUNES.keys():
+		play.set_music(id)
+		check((play.tune()=="") == (id=="off") and (id in ["auto","off"] or play.tune()==id),"music box: "+id)
+	play.set_music("auto")
+
 func _solve(b)->void:
 	var goal:=Vector2i(b.COLS-1,b.ROWS-1)
 	var from:={Vector2i.ZERO:Vector2i(-1,-1)}
@@ -358,7 +530,7 @@ func _solve(b)->void:
 	for c in way:b.drag(b.mid(c),Vector2.ZERO)
 
 func pages()->void:
-	var list:=["hub","cook:drink","cook:bake","cook:meal","cook:sweet","recipe:hot_cocoa","recipe:sushi","pantry","garden","fish","album","chores","arcade","piano","notebook","paint","gallery","photo","time","mail","houses","wishes","kept"]
+	var list:=["hub","cook:drink","cook:bake","cook:meal","cook:sweet","recipe:hot_cocoa","recipe:sushi","pantry","garden","fish","album","chores","arcade","piano","notebook","paint","gallery","photo","time","weather","party","music","routine","mail","houses","wishes","kept"]
 	for id in Games.LIST:list.append("game:"+id)
 	for k in Hands.Clean.LOOKS:list.append("clean:"+k)
 	for id in list:

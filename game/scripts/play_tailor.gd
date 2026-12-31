@@ -1085,3 +1085,180 @@ func icon_garden()->void:
 	for i in 7:petal(c("#F9A9BC"),X(Vector3(0,.150,.004),Vector3(0,0,i*51.4))*X(Vector3(0,.010,0)),.030,.040,.1)
 	blob("#FFD45E",Vector3(0,.150,.010),Vector3(.030,.030,.018),"Shiny")
 	for k in [-1.,1.]:leaf(c("#7DB573"),X(Vector3(0,.090,0),Vector3(0,0,-k*62)),.040)
+
+# --- weather, seasons and parties -----------------------------------------
+func thing_puddle()->void:
+	for p in [[V,.30],[Vector3(.22,0,.08),.16],[Vector3(-.18,0,-.12),.14]]:
+		put(X(p[0]),func():lathe("#A9D8EE",[0,.004,p[1]*.8,.007,p[1],.003,p[1]*1.02,0],"Shiny",9,.04))
+	for r in [.10,.17]:cord(c("#FFFFFF","Shiny"),ring(r,30).map(func(p):return p+Vector3(.03,.009,.02)),.0028,true,5)
+	leaf(c("#8CC56F"),X(Vector3(-.10,.014,.09),Vector3(-88,40,0)),.060)
+func thing_leaves()->void:
+	var tones:=["#E8894A","#F2B25A","#D9644E","#C98F58","#F6CF6B"]
+	for i in 5:puff(c(tones[i]),Vector3(cos(i*1.26)*.12,.07,sin(i*1.26)*.12),Vector3(.24,.14,.24),8)
+	puff(c("#E8894A"),Vector3(0,.15,0),Vector3(.26,.18,.26),9)
+	for i in 34:
+		var a:=i*2.4
+		var r:=.06+.0105*i
+		leaf(c(tones[i%5]),X(Vector3(cos(a)*r,maxf(.012,.27-r*.62),sin(a)*r),Vector3(-62+i%4*12,rad_to_deg(-a)+90,i*31)),.075)
+	blob("#B9794E",Vector3(.07,.285,.05),Vector3(.040,.044,.040),"Shiny")
+	blob("#8B5A3C",Vector3(.07,.305,.05),Vector3(.044,.020,.044))
+func snow_ball(p:Vector3,s:float)->void:
+	blob("#FFFFFF",p,Vector3.ONE*s,"Fluff")
+	for i in 7:blob("#EAF4FC",p+Vector3(sin(i*2.4),-.2+.18*(i%3),cos(i*2.4)).normalized()*s*.47,Vector3.ONE*s*.16,"Shiny")
+func thing_snow0()->void:
+	snow_ball(Vector3(0,.13,0),.30)
+	for i in 6:blob("#FFFFFF",Vector3(sin(i*1.05)*.20,.02,cos(i*1.05)*.20),Vector3(.13,.06,.13),"Fluff")
+func thing_snow1()->void:
+	thing_snow0()
+	snow_ball(Vector3(0,.36,0),.23)
+	for y in [.33,.40]:blob("#F28BA6",Vector3(0,y,.112),Vector3.ONE*.024,"Shiny")
+func thing_snow2()->void:
+	thing_snow1()
+	snow_ball(Vector3(0,.55,0),.20)
+	for k in [-1.,1.]:
+		blob("#FFFFFF",Vector3(k*.050,.70,-.01),Vector3(.050,.17,.042),"Fluff",Vector3(0,0,-k*9))
+		blob("#F9C6D2",Vector3(k*.050,.70,.008),Vector3(.026,.12,.022),"Soft",Vector3(0,0,-k*9))
+		cord(c("#B9794E"),[Vector3(k*.10,.38,0),Vector3(k*.19,.43,.02),Vector3(k*.25,.50,.02)],[.009,.007,.004])
+		cord(c("#B9794E"),[Vector3(k*.19,.43,.02),Vector3(k*.25,.42,.03)],[.006,.005,.003])
+	smile(Vector3(0,.545,.096),.090)
+	blob("#F2944E",Vector3(0,.545,.115),Vector3(.018,.018,.050),"Shiny")
+	cord(c("#EE5F6E","Fluff"),ring(.098,30).map(func(p):return p+Vector3(0,.455,0)),.022,true)
+	cord(c("#EE5F6E","Fluff"),[Vector3(.05,.455,.09),Vector3(.07,.38,.12),Vector3(.065,.31,.125)],.019)
+func thing_blossoms()->void:
+	for i in 13:
+		var a:=i*2.4
+		var r:=.055*sqrt(i)
+		var h:=.10+.05*(i%3)
+		var at:=Vector3(cos(a)*r,0,sin(a)*r)
+		stem(at,at+Vector3(0,h,0))
+		leaf(c("#7DB573"),X(at+Vector3(0,h*.45,0),Vector3(0,i*50,-60)),.050)
+		if i%3==0:rose(c(["#F28BA6","#FFB6A0"][i%2]),X(at+Vector3(0,h,0),Vector3(-60,i*40,0)),.068)
+		elif i%3==1:daisy(c("#FFFFFF"),c("#F6CF6B"),X(at+Vector3(0,h,0),Vector3(-66,i*70,0)),.064)
+		else:blossom(c("#B79AE6"),c("#FFE79A"),X(at+Vector3(0,h,0),Vector3(-60,i*25,0)),.064)
+	for i in 12:puff(c("#8CC56F"),Vector3(sin(i*2.4),0,cos(i*2.4))*.052*sqrt(i)+Vector3(0,.014,0),Vector3(.12,.06,.12),6)
+func thing_pinwheel()->void:
+	cord(c("#FFF7E8","Shiny"),[V,Vector3(0,.62,0)],.011)
+	for i in 5:cord(c("#F28BA6","Shiny"),[Vector3(0,.06+.11*i,.011),Vector3(0,.09+.11*i,.011)],.0045)
+	for i in 6:puff(c("#8CC56F"),Vector3(sin(i*1.05)*.06,.012,cos(i*1.05)*.06),Vector3(.09,.05,.09),6)
+func thing_wheel()->void: # the part that turns
+	for i in 8:petal(c(["#F28BA6","#FFD45E","#9BD9C0","#A48AD0"][i%4],"Shiny"),X(V,Vector3(0,0,i*45))*X(Vector3(.012,.012,.004*(i%2)),Vector3(0,24,0)),.095,.17,.35)
+	blob("#FFF7E8",Vector3(0,0,.020),Vector3(.046,.046,.026),"Shiny")
+	smile(Vector3(0,0,.030),.032)
+func thing_melon()->void:
+	put(X(Vector3(0,.012,0)),func():plate("#FFF7E8",.20))
+	for i in 3:
+		put(X(Vector3((i-1)*.085,.030,.02*(i%2)),Vector3(-6,(i-1)*14,0)),func():
+			pad(c("#6FB36A","Shiny"),"heart",X(Vector3(0,.075,-.004)),Vector2(.17,.17),.030,30,true)
+			pad(c("#EE5F6E"),"heart",X(Vector3(0,.080,0)),Vector2(.145,.145),.040,30,true)
+			for n in 5:blob("#5A3440",Vector3([-.03,.03,0,-.015,.018][n],[.10,.10,.08,.055,.05][n],.021),Vector3(.007,.012,.005),"Shiny"))
+func thing_rainbow()->void:
+	for i in 6:
+		var r:=1.30-.085*i
+		cord(c(["#F48C9B","#FBB982","#FFE28A","#A6DDB0","#9CCDF2","#C3AEEB"][i]),range(33).map(func(n):return Vector3(cos(PI*n/32.)*r,sin(PI*n/32.)*r,0)),.043,false,8)
+	for k in [-1.,1.]:
+		for i in 5:blob("#FFFFFF",Vector3(k*(1.08+[-.24,-.08,.10,.26,.02][i]),[.05,.14,.16,.05,.02][i],.03),Vector3.ONE*[.26,.32,.32,.26,.40][i],"Fluff")
+	smile(Vector3(-1.06,.10,.235),.13)
+func thing_cloud()->void:
+	for p in [[0.,.0,.36],[-.21,-.03,.26],[.22,-.02,.28],[-.09,.10,.26],[.11,.10,.25]]:blob("#FFFFFF",Vector3(p[0],p[1],0),Vector3.ONE*p[2],"Fluff")
+	smile(Vector3(0,.0,.178),.10)
+func thing_lantern()->void:
+	lathe("#FFE0A6",[0,0,.040,.004,.075,.040,.086,.085,.072,.132,.040,.165,0,.168],"Glow",12,.03)
+	for y in [.004,.166]:put(X(Vector3(0,y,0)),func():lathe("#F28BA6",[0,-.006,.044,-.006,.046,.006,0,.008],"Shiny"))
+	cord(c("#F28BA6","Satin"),[Vector3(0,-.002,0),Vector3(0,-.075,0)],[.008,.006,.003])
+	smile(Vector3(0,.084,.086),.055,"#8B5A3C")
+# A quilt with a cake stand, a teapot and little treats round the edge.
+func thing_party()->void:
+	put(X(Vector3(0,.004,0)),func():lathe("#F7A8BD",[0,.010,.50,.010,.545,.014,.560,.006,.560,0],"Soft",18,.025))
+	put(X(Vector3(0,.014,0)),func():lathe("#FFE0C4",[0,.004,.40,.004,.42,.001],"Soft",18,.02))
+	for i in 18:
+		var a:=TAU*i/18.
+		if i%2:flat("heart","#FFF7E8",up(Vector3(sin(a)*.475,.021,cos(a)*.475),-rad_to_deg(a)),Vector2(.060,.056),.008)
+		else:blossom(c("#FFD9A0"),c("#F28BA6"),X(Vector3(sin(a)*.475,.024,cos(a)*.475),Vector3(-90,0,0)),.030)
+	lathe("#FFF7E8",[0,.018,.070,.018,.074,.026,.020,.046,.016,.330,0,.335],"Shiny")
+	for t in [[.075,.165],[.175,.125],[.275,.085]]:
+		put(X(Vector3(0,t[0],0)),func():lathe("#CDEBE2",[0,0,t[1]*.8,0,t[1],.012,t[1]*1.03,.022,t[1]*.98,.022,t[1]*.8,.008,0,.008],"Shiny",16,.03))
+	for i in 7:
+		var a:=TAU*i/7.
+		cookie_heart("#E9B777",up(Vector3(sin(a)*.122,.098,cos(a)*.122),-rad_to_deg(a)),.044,["#F9A9BC","#FFF7E8"][i%2])
+	for i in 5:
+		var a:=TAU*i/5.
+		blob(["#F9A9BC","#CDE7B0","#FFE28A","#C3AEEB","#FFC9A0"][i],Vector3(sin(a)*.086,.205,cos(a)*.086),Vector3(.050,.040,.050),"Shiny")
+		blob("#FFFFFF",Vector3(sin(a)*.086,.205,cos(a)*.086),Vector3(.053,.012,.053))
+	for i in 3:straw_berry(Vector3(sin(TAU*i/3.)*.048,.312,cos(TAU*i/3.)*.048),.040)
+	bow(c("#F28BA6","Satin"),X(Vector3(0,.350,.004)),.070)
+	put(X(Vector3(.255,.018,.02),Vector3(0,24,0)),func():
+		lathe("#F9C6D2",[0,0,.050,0,.056,.010,.086,.040,.092,.075,.074,.115,.044,.128,0,.130],"Shiny")
+		lathe("#FFF7E8",[0,.127,.046,.128,.040,.144,.010,.152,0,.166],"Shiny")
+		cord(c("#F9C6D2","Shiny"),[Vector3(.070,.050,0),Vector3(.120,.070,0),Vector3(.140,.125,0)],[.018,.013,.010])
+		cord(c("#F9C6D2","Shiny"),[Vector3(-.080,.095,0),Vector3(-.140,.105,0),Vector3(-.135,.045,0),Vector3(-.082,.040,0)],.010)
+		smile(Vector3(0,.070,.092),.060)
+		daisy(c("#FFFFFF"),c("#F6CF6B"),X(Vector3(.030,.110,.066),Vector3(-20,20,0)),.022))
+	for i in 3:
+		var a:=PI+(i-1)*1.0
+		put(X(Vector3(sin(a)*.30,.018,cos(a)*.30)),func():
+			lathe("#FFF7E8",[0,0,.052,0,.066,.008,.060,.010,0,.006],"Shiny")
+			lathe(["#CDEBE2","#FFE28A","#C3AEEB"][i],[0,.010,.022,.010,.036,.030,.040,.058,.036,.058,.030,.030,0,.018],"Shiny")
+			blob("#C98B5A",Vector3(0,.050,0),Vector3(.066,.006,.066),"Shiny"))
+func thing_bunting()->void: # one metre of flags
+	var hang:=func(k:float)->Vector3:return Vector3(k-.5,-.10*4.*k*(1.-k),0)
+	cord(c("#FFF7E8"),range(17).map(func(i):return hang.call(i/16.)),.006)
+	for i in 7:
+		var p:Vector3=hang.call((i+.5)/7.)
+		if i%2:flat("heart",["#F28BA6","#A48AD0","#FFB59A"][i/2],X(p+Vector3(0,-.050,0)),Vector2(.085,.085),.012)
+		else:star(c(["#FFD45E","#9BD9C0","#8FB8F0","#FFD45E"][i/2]),X(p+Vector3(0,-.048,0)),.095)
+
+func thing_charm_spring()->void:
+	cord(c("#FFF7E8"),[Vector3(0,.02,0),Vector3(0,-.07,0)],.004)
+	blossom(c("#F9A9BC"),c("#F6CF6B"),X(Vector3(0,-.11,.01)),.075)
+	for k in [-1.,1.]:leaf(c("#8CC56F"),X(Vector3(k*.02,-.15,0),Vector3(0,0,-k*110)),.060)
+func thing_charm_summer()->void:
+	cord(c("#FFF7E8"),[Vector3(0,.02,0),Vector3(0,-.05,0)],.004)
+	for i in 9:petal(c("#FFB95E"),X(Vector3(0,-.115,0),Vector3(0,0,i*40))*X(Vector3(0,.040,0)),.026,.034,.1)
+	blob("#FFD45E",Vector3(0,-.115,.004),Vector3(.090,.090,.034),"Shiny")
+	smile(Vector3(0,-.115,.021),.048)
+func thing_charm_autumn()->void:
+	cord(c("#FFF7E8"),[Vector3(0,.02,0),Vector3(0,-.06,0)],.004)
+	for i in 3:leaf(c(["#D9644E","#F2B25A","#E8894A"][i]),X(Vector3(0,-.055,.006*i),Vector3(0,0,180+(i-1)*38)),.110)
+	for k in [-1.,1.]:blob("#D9405A",Vector3(k*.014,-.064,.022),Vector3.ONE*.022,"Shiny")
+func thing_charm_winter()->void:
+	cord(c("#FFF7E8"),[Vector3(0,.02,0),Vector3(0,-.05,0)],.004)
+	snowflake(c("#BFE3F7","Shiny"),X(Vector3(0,-.12,.006)),.075)
+	blob("#FFFFFF",Vector3(0,-.12,.012),Vector3.ONE*.022,"Shiny")
+func icon_weather()->void:
+	blob("#FFD45E",Vector3(.035,.115,-.03),Vector3(.10,.10,.05),"Shiny")
+	for i in 9:petal(c("#FFB95E","Shiny"),X(Vector3(.035,.115,-.035),Vector3(0,0,i*40))*X(Vector3(0,.064,0)),.024,.034,.1)
+	for p in [[-.01,.060,.095],[-.060,.050,.070],[.045,.050,.075],[-.030,.085,.070]]:blob("#FFFFFF",Vector3(p[0],p[1],.02),Vector3.ONE*p[2],"Fluff")
+	smile(Vector3(-.008,.060,.068),.044)
+	for i in 3:blob("#7CC6E8",Vector3(-.050+.045*i,.004-.008*(i%2),.03),Vector3(.014,.024,.014),"Shiny")
+func icon_party()->void:
+	put(X(V,V,.42),func():
+		put(X(Vector3(-.10,0,0),V),func():
+			lathe("#F9C6D2",[0,0,.090,0,.100,.018,.155,.072,.166,.135,.133,.207,.080,.230,0,.234],"Shiny")
+			lathe("#FFF7E8",[0,.229,.083,.230,.072,.260,.018,.274,0,.300],"Shiny")
+			cord(c("#F9C6D2","Shiny"),[Vector3(.126,.09,0),Vector3(.216,.126,0),Vector3(.252,.225,0)],[.032,.023,.018])
+			cord(c("#F9C6D2","Shiny"),[Vector3(-.144,.171,0),Vector3(-.252,.189,0),Vector3(-.243,.081,0),Vector3(-.148,.072,0)],.018)
+			smile(Vector3(0,.126,.166),.110))
+		put(X(Vector3(.24,0,.12)),func():
+			lathe("#CDEBE2",[0,0,.05,0,.085,.06,.092,.13,.084,.13,.07,.06,0,.04],"Shiny")
+			blob("#C98B5A",Vector3(0,.115,0),Vector3(.15,.012,.15),"Shiny"))
+		flat("heart","#F36F8E",X(Vector3(.22,.32,0),Vector3(0,0,-14)),Vector2(.10,.10),.03,"Shiny"))
+func icon_music()->void:
+	flat("square","#A48AD0",X(Vector3(0,.045,0)),Vector2(.17,.085),.085,"Shiny")
+	flat("square","#C3AEEB",X(Vector3(0,.125,-.050),Vector3(-24,0,0)),Vector2(.17,.10),.018,"Shiny")
+	smile(Vector3(0,.045,.048),.050)
+	blob("#FFF7F2",Vector3(0,.115,0),Vector3(.034,.050,.030),"Fluff")
+	for k in [-1.,1.]:blob("#FFF7F2",Vector3(k*.010,.150,0),Vector3(.011,.034,.010),"Fluff",Vector3(0,0,-k*10))
+	for i in 2:
+		var x:=Vector3([-.072,.074][i],[.155,.165][i],.03)
+		blob("#F36F8E",x,Vector3(.028,.021,.014),"Shiny",Vector3(0,0,20))
+		cord(c("#F36F8E","Shiny"),[x+Vector3(.012,.002,0),x+Vector3(.012,.056,0),x+Vector3(.030,.044,0)],.0036)
+func icon_routine()->void:
+	put(X(Vector3(0,.09,0),Vector3(-6,0,0)),func():
+		pad(c("#F9A9BC","Shiny"),"circle",X(V),Vector2(.18,.18),.05,40,true)
+		pad(c("#FFFDF6"),"circle",X(Vector3(0,0,.032)),Vector2(.142,.142),.03,40,true)
+		for i in 12:blob("#F36F8E" if i%3==0 else "#D9C2CF",Vector3(sin(TAU*i/12.)*.060,cos(TAU*i/12.)*.056,.048),Vector3.ONE*(.012 if i%3==0 else .007),"Shiny")
+		cord(c("#5A3440","Shiny"),[Vector3(0,0,.054),Vector3(-.026,.022,.053)],.0045)
+		cord(c("#5A3440","Shiny"),[Vector3(0,0,.054),Vector3(.010,.046,.051)],.0036)
+		for k in [-1.,1.]:
+			blob("#FFD45E",Vector3(k*.056,.092,0),Vector3(.060,.046,.044),"Shiny",Vector3(0,0,-k*28))
+			blob("#FFD45E",Vector3(k*.056,-.092,0),Vector3(.024,.030,.024),"Shiny"))

@@ -216,5 +216,5 @@ const LETTERS := [
 	["Little Cloud","I rained on your washing. Sorry! I will come back with sun."]
 ]
 # Small daily wishes: [what counts, how many, words].
-const WISHES := [["cook",1,"Cook something tasty"],["eat",2,"Share two snacks with Melody"],["water",3,"Water three plants"],["harvest",2,"Pick two things from the garden"],["fish",2,"Catch two fish"],["clean",1,"Clean something until it sparkles"],["game",2,"Play two games"],["paint",1,"Paint a picture"],["write",1,"Write or draw in the notebook"],["use",5,"Try five pieces of furniture"],["dust",3,"Catch three dust bunnies"],["nap",1,"Tuck Melody in for a nap"]]
+const WISHES := [["cook",1,"Cook something tasty"],["eat",2,"Share two snacks with Melody"],["water",3,"Water three plants"],["harvest",2,"Pick two things from the garden"],["fish",2,"Catch two fish"],["clean",1,"Clean something until it sparkles"],["game",2,"Play two games"],["paint",1,"Paint a picture"],["write",1,"Write or draw in the notebook"],["use",5,"Try five pieces of furniture"],["dust",3,"Catch three dust bunnies"],["nap",1,"Tuck Melody in for a nap"],["party",1,"Have a tea party"],["season",2,"Play with the season in the garden"]]
 const LEVELS := ["New friend","Tea friend","Garden friend","Cookie friend","Rainy day friend","Secret keeper","Best friend","Best friend with cake","Forever friend"]

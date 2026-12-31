@@ -168,3 +168,15 @@ Owner asked for interactions in 3D instead of on a screen, livelier animation on
 Cooking, cleaning and fishing now happen on a 3D table with fingers on the objects (`play/hands.gd`). 88 catalog pieces in 22 families were added (`scene/cottage_more.gd`), each with dyeable parts and an action, so the catalog has 548 pieces. Water, fire, television, arcade, aquarium, gramophone, washer and toilet run (`play/works.gd`). Twelve toys can be grabbed, thrown and painted (`play/toys.gd`); "Toy physics" in settings turns that off. All 60 models share softer easing, breathing and follow-through (`scene/atelier_life.gd`) and 12 more emotes. A ninth house, Splash and play, shows the new pieces.
 
 Rooms with the new furniture do not open in earlier builds. Checked on a computer with still pictures only. Not checked: a real phone, live motion, heat, the water sound.
+
+## 2026-12-31: Roadmap phase 4, living world (0.3.17-qa22b)
+
+Owner asked to skip the walkable whole house and continue with the roadmap.
+
+- Weather: clear, breeze, clouds, rain, rainbow, snow, petals and fireflies. By itself it changes every three hours and follows the season; a manual choice wins. There are no lightning flashes. Rain waters plants in garden and porch rooms.
+- Seasons follow the northern calendar unless picked by hand. Gardens get flowers, pinwheels, melon, leaf piles or snow to build a bunny from; indoor rooms get a garland. "Season decorations" turns both off.
+- Tea party: one or two of the other models as guests, loaded in the background, with treats from the pantry. A party called off gives uneaten treats back.
+- Her own day (off by default): after 12 quiet seconds Melody uses the room by herself in a way that fits the hour. It gives no hearts.
+- Music box: five tunes written for this game, plus rain, birds and crickets, all generated in code.
+
+New fields live in `user://play/play.json` with checks for bad values; world saves did not change. Reduced motion keeps weather still. Checked on a computer with still pictures and tests only. Not checked: a real phone, live motion, heat, and how the music sounds.

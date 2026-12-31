@@ -91,10 +91,10 @@ See the [gpt1 cottage editor guide](../game/docs/PHASE3.md) for controls, save c
 - [ ] Custom house layout with room links, cutaway and garden layout.
 
 ## Phase 4 — Living world and cozy activities
-- [ ] Weather, time and seasons with manual override.
-- [ ] Interactive baking, tea parties, gardening, naps and other cozy solo activities.
-- [ ] Optional routines, gentle animation and original/cleared audio.
-- [ ] Local photography if desired, no required network.
+- [ ] Weather, time and seasons with manual override. Built in 0.3.17, awaiting visual/Android acceptance.
+- [ ] Interactive baking, tea parties, gardening, naps and other cozy solo activities. Built (tea parties in 0.3.17), awaiting visual/Android acceptance.
+- [ ] Optional routines, gentle animation and original/cleared audio. Built in 0.3.17, awaiting visual/Android acceptance.
+- [ ] Local photography if desired, no required network. Built (Photo page, saved on the device), awaiting visual/Android acceptance.
 
 ## Phase 5 — Quality and release readiness
 - [ ] Optimize render settings, repeated furniture, materials, physics and load time; stress tests on the target phone. Do not decrease My Melody’s triangle count.

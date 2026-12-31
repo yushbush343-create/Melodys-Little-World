@@ -20,7 +20,7 @@ const MUTED := Color("#705161")
 const THREAD := Color("#845368")
 const BERRY := Color("#943951")
 const JAM := Color("#742b45")
-const HUB := [["Toy box","toys","icon_toys"],["Kitchen","cook:meal","dish_omurice"],["Pantry","pantry","dish_shortcake"],["Garden","garden","icon_garden"],["Fishing","fish","fish_honey_koi"],["Games","arcade","icon_games"],["Notebook","notebook","icon_notebook"],["Painting","paint","icon_paint"],["Gallery","gallery","icon_photo"],["Cleaning","chores","icon_clean"],["Piano","piano","icon_piano"],["Photo","photo","icon_view"],["Letters","mail","icon_mail"],["Houses","houses","icon_house"],["Light and size","time","icon_light"],["Hide and seek","seek","icon_seek"],["Treasures","kept","crop_starflower"]]
+const HUB := [["Toy box","toys","icon_toys"],["Kitchen","cook:meal","dish_omurice"],["Pantry","pantry","dish_shortcake"],["Garden","garden","icon_garden"],["Fishing","fish","fish_honey_koi"],["Games","arcade","icon_games"],["Notebook","notebook","icon_notebook"],["Painting","paint","icon_paint"],["Gallery","gallery","icon_photo"],["Cleaning","chores","icon_clean"],["Piano","piano","icon_piano"],["Photo","photo","icon_view"],["Letters","mail","icon_mail"],["Houses","houses","icon_house"],["Light and size","time","icon_light"],["Hide and seek","seek","icon_seek"],["Treasures","kept","crop_starflower"],["Weather","weather","icon_weather"],["Tea party","party","icon_party"],["Music box","music","icon_music"],["Her own day","routine","icon_routine"]]
 
 var play # playground
 var row := {} # the furniture this was opened from
@@ -382,6 +382,10 @@ func _show_page(id:String)->void:
 		"painting":_hung(int(arg))
 		"photo":_photo()
 		"time":_time()
+		"weather":_weather()
+		"party":_party()
+		"music":_music()
+		"routine":_routine()
 		"mail":_mail()
 		"houses":_houses()
 		"wishes":_wishes()
@@ -742,6 +746,97 @@ func _time()->void:
 	_fill("Light and size","It is %02d:%02d outside"%[now_.hour,now_.minute],column([text("What time is it in the house?",17,BERRY,TITLE),line(times),line([btn("Lights off" if play.lit() else "Lights on",func():
 		play.flip_lights()
 		_show_page("time"),true)]),text("How big is Melody?",17,BERRY,TITLE),line(sizes)],9))
+
+func _choices(rows:Array,now_:String,pick:Callable,back:String)->Array:
+	var out:=[]
+	for r in rows:out.append(btn(r[1],func():
+		pick.call(r[0])
+		_show_page(back),now_==r[0]))
+	return out
+
+func _weather()->void:
+	var w:Node3D=play.weather
+	var auto:=[["auto","By itself"]]
+	var skies:Array=auto+w.KINDS.keys().map(func(k):return [k,w.KINDS[k][0]])
+	var seasons:Array=auto+w.ORDER.map(func(k):return [k,w.SEASONS[k][0]])
+	var body:=[text("Weather",17,BERRY,TITLE),line(_choices(skies,play.store.data.weather,w.set_weather,"weather")),
+		text("Season",17,BERRY,TITLE),line(_choices(seasons,play.store.data.season,w.set_season,"weather"))]
+	var trim:=btn("Season decorations: "+("on" if play.store.data.garland else "off"),func():
+		w.set_garland(not play.store.data.garland)
+		_show_page("weather"),play.store.data.garland,220)
+	body.append(line([trim]))
+	body.append(text(w.SEASONS[w.season()][1]+". Tap puddles, leaf piles and snow in a garden room." if w.outdoors() else "Indoors you see it over the walls. In a garden or porch room it falls all around her.",14))
+	_fill("Weather",w.KINDS[w.sky()][1],column(body,8))
+
+var _guests:Array=[]
+var _treats:Array=[]
+func _party()->void:
+	var p:Node3D=play.party
+	if p.on():
+		_fill("Tea party","The cups are still warm",_pair(art("icon_party"),column([text("Your guests are on the quilt with Melody.",16),line([btn("Watch",close,true),btn("End it early",func():
+			p.stop()
+			_show_page("party"),false,140)])],12)))
+		return
+	var have:Dictionary=play.store.data.pantry
+	_treats=_treats.filter(func(d):return have.has(d))
+	if have.is_empty():
+		_fill("Tea party","No treats yet",_pair(art("icon_party"),column([text("A party needs something to nibble. Cook or bake first.",16),line([btn("Bake",open.bind("cook:bake"),true),btn("Cook",open.bind("cook:meal"))])],12)))
+		return
+	var me:String=play.main.room.get_character_design().get("model","")
+	var cards:=[]
+	for d in have:
+		cards.append(tile(art("dish_"+d),Things.DISHES[d][0],_pick.bind(_treats,d,3),"On the quilt" if d in _treats else "x %d"%have[d]))
+		if d in _treats:_chosen(cards[-1])
+	for e in p.Atelier.INDEX.data:
+		if e.id==me:continue
+		var met:=int(play.store.data.friends.get(e.id,0))
+		cards.append(tile(art("guest_"+e.id),e.name,_pick.bind(_guests,e.id,2),"Coming!" if e.id in _guests else ("%d tea%s together"%[met,"" if met==1 else "s"] if met>0 else "New friend")))
+		if e.id in _guests:_chosen(cards[-1])
+	var ready:=not _treats.is_empty() and not _guests.is_empty()
+	var go:=btn("Start the party",func():
+		if p.start(_guests.duplicate(),_treats.duplicate()):
+			close()
+		else:toast("Clear a bit of floor first. The quilt is big"),true,180)
+	go.disabled=not ready
+	_fill("Tea party","Pick up to 3 treats and 2 guests",column([grid(cards),line([go,btn("Surprise me",func():
+		_treats.assign([have.keys().pick_random()])
+		var all:Array=p.Atelier.INDEX.data.map(func(e):return e.id).filter(func(id):return id!=me)
+		all.shuffle()
+		_guests.assign(all.slice(0,2))
+		_show_page("party"),false,140)])],8))
+
+func _chosen(b:Button)->void:
+	for k in ["normal","hover","focus","pressed"]:b.add_theme_stylebox_override(k,_style(Color("#ffe1e8"),BERRY,4,16))
+
+func _pick(list:Array,id:String,most:int)->void:
+	if id in list:list.erase(id)
+	else:
+		if list.size()>=most:list.pop_front()
+		list.append(id)
+	var scroll:=_scroll_of(_body)
+	var at:=scroll.scroll_vertical if scroll else 0
+	_show_page("party")
+	await get_tree().process_frame # keep the place in the list
+	scroll=_scroll_of(_body)
+	if scroll and page=="party":scroll.scroll_vertical=at
+
+func _scroll_of(n:Node)->ScrollContainer:
+	for c in n.find_children("*","ScrollContainer",true,false):
+		if not c.is_queued_for_deletion():return c
+	return null
+
+func _music()->void:
+	var tunes:Dictionary=play.main.sound.TUNES
+	var rows:=[["auto","Fits the moment"],["off","Quiet"]]+tunes.keys().map(func(k):return [k,tunes[k].name])
+	var on:String=play.tune()
+	_fill("Music box",("Now: "+tunes[on].name) if not on.is_empty() else "The lid is shut",_pair(art("icon_music"),column([text("Five small tunes made for this house.",16),line(_choices(rows,play.store.data.music,play.set_music,"music"))],12)))
+
+func _routine()->void:
+	var on:bool=play.store.data.routine
+	_fill("Her own day","On" if on else "Off",_pair(art("icon_routine"),column([text("When you put the phone down for a moment, Melody uses the room by herself. She plays and gardens by day, slows down at sunset and naps at night. Touch the screen and she is yours again.",16),
+		text("Hearts only come from playing together.",14),line([btn("Turn off" if on else "Turn on",func():
+			play.set_routine(not on)
+			_show_page("routine"),true,140)])],12)))
 
 func _mail()->void:
 	var n:int=play.store.data.letter%Things.LETTERS.size()
