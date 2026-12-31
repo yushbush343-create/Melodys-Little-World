@@ -1,0 +1,779 @@
+extends Node3D
+## Makes the room answer: furniture, light switch, garden boxes, paintings,
+## doors on foot, dust bunnies and the chick. Rules only; screens live in ui/play.
+const Things := preload("res://play/things.gd")
+const Store := preload("res://play/play_store.gd")
+const Props := preload("res://scene/atelier_props.gd")
+const Catalog := preload("res://scene/catalog.gd")
+const House := preload("res://core/cottage.gd")
+# clock name: [sun strength, sun colour, room light, room tint, lamp strength]
+const TIMES := {
+	"day":[1.,"#fff3df",1.,"#ffffff",.34],
+	"sunset":[.95,"#ffb585",.86,"#ffe2cf",.62],
+	"night":[.16,"#9db2f2",.50,"#b9c2ee",1.05]
+}
+const TOUCH := 1.75
+const PARTICLES := {"star":["star","#FFD45E"],"heart":["heart","#F36F8E"],"note":["star","#A48AD0"],"sparkle":["star","#FFF0A6"],"petal":["heart","#F9A9BC"],"bubble":["s","#CDEBFA"],"drop":["s","#7CC6E8"],"steam":["s","#FFFFFF"],"crumb":["s","#D9A066"],"leaf":["heart","#8CC56F"],"feather":["heart","#FFFFFF"]}
+
+signal words(text:String)
+signal item_ready(row:Dictionary) # an item was tapped or reached: show its buttons
+signal screen(page:String,arg:String,row:Dictionary)
+signal changed
+
+var main:Node
+var store:Store
+var decor:=Node3D.new()
+var seeking:={}
+var _lamp:=OmniLight3D.new()
+var _ambient_color:=Color.WHITE
+var _sky:=Color.WHITE
+var _held:Node3D
+var _held_left:=0.
+var _held_from:=1.
+var _chick:Node3D
+var _tick:=0.
+var _save_in:=4.
+var _refresh_due:=false
+var _last_plan:=""
+var _shapes:={} # mesh -> TriangleMesh, for finding seats
+var _door_wait:=0.
+var _clock:=0.
+
+func setup(owner_:Node,folder:="user://play/")->void:
+	main=owner_
+	store=Store.new(folder)
+	add_child(decor)
+	_lamp.name="CeilingLamp"
+	_lamp.omni_range=7.5
+	_lamp.omni_attenuation=.9
+	_lamp.light_color=Color("#ffd9a8")
+	_lamp.light_specular=.1
+	add_child(_lamp)
+	if main.graphics._environment:
+		_ambient_color=main.graphics._environment.ambient_light_color
+		_sky=main.graphics._environment.background_color
+	main.placement.changed.connect(refresh_soon)
+	main.room.petted.connect(func():earn(0,"pet"))
+	store.today(_today())
+	set_size(store.data.size)
+	refresh()
+
+func _today()->int:return int(Time.get_unix_time_from_system()+Time.get_time_zone_from_system().bias*60)/86400
+func now()->int:return int(Time.get_unix_time_from_system())
+func world()->Dictionary:return store.world(main.world_save.get_active_id())
+func room_index()->int:return int(main.cottage.get("active",0))
+func key(id:String)->String:return "%d:%s"%[room_index(),id]
+func rows()->Array:return main.placement.get_layout()
+func row_of(id:String)->Dictionary:
+	for r in rows():
+		if r.id==id:return r
+	return {}
+func node_of(id:String)->Node3D:return main.placement._nodes.get(id)
+func still()->bool:return bool(main.options.get("reduced_motion",false))
+func hero()->Node3D:return main.room.get_character()
+func tall()->float:return main.room.get_tall()
+func piece(name:String)->Node3D:return load(Things.DIR+name+".scn").instantiate()
+
+func set_size(id:String)->void:
+	store.data.size=id
+	store.dirty=true
+	main.room.set_character_size(id)
+
+# --- hearts ----------------------------------------------------------------
+func say(text:String)->void:words.emit(text)
+
+## Counts a deed and gives hearts, telling her about wishes and new levels.
+func earn(hearts:int,deed:String)->void:
+	var was:=store.level()
+	store.data.hearts+=hearts
+	var granted:=store.did(deed)
+	if store.level()>was:
+		say("New: %s!"%Things.LEVELS[store.level()])
+		burst(hero().global_position+Vector3(0,tall(),0),"heart",16)
+		cheer()
+	elif not granted.is_empty():
+		say("Wish done: %s"%granted[0])
+		burst(hero().global_position+Vector3(0,tall(),0),"star",14)
+	changed.emit()
+
+func cheer()->void:
+	if not main.room.play_emote("cheer"):main.room.play_emote("wave")
+
+# --- the room's own extras -------------------------------------------------
+func refresh_soon()->void:_refresh_due=true
+
+func refresh()->void:
+	_refresh_due=false
+	for c in decor.get_children():
+		decor.remove_child(c)
+		c.queue_free()
+	_shapes.clear()
+	var foot:Rect2=main.placement.footprint
+	var rooms:Array=main.cottage.get("rooms",[])
+	if rooms.is_empty() or rooms[room_index()].kind not in ["Garden","Porch"]: # no wall out there
+		var switch:=piece("thing_switch")
+		switch.scale=Vector3.ONE*1.25
+		_put(switch,Vector3(foot.end.x-.42,1.22,foot.position.y+.02),{"switch":true})
+	for row in rows():
+		var def:=Catalog.get_def(row.catalog)
+		if store_plot(row.id).size()>0:_show_plot(row,def)
+		var dishes:Array=world().served.get(key(row.id),[])
+		for i in dishes.size():
+			var spin:=TAU*(i+.5)/dishes.size() if dishes.size()>1 else 0.
+			var reach:float=minf(def.size.x,def.size.y)*float(row.scale)*.24 if dishes.size()>1 else 0.
+			var spot:=Vector3(sin(spin)*reach,0,cos(spin)*reach)
+			var d:=piece("dish_"+dishes[i])
+			_put(d,surface(row,spot,3.)-main.room.global_position,{"served":row.id,"dish":i})
+	for i in world().hung.size():
+		var h:Dictionary=world().hung[i]
+		if h.room==room_index():_show_painting(h,i)
+	_scatter_dust()
+	_place_chick()
+	relight()
+
+func _put(n:Node3D,at:Vector3,tags:Dictionary)->void:
+	decor.add_child(n)
+	n.position=at
+	for t in tags:n.set_meta(t,tags[t])
+
+func store_plot(id:String)->Dictionary:return world().plots.get(key(id),{})
+
+func _show_plot(row:Dictionary,def:Dictionary)->void:
+	if def.mount=="wall":return
+	var plot:=store_plot(row.id)
+	var box:=Node3D.new()
+	var planter:=piece("thing_planter")
+	box.add_child(planter)
+	var n:=3 if def.mount=="floor" else 1
+	for i in n:
+		var green:=piece("crop_"+plot.c if plot.s==3 else "sprout_%d"%plot.s)
+		green.position=Vector3((i-(n-1)*.5)*.13,.10,0)
+		green.scale=Vector3.ONE*(1. if plot.s==3 else .9)
+		box.add_child(green)
+	var node:=node_of(row.id)
+	var front:float=def.size.y*float(row.scale)*.5+.14
+	box.rotation.y=deg_to_rad(float(row.yaw))
+	var at:Vector3=node.global_transform.origin-main.room.global_position+Basis(Vector3.UP,box.rotation.y)*Vector3(0,0,front)
+	var foot:Rect2=main.placement.footprint.grow(-.2)
+	at.x=clampf(at.x,foot.position.x,foot.end.x)
+	at.z=clampf(at.z,foot.position.y,foot.end.y)
+	box.scale=Vector3.ONE*(1.25 if def.mount=="floor" else .7)
+	_put(box,at,{"plot":row.id})
+
+func _show_painting(h:Dictionary,index:int)->void:
+	var art:=store.picture(h.file)
+	if art==null:return
+	var out:=Node3D.new()
+	var size_:=Vector2(.80,.60)
+	var at:=Vector3.ZERO
+	var foot:Rect2=main.placement.footprint
+	var yaw:=PI*.5 if h.wall=="left" else 0.
+	if not h.item.is_empty():
+		var row:=row_of(h.item)
+		if row.is_empty():return
+		var def:=Catalog.get_def(row.catalog)
+		if def.mount=="wall":
+			size_=Vector2(4,3)*minf(def.size.x/4.,def.height/3.)*.84
+			out.transform=node_of(row.id).global_transform
+			out.position-=main.room.global_position
+			at=out.position+out.basis*Vector3(0,def.height*.5,def.size.y*.5+.012)
+			yaw=out.rotation.y
+			size_*=float(row.scale)
+			out.scale=Vector3.ONE
+	else:at=Vector3(foot.position.x+.02,h.at[1],h.at[0]) if h.wall=="left" else Vector3(h.at[0],h.at[1],foot.position.y+.02)
+	out.rotation=Vector3(0,yaw,0)
+	var frame:=MeshInstance3D.new()
+	var wood:=BoxMesh.new()
+	wood.size=Vector3(size_.x+.07,size_.y+.07,.035)
+	wood.material=StandardMaterial3D.new()
+	wood.material.albedo_color=Color(["#E9B9A0","#F3C9D2","#C9B6E8","#BFD9C4"][index%4])
+	wood.material.roughness=.7
+	frame.mesh=wood
+	frame.position.z=.018
+	out.add_child(frame)
+	var canvas:=MeshInstance3D.new()
+	var quad:=QuadMesh.new()
+	quad.size=size_
+	quad.material=StandardMaterial3D.new()
+	quad.material.albedo_texture=art
+	quad.material.roughness=1.
+	canvas.mesh=quad
+	canvas.position.z=.038
+	out.add_child(canvas)
+	for k in [-1.,1.]:
+		var bow:=Props.sprite("heart",Color("#F28BA6"),.05)
+		bow.get_child(0).layers=1
+		bow.position=Vector3(k*(size_.x*.5+.02),size_.y*.5+.02,.05)
+		out.add_child(bow)
+	_put(out,at,{"painting":index})
+
+## A clear stretch of wall for a new picture, or nothing when walls are full.
+func wall_spot(skip:=-1)->Dictionary:
+	var foot:Rect2=main.placement.footprint
+	var doors:Array=main.placement.doorways
+	var found:=[]
+	for wall in ["back","left"]:
+		var low:=foot.position.x if wall=="back" else foot.position.y
+		var high:=foot.end.x if wall=="back" else foot.end.y
+		var taken:Array=main.room.get_wall_placement_blocks("wall_"+wall)
+		for d:Rect2 in doors:
+			if wall=="back" and d.position.y<foot.position.y+.7:taken.append(Rect2(d.position.x-.15,0,d.size.x+.3,2.7))
+			if wall=="left" and d.position.x<foot.position.x+.7:taken.append(Rect2(d.position.y-.15,0,d.size.y+.3,2.7))
+		if wall=="back":taken.append(Rect2(foot.end.x-.75,.9,.7,.7))
+		if main.shell and wall=="back":
+			for x in [-2.,2.]:taken.append(Rect2(x-.75,.9,1.5,1.7))
+		for row in rows():
+			var def:=Catalog.get_def(row.catalog)
+			var half:float=maxf(def.size.x,def.size.y)*float(row.scale)*.5
+			var along:float=row.x if wall=="back" else row.z
+			var away:float=row.z-foot.position.y if wall=="back" else row.x-foot.position.x
+			if away<half+.35:taken.append(Rect2(along-half,row.y,half*2.,def.height*float(row.scale)))
+		for h in world().hung:
+			if h.room==room_index() and h.wall==wall and h.item.is_empty():taken.append(Rect2(h.at[0]-.45,h.at[1]-.36,.9,.72))
+		var x:=low+.55
+		while x<high-.5:
+			for y in [1.75,1.40,2.1]:
+				if not taken.any(func(r):return r.intersects(Rect2(x-.45,y-.36,.9,.72))):found.append({"wall":wall,"at":[x,y]})
+			x+=.25
+	if found.is_empty():return {}
+	return found[0 if skip<0 else (skip*7+3)%found.size()]
+
+func hang(file:String,item:="")->bool:
+	var row:=row_of(item) if not item.is_empty() else {}
+	var spot:={"wall":"back","at":[0.,0.]}
+	if not row.is_empty() and Catalog.get_def(row.catalog).mount=="wall":
+		world().hung=world().hung.filter(func(h):return h.item!=item or h.room!=room_index())
+	else:
+		item=""
+		spot=wall_spot()
+		if spot.is_empty():
+			say("Every wall is full. Take one down first")
+			return false
+	world().hung.append({"file":file,"room":room_index(),"wall":spot.wall,"at":spot.at,"item":item})
+	store.dirty=true
+	refresh()
+	main.sound.feedback("place",true)
+	say("Hung on the wall")
+	earn(1,"hang")
+	return true
+
+func move_painting(index:int)->void:
+	var h:Dictionary=world().hung[index]
+	world().hung.remove_at(index)
+	_clock+=1.
+	var spot:=wall_spot(int(_clock*13.)%97)
+	if not spot.is_empty():
+		h.wall=spot.wall
+		h.at=spot.at
+		h.item=""
+	world().hung.append(h)
+	store.dirty=true
+	refresh()
+
+func take_down(index:int)->void:
+	world().hung.remove_at(index)
+	store.dirty=true
+	refresh()
+
+# --- light -----------------------------------------------------------------
+func hour_name()->String:
+	if store.data.time!="clock":return store.data.time
+	var h:int=Time.get_datetime_dict_from_system().hour
+	return "night" if h<6 or h>=20 else ("sunset" if h>=17 else "day")
+
+func lit()->bool:return not world().dark.has(str(room_index()))
+
+func flip_lights()->void:
+	if lit():world().dark[str(room_index())]=true
+	else:world().dark.erase(str(room_index()))
+	store.dirty=true
+	relight()
+	main.sound.feedback("select",true,1.3 if lit() else .8)
+	say("Lights on" if lit() else "Lights off")
+	changed.emit()
+
+func set_time(id:String)->void:
+	store.data.time=id
+	store.dirty=true
+	relight()
+	changed.emit()
+
+## Called after the graphics settings too, since those reset the sun.
+func relight()->void:
+	var rich:bool=main.options.get("lighting",true)
+	var t:Array=TIMES[hour_name()]
+	var on:=lit()
+	# Indoors the roof keeps the sun out, so the lamp and sky work harder.
+	var inside:bool=main.rig.view_name in ["first","third"]
+	var sun:DirectionalLight3D=main.graphics._sun
+	var env:Environment=main.graphics._environment
+	if sun:
+		sun.light_energy=.55*t[0] if rich else 0.
+		sun.light_color=Color(t[1])
+	if env:
+		env.ambient_light_energy=(.39 if rich else .82)*t[2]*(1. if on else .62)*(1.55 if inside and rich and on else 1.)
+		env.ambient_light_color=_ambient_color*Color(t[3])
+		env.background_color=_sky*Color(t[3]).darkened(.45 if hour_name()=="night" else 0.)
+	var foot:Rect2=main.placement.footprint
+	_lamp.visible=on and rich
+	_lamp.position=Vector3(foot.get_center().x,2.35,foot.get_center().y+.3)
+	_lamp.light_energy=t[4]*(2.2 if inside else 1.)
+	for c in decor.get_children():
+		if c.has_meta("switch"):c.rotation.z=0. if on else PI
+
+# --- touching things -------------------------------------------------------
+## True when the tap landed on one of the extras.
+func tap(origin:Vector3,direction:Vector3)->bool:
+	var best:Node3D
+	var near:=INF
+	for c in decor.get_children():
+		if not (c.has_meta("switch") or c.has_meta("dust") or c.has_meta("plot") or c.has_meta("painting") or c.has_meta("chick") or c.has_meta("served")):continue
+		var reach:=.38 if c.has_meta("painting") else (.20 if c.has_meta("served") else .26)
+		var p:Vector3=c.global_position+Vector3(0,0. if c.has_meta("painting") or c.has_meta("switch") else .10,0)
+		var along:float=(p-origin).dot(direction)
+		if along>0. and along<near and (origin+direction*along).distance_to(p)<reach:
+			near=along
+			best=c
+	if best==null:return false
+	if best.has_meta("switch"):flip_lights()
+	elif best.has_meta("dust"):_catch_dust(best)
+	elif best.has_meta("plot"):tend(best.get_meta("plot"))
+	elif best.has_meta("painting"):screen.emit("painting",str(best.get_meta("painting")),{})
+	elif best.has_meta("chick"):
+		say("Peep!")
+		main.sound.feedback("pet",true,1.6)
+		burst(best.global_position+Vector3(0,.2,0),"heart",5)
+	elif best.has_meta("served"):take_dish(best.get_meta("served"),best.get_meta("dish"))
+	return true
+
+func tap_item(id:String)->void:
+	var row:=row_of(id)
+	if row.is_empty():return
+	if not seeking.is_empty():
+		_look_in(row)
+		return
+	item_ready.emit(row)
+
+func actions(row:Dictionary)->Array:return Things.uses(Catalog.get_def(row.catalog))
+
+## The closest piece she could use from where she stands, favouring what she faces.
+func in_reach()->Dictionary:
+	var me:=hero().global_position
+	var ahead:=Vector3(sin(hero().global_rotation.y),0,cos(hero().global_rotation.y))
+	if main.rig.view_name=="first":ahead=-main.rig.global_basis.z
+	ahead=Vector3(ahead.x,0,ahead.z).normalized()
+	var best:={}
+	var score:=TOUCH
+	for row in rows():
+		var def:=Catalog.get_def(row.catalog)
+		var to:Vector3=node_of(row.id).global_position-me
+		to.y=0
+		var away:=maxf(0.,to.length()-minf(def.size.x,def.size.y)*float(row.scale)*.5)
+		var facing:=ahead.dot(to.normalized())
+		if away>TOUCH or (facing<.1 and away>.5):continue
+		var s:=away+(1.-facing)*.75
+		if s<score:
+			score=s
+			best=row
+	return best
+
+func use(row:Dictionary,action:Array)->void:
+	if row_of(row.id).is_empty():return
+	main.sound.feedback("select",true)
+	match action[2]:
+		"open":
+			walk_to(row,Callable())
+			screen.emit(action[3],"",row)
+		"toggle":
+			main.placement.select(row.id)
+			main.sound.feedback("place" if main.placement.toggle_state() else "invalid",true)
+			main.placement.clear_selection()
+		"pose":walk_to(row,_sit.bind(row.id,action[3]))
+		"move":walk_to(row,_perform.bind(row.id,action[3]))
+		"find":walk_to(row,_rummage.bind(row.id))
+		"wish":walk_to(row,_wish.bind(row.id))
+		"water":walk_to(row,_water_all.bind(row.id))
+		"photo":screen.emit("photo","",row)
+		"hang":screen.emit("gallery","hang",row)
+		"clock":screen.emit("time","",row)
+		"lights":flip_lights()
+		"seek":start_seek()
+	earn(0,"use")
+
+func walk_to(row:Dictionary,then:Callable)->void:
+	var on:=row
+	while row_of(str(on.support)).size()>0:on=row_of(str(on.support))
+	var def:=Catalog.get_def(on.catalog)
+	var node:=node_of(on.id)
+	var spot:=node.global_position
+	var arrive:=func():
+		main.room.face_point(spot)
+		if then.is_valid():then.call()
+	if not main.room.approach(spot,def.size*float(on.scale)*.5,float(on.yaw),arrive):arrive.call()
+
+func _middle(id:String,up:=.7)->Vector3:
+	var row:=row_of(id)
+	if row.is_empty():return hero().global_position+Vector3(0,.8,0)
+	return node_of(id).global_position+Vector3(0,Catalog.get_def(row.catalog).height*float(row.scale)*up,0)
+
+func _perform(id:String,what:Array)->void:
+	if not main.room.play_emote(what[0]) and not main.room.busy(what[0],3.6):main.room.play_emote("wave")
+	burst(_middle(id) if what[1] in ["petal","drop","steam","leaf"] else hero().global_position+Vector3(0,tall()*1.05,0),what[1],9)
+	say(what[2])
+
+## Height of the real surface under a spot of the item, in world space.
+func surface(row:Dictionary,local:=Vector3.ZERO,from:=.80)->Vector3:
+	var node:=node_of(row.id)
+	var top:=-INF
+	for m:MeshInstance3D in node.find_children("*","MeshInstance3D",true,false):
+		if m.mesh==null or not m.visible:continue
+		if not _shapes.has(m.mesh):_shapes[m.mesh]=m.mesh.generate_triangle_mesh()
+		var solid:TriangleMesh=_shapes[m.mesh]
+		if solid==null:continue
+		var to:=m.global_transform.affine_inverse()
+		var at:Vector3=node.global_transform*local
+		var hit:=solid.intersect_ray(to*Vector3(at.x,node.global_position.y+from,at.z),(to.basis*Vector3.DOWN).normalized())
+		if not hit.is_empty():top=maxf(top,(m.global_transform*hit.position).y)
+	var out:Vector3=node.global_transform*local
+	out.y=top if top>-INF else node.global_position.y+minf(from,Catalog.get_def(row.catalog).height*float(row.scale))
+	return out
+
+## Tallest point along one edge of a seat, to tell its back from its front.
+func _edge(row:Dictionary,def:Dictionary,side:float)->float:
+	var top:=-INF
+	for z in [.34,.40,.46]:
+		for x in [-.2,0.,.2]:top=maxf(top,surface(row,Vector3(def.size.x*x,0,def.size.y*z*side),def.height*float(row.scale)+.1).y)
+	return top
+
+## The emptiest part of a rug: tables and toys often stand in the middle.
+func _clear_spot(row:Dictionary,def:Dictionary)->Vector3:
+	var best:=Vector3.ZERO
+	var most:=-1.
+	for k:Vector2 in [Vector2.ZERO,Vector2(0,.30),Vector2(.30,0),Vector2(-.30,0),Vector2(0,-.30)]:
+		var local:=Vector3(def.size.x*k.x,0,def.size.y*k.y)
+		var at:Vector3=node_of(row.id).global_transform*local
+		var room_:=1.
+		for other in rows():
+			var d:=Catalog.get_def(other.catalog)
+			if other.id==row.id or d.height<.15 or d.mount=="wall":continue
+			var p:Vector3=node_of(other.id).global_position
+			room_=minf(room_,Vector2(p.x-at.x,p.z-at.z).length()-maxf(d.size.x,d.size.y)*float(other.scale)*.5)
+		if room_>most+.05:
+			most=room_
+			best=local
+	return best
+
+func _sit(id:String,pose:String)->void:
+	var row:=row_of(id)
+	if row.is_empty():return
+	var def:=Catalog.get_def(row.catalog)
+	var scale_:=float(row.scale)
+	var spot:=Vector3.ZERO
+	var turn:=deg_to_rad(float(row.yaw))
+	if pose in ["sit","kick","swing"]:
+		# Some chairs have the backrest on +Z: sit with her back against it.
+		var front:=1. if _edge(row,def,1.)<=_edge(row,def,-1.)+.15 else -1.
+		spot.z=def.size.y*.10*front
+		if front<0.:turn+=PI
+	if pose=="sit_floor" and def.height<.4:spot=_clear_spot(row,def)
+	var at:=surface(row,spot,maxf(.28,minf(1.30 if pose=="swing" or def.size.x>1.6 and def.height>1.6 else .80,def.height*scale_*(.62 if pose!="lie" else .8))))
+	if pose=="sit_floor" and def.height*scale_>.5:at.y=node_of(id).global_position.y+minf(at.y-node_of(id).global_position.y,.16)
+	if pose=="bath":at.y=node_of(id).global_position.y+def.height*scale_*.60
+	main.room.perch(at,turn,pose)
+	if pose=="lie":
+		say("Shh. Melody is dreaming")
+		burst(at+Vector3(0,.5,0),"note",5)
+		earn(1,"nap")
+	elif pose=="bath":
+		say("Bubbles up to the ears")
+		burst(at+Vector3(0,.35,0),"bubble",22)
+	elif pose=="bounce":say("Boing!")
+
+func _rummage(id:String)->void:
+	if not main.room.busy("tiptoe_peek",3.):main.room.play_emote("wave")
+	var find:String=Things.FINDS.pick_random()
+	burst(_middle(id,1.),"star",10)
+	say("Found "+find)
+	if find not in store.data.kept:
+		store.data.kept.append(find)
+		earn(2,"find")
+
+func _wish(id:String)->void:
+	if not main.room.play_emote("heart_hands"):main.room.play_emote("wave")
+	burst(_middle(id,1.),"star",20)
+	say(["The coin blinked. Good sign.","The water says: soon.","Plip. That one will come true.","A wish for cake is still a wish."].pick_random())
+	earn(1,"wish")
+
+# --- garden ----------------------------------------------------------------
+func sow(id:String,crop:String)->void:
+	world().plots[key(id)]={"c":crop,"s":0,"w":0}
+	store.dirty=true
+	refresh_soon()
+
+## One tap does what the plant needs next.
+func tend(id:String)->void:
+	var plot:=store.grow(store_plot(id),now())
+	if plot.is_empty():return
+	var at:=hero().global_position+Vector3(0,.4,0)
+	for c in decor.get_children():
+		if c.get_meta("plot","")==id:at=c.global_position+Vector3(0,.3,0)
+	main.room.face_point(at)
+	if plot.s==3:
+		pick(plot)
+		world().plots.erase(key(id))
+		burst(at,"leaf",12)
+	elif store.thirsty(plot):
+		water(plot)
+		burst(at,"drop",12)
+	else:say("%s is growing. %d seconds"%[Things.CROPS[plot.c][0],maxi(1,Things.CROPS[plot.c][2]-(now()-plot.w))])
+	refresh_soon()
+
+func water(plot:Dictionary)->void:
+	plot.w=now()
+	main.sound.feedback("place",true,1.3)
+	say("%s drinks it all up"%Things.CROPS[plot.c][0])
+	earn(0,"water")
+
+func pick(plot:Dictionary)->int:
+	var n:int=Things.CROPS[plot.c][3]
+	store.add(store.data.basket,plot.c,n)
+	main.sound.feedback("pet",true)
+	say("Picked %d x %s"%[n,Things.CROPS[plot.c][0].to_lower()])
+	earn(1,"harvest")
+	return n
+
+func _water_all(id:String)->void:
+	var n:=0
+	for k in world().plots:
+		if k.begins_with("%d:"%room_index()) and store.thirsty(store.grow(world().plots[k],now())):
+			world().plots[k].w=now()
+			n+=1
+			earn(0,"water")
+	burst(_middle(id),"drop",16)
+	main.room.play_emote("offer_flower")
+	say("Watered %d"%n if n>0 else "The leaves are happy already")
+	refresh_soon()
+
+# --- food ------------------------------------------------------------------
+func cooked(id:String,stars:int)->void:
+	store.add(store.data.pantry,id)
+	store.data.stars[id]=maxi(stars,int(store.data.stars.get(id,0)))
+	for need in Things.DISHES[id][4]:store.add(store.data.basket,need,-1)
+	earn(stars,"cook")
+
+func lacking(id:String)->Array:
+	return Things.DISHES[id][4].filter(func(n):return int(store.data.basket.get(n,0))<1)
+
+func eat(id:String)->void:
+	if int(store.data.pantry.get(id,0))<1:return
+	store.add(store.data.pantry,id,-1)
+	_taste(id)
+
+func _taste(id:String)->void:
+	if is_instance_valid(_held):_held.queue_free()
+	_held=piece("dish_"+id)
+	_held.scale=Vector3.ONE*tall()
+	add_child(_held)
+	_held_from=3.4
+	_held_left=_held_from
+	_follow_held()
+	if not main.room.perched().is_empty():pass
+	elif not main.room.play_emote("nod_yes"):main.room.play_emote("wave")
+	burst(hero().global_position+Vector3(0,.8*tall(),0),"steam" if Things.DISHES[id][1]=="drink" else "crumb",9)
+	say(Things.DISHES[id][2])
+	main.sound.feedback("pet",true)
+	earn(1,"eat")
+
+func serve(id:String,item:String)->bool:
+	var row:=row_of(item)
+	if row.is_empty() or int(store.data.pantry.get(id,0))<1:return false
+	var list:Array=world().served.get_or_add(key(item),[])
+	if list.size()>=4:
+		say("The table is full")
+		return false
+	list.append(id)
+	store.add(store.data.pantry,id,-1)
+	store.dirty=true
+	refresh()
+	main.sound.feedback("place",true)
+	return true
+
+func take_dish(item:String,index:int)->void:
+	var list:Array=world().served.get(key(item),[])
+	if index>=list.size():return
+	var id:String=list[index]
+	list.remove_at(index)
+	if list.is_empty():world().served.erase(key(item))
+	refresh_soon()
+	_taste(id)
+
+func _follow_held()->void:
+	if not is_instance_valid(_held):return
+	var me:=hero().global_transform
+	var bob:=0. if still() else sin(_clock*6.)*.012
+	_held.global_position=me.origin+me.basis.z.normalized()*.34*tall()+Vector3(0,float(hero().get_meta("lift",0.))+(.36+bob)*tall(),0)
+	_held.scale=Vector3.ONE*tall()*clampf(_held_left/_held_from*1.4,.05,1.)
+
+# --- small company ---------------------------------------------------------
+func _scatter_dust()->void:
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=store.data.day*31+room_index()
+	for n in 3-mini(3,store.data.dust):
+		for tries in 30:
+			var foot:Rect2=main.placement.footprint.grow(-.5)
+			var p:=Vector2(rng.randf_range(foot.position.x,foot.end.x),rng.randf_range(foot.position.y,foot.end.y))
+			if not main.room._free(p):continue
+			_put(piece("thing_dust"),Vector3(p.x,0,p.y),{"dust":true})
+			break
+
+func _catch_dust(n:Node3D)->void:
+	burst(n.global_position+Vector3(0,.12,0),"steam",12)
+	n.remove_meta("dust")
+	n.hide()
+	store.data.dust+=1
+	main.sound.feedback("pet",true,1.4)
+	say("Got one! It was softer than it looked")
+	earn(1,"dust")
+
+func set_chick(on:bool)->void:
+	store.data.chick=on
+	store.dirty=true
+	refresh()
+
+func _place_chick()->void:
+	_chick=null
+	if not store.data.chick:return
+	_chick=piece("thing_chick")
+	_chick.scale=Vector3.ONE*1.15
+	_put(_chick,hero().position+Vector3(.4,0,.2),{"chick":true})
+
+func start_seek()->void:
+	var spots:=rows().filter(func(r):return Catalog.get_def(r.catalog).height*float(r.scale)>.3)
+	if spots.size()<3:
+		say("Add a few more things to hide behind first")
+		return
+	seeking={"id":spots.pick_random().id,"tries":6}
+	main.room.play_emote("peekaboo")
+	say("The chick is hiding! Tap where you think it is")
+	changed.emit()
+
+func _look_in(row:Dictionary)->void:
+	main.room.face_point(node_of(row.id).global_position)
+	if row.id==seeking.id or not is_instance_valid(node_of(seeking.id)):
+		var c:=piece("thing_chick")
+		c.scale=Vector3.ONE*1.6
+		_put(c,_middle(row.id,1.)-main.room.global_position,{})
+		burst(_middle(row.id,1.),"feather",14)
+		get_tree().create_timer(3.).timeout.connect(func():
+			if is_instance_valid(c):c.queue_free())
+		say("Peep! You found it")
+		cheer()
+		seeking={}
+		earn(3,"game")
+		return
+	seeking.tries-=1
+	burst(_middle(row.id,1.),"steam",5)
+	main.sound.feedback("select",false,.9)
+	if seeking.tries<=0:
+		say("It was behind the "+Catalog.get_def(row_of(seeking.id).catalog).name.to_lower())
+		seeking={}
+		changed.emit()
+		return
+	var away:=node_of(row.id).global_position.distance_to(node_of(seeking.id).global_position)
+	say(("Hot! Very close" if away<1.2 else ("Warm" if away<2.4 else "Cold"))+". %d looks left"%seeking.tries)
+
+# --- sparkle ---------------------------------------------------------------
+func burst(at:Vector3,kind:String,amount:int)->void:
+	if DisplayServer.get_name()=="headless":return
+	var spec:Array=PARTICLES.get(kind,PARTICLES.star)
+	var p:=CPUParticles3D.new()
+	var shape:=Props.sprite(spec[0],Color(spec[1]),1.)
+	p.mesh=shape.get_child(0).mesh
+	shape.free()
+	p.one_shot=true
+	p.emitting=true
+	p.amount=maxi(1,amount/(3 if still() else 1))
+	p.lifetime=1.3
+	p.explosiveness=.85
+	p.direction=Vector3.UP
+	p.spread=70.
+	var falls:=kind in ["crumb","drop","petal","leaf","feather"]
+	p.initial_velocity_min=.35 if not still() else .02
+	p.initial_velocity_max=1.0 if not still() else .05
+	p.gravity=Vector3(0,-2.2 if falls else .25,0)
+	p.emission_shape=CPUParticles3D.EMISSION_SHAPE_SPHERE
+	p.emission_sphere_radius=.16
+	p.angle_max=40.
+	p.scale_amount_min=.03
+	p.scale_amount_max=.065
+	var fade:=Curve.new()
+	fade.add_point(Vector2(0,.2))
+	fade.add_point(Vector2(.15,1.))
+	fade.add_point(Vector2(.6,.9))
+	fade.add_point(Vector2(1,0))
+	p.scale_amount_curve=fade
+	add_child(p)
+	p.global_position=at
+	p.finished.connect(p.queue_free)
+
+# --- every frame -----------------------------------------------------------
+func _process(dt:float)->void:
+	_clock+=dt
+	_door_wait=maxf(0.,_door_wait-dt)
+	if is_instance_valid(_held):
+		_held_left-=dt
+		if _held_left<=0.:_held.queue_free()
+		else:_follow_held()
+	if is_instance_valid(_chick):
+		var goal:=hero().position-hero().basis.z.normalized()*.42*tall()+hero().basis.x.normalized()*.34*tall()
+		goal.y=0
+		var to:=goal-_chick.position
+		to.y=0
+		if to.length()>.05:
+			_chick.position+=to*minf(1.,dt*2.6)
+			if to.length()>.15:_chick.rotation.y=lerp_angle(_chick.rotation.y,atan2(to.x,to.z),minf(1.,dt*8.))
+		_chick.position.y=0. if still() or to.length()<.15 else absf(sin(_clock*11.))*.07
+	_tick-=dt
+	if _tick<=0.:
+		_tick=1.
+		if store.today(_today()):_refresh_due=true
+		for plots in [world().plots.values(),store.data.sill]:
+			for plot in plots:
+				if plot.is_empty():continue
+				var was:int=plot.s
+				if store.grow(plot,now()).s!=was:
+					store.dirty=true
+					_refresh_due=true
+		if store.data.time=="clock":relight()
+	if _refresh_due:refresh()
+	_save_in-=dt
+	if _save_in<=0.:
+		_save_in=4.
+		store.save()
+
+func _exit_tree()->void:
+	if store:store.save()
+
+## In the walking views, pushing on through an open door goes to the next room.
+func walk_through(motion:Vector2)->bool:
+	if _door_wait>0. or motion.length()<.2 or main.shell==null or main.cottage.is_empty():return false
+	var me:=Vector2(hero().position.x,hero().position.z)
+	var foot:Rect2=main.placement.footprint
+	for side in 4:
+		var out:=Vector2(House.SIDES[side])
+		var edge:=absf(out.x)*foot.size.x*.5+absf(out.y)*foot.size.y*.5
+		if (me-foot.get_center()).dot(out)<edge-.66 or absf((me-foot.get_center()).dot(out.orthogonal()))>.62 or motion.normalized().dot(out)<.6:continue
+		var next:=House.neighbor(main.cottage,room_index(),side)
+		if next<0:continue
+		_door_wait=1.2
+		var turned:int=int(main.cottage.rooms[room_index()].rotation)
+		var back:=(side+turned+2-int(main.cottage.rooms[next].rotation)+8)%4
+		if not main.go_to_room(next):return false
+		var inside:=Vector2(House.SIDES[back])
+		foot=main.placement.footprint
+		var deep:=absf(inside.x)*foot.size.x*.5+absf(inside.y)*foot.size.y*.5
+		for step in [.75,.95,1.2,1.5]:
+			if main.room.place(foot.get_center()+inside*(deep-step),atan2(-inside.x,-inside.y)):break
+		main.rig.look_along(atan2(-inside.x,-inside.y))
+		return true
+	return false

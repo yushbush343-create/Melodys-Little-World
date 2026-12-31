@@ -1,0 +1,175 @@
+extends RefCounted
+## Food, garden, fish, hearts, notebook and paintings. Kept beside the worlds,
+## never inside them, so a world file still opens in older versions.
+const Things := preload("res://play/things.gd")
+const SILL := 6
+const PAGES := 24
+var root := "user://play/"
+var data := {}
+var pages: Array = []
+var dirty := false
+var pages_dirty := false
+
+func _init(folder:="user://play/")->void:
+	root=folder
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(root+"gallery"))
+	data=_clean(_read("play.json"))
+	pages=_clean_pages(_read("notebook.json").get("pages",[]))
+
+static func _whole(v:Variant,low:=0,high:=99999)->int:
+	return clampi(int(v),low,high) if v is int or (v is float and is_finite(v)) else low
+
+static func _dict(v:Variant)->Dictionary:return v if v is Dictionary else {}
+static func _list(v:Variant)->Array:return v if v is Array else []
+
+static func _counts(raw:Variant,known:Dictionary,high:=99999)->Dictionary:
+	var out:={}
+	for id in _dict(raw):
+		if known.has(id) and _whole(raw[id])>0:out[id]=_whole(raw[id],0,high)
+	return out
+
+static func _plot(raw:Variant)->Dictionary:
+	var p:=_dict(raw)
+	return {"c":p.c,"s":_whole(p.get("s"),0,3),"w":_whole(p.get("w"),0,1<<40)} if Things.CROPS.has(p.get("c","")) else {}
+
+# Anything unreadable falls back to a fresh value; a bad file never stops play.
+static func _clean(raw:Dictionary)->Dictionary:
+	var crops:=Things.CROPS.duplicate()
+	crops["fish"]=true
+	var out:={"hearts":_whole(raw.get("hearts")),"pantry":_counts(raw.get("pantry"),Things.DISHES),"stars":_counts(raw.get("stars"),Things.DISHES,3),
+		"basket":_counts(raw.get("basket"),crops),"fish":_counts(raw.get("fish"),Things.FISH),"best":{},"sill":[],"worlds":{},
+		"day":_whole(raw.get("day")),"counts":{},"claimed":[],"dust":_whole(raw.get("dust"),0,9),"letter":_whole(raw.get("letter")),"kept":[],
+		"time":raw.get("time") if raw.get("time") in ["clock","day","sunset","night"] else "day",
+		"size":raw.get("size") if raw.get("size") in ["small","cozy","big"] else "cozy","chick":raw.get("chick")==true}
+	for id in _dict(raw.get("best")):out.best[str(id)]=_whole(raw.best[id])
+	for id in _dict(raw.get("counts")):out.counts[str(id)]=_whole(raw.counts[id])
+	for n in _list(raw.get("claimed")):out.claimed.append(_whole(n))
+	for line in _list(raw.get("kept")):
+		if line in Things.FINDS and line not in out.kept:out.kept.append(line)
+	for i in SILL:out.sill.append(_plot(_list(raw.get("sill"))[i] if i<_list(raw.get("sill")).size() else {}))
+	for id in _dict(raw.get("worlds")):
+		var w:=_dict(raw.worlds[id])
+		var mine:={"plots":{},"served":{},"hung":[],"dark":{}}
+		for key in _dict(w.get("plots")):
+			if not _plot(w.plots[key]).is_empty():mine.plots[str(key)]=_plot(w.plots[key])
+		for key in _dict(w.get("served")):
+			var list:=_list(w.served[key]).filter(func(d):return Things.DISHES.has(d)).slice(0,4)
+			if not list.is_empty():mine.served[str(key)]=list
+		for h in _list(w.get("hung")):
+			if h is Dictionary and h.get("file") is String and str(h.file).is_valid_filename() and h.get("at") is Array and h.at.size()==2 and h.at.all(func(n):return n is float or n is int):
+				mine.hung.append({"file":h.file,"room":_whole(h.get("room")),"wall":"left" if h.get("wall")=="left" else "back","at":[float(h.at[0]),float(h.at[1])],"item":str(h.get("item",""))})
+		for key in _dict(w.get("dark")):mine.dark[str(key)]=true
+		out.worlds[str(id)]=mine
+	return out
+
+static func _clean_pages(raw:Variant)->Array:
+	var out:=[]
+	for i in PAGES:
+		var p:=_dict(_list(raw)[i] if i<_list(raw).size() else {})
+		var page:={"text":str(p.get("text","")).left(4000),"paper":_whole(p.get("paper"),0,4),"marks":[]}
+		for m in _list(p.get("marks")):
+			# [kind, colour, width, x, y, x, y, ...]
+			if m is Array and m.size()>=5 and m.size()%2==1 and m[0] is String and m[1] is String and m.slice(2).all(func(n):return n is float or n is int):page.marks.append(m)
+		out.append(page)
+	return out
+
+func _read(name:String)->Dictionary:
+	for path in [root+name,root+name+".bak"]:
+		if not FileAccess.file_exists(path):continue
+		var parser:=JSON.new()
+		if parser.parse(FileAccess.get_file_as_string(path))==OK and parser.data is Dictionary:return parser.data
+	return {}
+
+func _write(name:String,value:Dictionary)->bool:
+	var path:=root+name
+	var file:=FileAccess.open(path+".tmp",FileAccess.WRITE)
+	if file==null:return false
+	file.store_string(JSON.stringify(value))
+	file.flush()
+	var good:=file.get_error()==OK
+	file.close()
+	if not good:return false
+	if FileAccess.file_exists(path):DirAccess.copy_absolute(path,path+".bak")
+	return DirAccess.rename_absolute(path+".tmp",path)==OK
+
+func save()->bool:
+	if dirty and _write("play.json",data):dirty=false
+	if pages_dirty and _write("notebook.json",{"pages":pages}):pages_dirty=false
+	return not dirty and not pages_dirty
+
+func world(id:String)->Dictionary:
+	if not data.worlds.has(id):data.worlds[id]={"plots":{},"served":{},"hung":[],"dark":{}}
+	return data.worlds[id]
+
+static func add(bag:Dictionary,id:String,by:=1)->void:
+	bag[id]=int(bag.get(id,0))+by
+	if bag[id]<=0:bag.erase(id)
+
+# --- garden ----------------------------------------------------------------
+## Brings a plot up to now. Stages 0 to 2 want water, stage 3 is ripe.
+static func grow(plot:Dictionary,now:int)->Dictionary:
+	if not plot.is_empty() and plot.w>0 and (now-plot.w>=Things.CROPS[plot.c][2] or now<plot.w-60):
+		plot.s=mini(3,plot.s+1)
+		plot.w=0
+	return plot
+
+static func thirsty(plot:Dictionary)->bool:return not plot.is_empty() and plot.s<3 and plot.w==0
+
+# --- hearts and wishes -----------------------------------------------------
+func level()->int:
+	var l:=0
+	while l<Things.LEVELS.size()-1 and data.hearts>=need(l+1):l+=1
+	return l
+
+static func need(l:int)->int:return 5*l*(l+1)
+
+func today(day:int)->bool:
+	if data.day==day:return false
+	data.day=day
+	data.counts={}
+	data.claimed=[]
+	data.dust=0
+	dirty=true
+	return true
+
+func wishes()->Array:
+	var out:=[]
+	for k in 3:out.append((data.day*5+k*(1+data.day%3)*4+k)%Things.WISHES.size())
+	for k in 3:
+		while out.find(out[k])!=k:out[k]=(out[k]+1)%Things.WISHES.size()
+	return out
+
+## Counts one deed; returns the wishes it just completed.
+func did(what:String)->Array:
+	data.counts[what]=int(data.counts.get(what,0))+1
+	dirty=true
+	var done:=[]
+	for i in wishes():
+		var w:Array=Things.WISHES[i]
+		if w[0]==what and data.counts[what]>=w[1] and i not in data.claimed:
+			data.claimed.append(i)
+			data.hearts+=5
+			done.append(w[2])
+	return done
+
+# --- gallery ---------------------------------------------------------------
+func gallery()->Array:
+	var out:=Array(DirAccess.get_files_at(root+"gallery")).filter(func(f):return f.ends_with(".png"))
+	out.sort()
+	out.reverse()
+	return out
+
+func keep_picture(image:Image)->String:
+	var name:="%d_%03d.png"%[int(Time.get_unix_time_from_system()),Time.get_ticks_msec()%1000]
+	return name if image.save_png(root+"gallery/"+name)==OK else ""
+
+func picture(name:String)->ImageTexture:
+	if not name.is_valid_filename() or not FileAccess.file_exists(root+"gallery/"+name):return null
+	var image:=Image.load_from_file(root+"gallery/"+name)
+	return null if image==null or image.is_empty() else ImageTexture.create_from_image(image)
+
+func drop_picture(name:String)->void:
+	if not name.is_valid_filename():return
+	DirAccess.remove_absolute(root+"gallery/"+name)
+	for w in data.worlds.values():w.hung=w.hung.filter(func(h):return h.file!=name)
+	dirty=true

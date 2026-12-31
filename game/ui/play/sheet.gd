@@ -1,0 +1,761 @@
+extends Control
+## One paper sheet for everything playful: kitchen, garden, pond, games,
+## notebook, easel, gallery, houses. The room itself stays live behind it.
+signal closed
+const Things := preload("res://play/things.gd")
+const Board := preload("res://play/board.gd")
+const Kitchen := preload("res://play/kitchen.gd")
+const Games := preload("res://play/games.gd")
+const Garden := preload("res://play/garden_board.gd")
+const Houses := preload("res://play/houses.gd")
+const Notebook := preload("res://ui/play/notebook.gd")
+const Painter := preload("res://ui/play/painter.gd")
+const FONT := preload("res://ui/type/Nunito_700Bold.ttf")
+const TITLE := preload("res://ui/type/Fraunces_700Bold.ttf")
+const PAPER := Color("#fff6e8")
+const PINK := Color("#f5c6cf")
+const BLOOM := Color("#ffe4df")
+const INK := Color("#47283c")
+const MUTED := Color("#705161")
+const THREAD := Color("#845368")
+const BERRY := Color("#943951")
+const JAM := Color("#742b45")
+const HUB := [["Kitchen","cook:meal","dish_omurice"],["Pantry","pantry","dish_shortcake"],["Garden","garden","icon_garden"],["Fishing","fish","fish_honey_koi"],["Games","arcade","icon_games"],["Notebook","notebook","icon_notebook"],["Painting","paint","icon_paint"],["Gallery","gallery","icon_photo"],["Cleaning","chores","icon_clean"],["Piano","piano","icon_piano"],["Photo","photo","icon_view"],["Letters","mail","icon_mail"],["Houses","houses","icon_house"],["Light and size","time","icon_light"],["Hide and seek","seek","icon_seek"],["Treasures","kept","crop_starflower"]]
+
+var play # playground
+var row := {} # the furniture this was opened from
+var page := ""
+var _back: Array = []
+var _shade := ColorRect.new()
+var _panel := PanelContainer.new()
+var _body := MarginContainer.new()
+var _title := Label.new()
+var _sub := Label.new()
+var _hearts := Label.new()
+var _back_button: Button
+var _toast := Label.new()
+var _toast_left := 0.
+var _board: Board
+var _bounds := Rect2()
+var _unit := 1.
+var _emulated := false
+var _lens := Control.new()
+var _filter := 0
+var _cook := {}
+
+func _ready()->void:
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	mouse_filter=MOUSE_FILTER_IGNORE
+	hide()
+	_shade.color=Color(.25,.12,.18,.45)
+	_shade.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	_shade.mouse_filter=MOUSE_FILTER_STOP
+	add_child(_shade)
+	_panel.add_theme_stylebox_override("panel",_style(PAPER,THREAD,2,20,10))
+	add_child(_panel)
+	var all:=VBoxContainer.new()
+	all.add_theme_constant_override("separation",6)
+	_panel.add_child(all)
+	var top:=HBoxContainer.new()
+	top.add_theme_constant_override("separation",8)
+	all.add_child(top)
+	_back_button=btn("Back",go_back,false,64)
+	top.add_child(_back_button)
+	var names:=VBoxContainer.new()
+	names.add_theme_constant_override("separation",-4)
+	names.size_flags_horizontal=SIZE_EXPAND_FILL
+	top.add_child(names)
+	dress(_title,20,TITLE)
+	dress(_sub,13,FONT,MUTED)
+	_title.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+	_sub.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+	names.add_child(_title)
+	names.add_child(_sub)
+	dress(_hearts,15,FONT,BERRY)
+	top.add_child(_hearts)
+	top.add_child(btn("Close",close,true,64))
+	_body.size_flags_vertical=SIZE_EXPAND_FILL
+	_body.size_flags_horizontal=SIZE_EXPAND_FILL
+	all.add_child(_body)
+	_lens.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	_lens.mouse_filter=MOUSE_FILTER_IGNORE
+	_lens.draw.connect(_draw_lens)
+	add_child(_lens)
+	dress(_toast,16,FONT,PAPER)
+	_toast.add_theme_stylebox_override("normal",_style(BERRY,JAM,1,16,8))
+	_toast.mouse_filter=MOUSE_FILTER_IGNORE
+	_toast.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	_toast.hide()
+	add_child(_toast)
+
+# --- small parts -----------------------------------------------------------
+static func _style(fill:Color,edge:Color,line:int,round_:int,pad:=5)->StyleBoxFlat:
+	var s:=StyleBoxFlat.new()
+	s.bg_color=fill
+	s.border_color=edge
+	s.set_border_width_all(line)
+	s.set_corner_radius_all(round_)
+	s.set_content_margin_all(pad)
+	return s
+
+static func dress(l:Label,size_:int,font:Font=FONT,color:=INK)->Label:
+	l.add_theme_font_override("font",font)
+	l.add_theme_font_size_override("font_size",size_)
+	l.add_theme_color_override("font_color",color)
+	return l
+
+static func text(words:String,size_:=15,color:=INK,font:Font=FONT)->Label:
+	var l:=dress(Label.new(),size_,font,color)
+	l.text=words
+	l.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	l.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	return l
+
+static func paint_button(b:Button,strong:bool,round_:=14)->void:
+	b.focus_mode=FOCUS_ALL
+	b.mouse_filter=MOUSE_FILTER_PASS
+	b.add_theme_font_override("font",FONT)
+	b.add_theme_font_size_override("font_size",15)
+	for k in ["font_color","font_hover_color","font_focus_color"]:b.add_theme_color_override(k,PAPER if strong else INK)
+	for k in ["font_pressed_color","font_hover_pressed_color"]:b.add_theme_color_override(k,PAPER)
+	b.add_theme_color_override("font_disabled_color",Color(MUTED,.7))
+	b.add_theme_stylebox_override("normal",_style(BERRY if strong else Color.WHITE,JAM if strong else PINK,2,round_))
+	b.add_theme_stylebox_override("hover",_style(JAM if strong else BLOOM,JAM if strong else THREAD,2,round_))
+	for k in ["pressed","hover_pressed"]:b.add_theme_stylebox_override(k,_style(JAM,INK,2,round_))
+	b.add_theme_stylebox_override("disabled",_style(Color("#f3e6dc"),PINK,1,round_))
+	var focus:=_style(Color.TRANSPARENT,Color("#225e52"),3,round_)
+	focus.draw_center=false
+	b.add_theme_stylebox_override("focus",focus)
+
+static func btn(words:String,go:Callable,strong:=false,wide:=110)->Button:
+	var b:=Button.new()
+	b.text=words
+	b.accessibility_name=words
+	b.custom_minimum_size=Vector2(wide,42)
+	paint_button(b,strong)
+	b.pressed.connect(go)
+	return b
+
+static func swatch(c:Color,go:Callable,s:=34)->Button:
+	var b:=Button.new()
+	b.custom_minimum_size=Vector2(s,s)
+	b.size_flags_horizontal=SIZE_SHRINK_CENTER
+	b.accessibility_name="Colour "+c.to_html(false)
+	b.add_theme_stylebox_override("normal",_style(c,Color.WHITE,3,s/2))
+	b.add_theme_stylebox_override("hover",_style(c,THREAD,3,s/2))
+	b.add_theme_stylebox_override("pressed",_style(c,INK,4,s/2))
+	b.pressed.connect(go)
+	return b
+
+## A picture card: big icon, a name and an optional small note.
+static func tile(art:Texture2D,words:String,go:Callable,note:="",dim:=false,s:=Vector2(104,112))->Button:
+	var b:=Button.new()
+	b.accessibility_name=words+(", "+note if not note.is_empty() else "")
+	b.custom_minimum_size=s
+	paint_button(b,false,16)
+	b.pressed.connect(go)
+	var v:=VBoxContainer.new()
+	v.set_anchors_and_offsets_preset(PRESET_FULL_RECT,PRESET_MODE_MINSIZE,4)
+	v.mouse_filter=MOUSE_FILTER_IGNORE
+	v.add_theme_constant_override("separation",-3)
+	b.add_child(v)
+	var p:=TextureRect.new()
+	p.texture=art
+	p.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	p.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	p.size_flags_vertical=SIZE_EXPAND_FILL
+	p.mouse_filter=MOUSE_FILTER_IGNORE
+	if dim:p.modulate=Color(1,1,1,.38)
+	v.add_child(p)
+	for part in [[words,12,INK],[note,11,MUTED]]:
+		if part[0].is_empty():continue
+		var l:=text(part[0],part[1],part[2])
+		l.autowrap_mode=TextServer.AUTOWRAP_OFF
+		l.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+		l.mouse_filter=MOUSE_FILTER_IGNORE
+		v.add_child(l)
+	return b
+
+func art(name:String)->Texture2D:return Board.picture(name)
+
+func grid(cards:Array)->ScrollContainer:
+	var s:=ScrollContainer.new()
+	s.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	s.scroll_deadzone=12
+	s.size_flags_vertical=SIZE_EXPAND_FILL
+	var flow:=HFlowContainer.new()
+	flow.alignment=FlowContainer.ALIGNMENT_CENTER
+	flow.size_flags_horizontal=SIZE_EXPAND_FILL
+	flow.add_theme_constant_override("h_separation",7)
+	flow.add_theme_constant_override("v_separation",7)
+	s.add_child(flow)
+	for c in cards:flow.add_child(c)
+	return s
+
+static func column(parts:Array,gap:=6)->VBoxContainer:
+	var v:=VBoxContainer.new()
+	v.size_flags_vertical=SIZE_EXPAND_FILL
+	v.size_flags_horizontal=SIZE_EXPAND_FILL
+	v.add_theme_constant_override("separation",gap)
+	for p in parts:v.add_child(p)
+	return v
+
+static func line(parts:Array)->HFlowContainer:
+	var h:=HFlowContainer.new()
+	h.alignment=FlowContainer.ALIGNMENT_CENTER
+	h.add_theme_constant_override("h_separation",7)
+	h.add_theme_constant_override("v_separation",5)
+	for p in parts:h.add_child(p)
+	return h
+
+static func stars(n:int,s:=30.)->Control:
+	var c:=Control.new()
+	c.custom_minimum_size=Vector2(s*3.4,s)
+	c.size_flags_horizontal=SIZE_SHRINK_CENTER
+	c.mouse_filter=MOUSE_FILTER_IGNORE
+	c.accessibility_name="%d of 3 stars"%n
+	c.draw.connect(func():
+		for i in 3:c.draw_colored_polygon(Notebook.outline("star",Vector2(s*(.6+i*1.1),s*.5),s),Color("#ffc93c") if i<n else Color("#ead9cf")))
+	return c
+
+func still()->bool:return play.still()
+func ring(kind:String,pitch:=1.)->void:
+	if kind=="note":play.main.sound.note(pitch)
+	else:play.main.sound.feedback(kind,false,pitch)
+
+func toast(words:String)->void:
+	_toast.text=words
+	_toast.show()
+	_toast.reset_size()
+	_toast_left=2.4
+
+func ask(words:String,yes:String,go:Callable)->void:
+	var cover:=ColorRect.new()
+	cover.color=Color(.25,.12,.18,.45)
+	cover.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	add_child(cover)
+	var card:=PanelContainer.new()
+	card.add_theme_stylebox_override("panel",_style(PAPER,THREAD,2,18,14))
+	card.scale=Vector2.ONE*_unit
+	cover.add_child(card)
+	var said:=text(words,16)
+	said.custom_minimum_size.x=280
+	var no:=btn("Keep it",cover.queue_free)
+	card.add_child(column([said,line([no,btn(yes,func():
+		cover.queue_free()
+		go.call(),true)])],12))
+	card.reset_size()
+	await get_tree().process_frame
+	if is_instance_valid(card):
+		card.position=_bounds.get_center()-card.size*_unit*.5
+		no.grab_focus()
+
+## What a control looks like on screen right now, as a picture.
+func snapshot(c:Control)->Image:
+	var was:=_toast.visible
+	_toast.hide()
+	await RenderingServer.frame_post_draw
+	_toast.visible=was
+	var full:=get_viewport().get_texture().get_image()
+	if full==null or full.is_empty():return null
+	var k:=full.get_width()/get_viewport_rect().size.x
+	var r:=Rect2i((c.global_position*k).round(),(c.size*c.get_global_transform().get_scale()*k).round()).intersection(Rect2i(Vector2i.ZERO,full.get_size()))
+	return full.get_region(r) if r.has_area() else null
+
+# --- opening and closing ---------------------------------------------------
+func arrange(bounds:Rect2,unit:float)->void:
+	_bounds=bounds
+	_unit=unit
+	_panel.scale=Vector2.ONE*unit
+	var room_:=bounds.size/unit
+	var want:=Vector2(minf(room_.x-12,980),room_.y-10)
+	_panel.size=want
+	_panel.position=bounds.position+(bounds.size-want*unit)*.5
+	_toast.scale=Vector2.ONE*unit
+
+func open(id:String,from:={})->void:
+	if not from.is_empty():row=from
+	if not visible:
+		_back=[]
+		_emulated=Input.emulate_mouse_from_touch
+		Input.emulate_mouse_from_touch=true # text fields, sliders and boards want a mouse
+		show()
+	elif not page.is_empty() and page!=id:_back.append(page)
+	_show_page(id)
+
+func go_back()->void:
+	if _back.is_empty():
+		if page=="hub":close()
+		else:_show_page("hub")
+	else:_show_page(_back.pop_back())
+
+func close()->void:
+	if not visible:return
+	_leave()
+	page=""
+	row={}
+	_back=[]
+	for c in get_children():
+		if c not in [_shade,_panel,_lens,_toast]:c.queue_free()
+	hide()
+	Input.emulate_mouse_from_touch=_emulated
+	play.store.save()
+	closed.emit()
+
+func _leave()->void:
+	for c in _body.get_children():
+		# An unfinished painting is kept, never lost by closing the sheet.
+		if c is Painter and not c.saved:
+			if not c.save(false).is_empty():play.say("Painting saved in the gallery")
+		_body.remove_child(c)
+		c.queue_free()
+	_board=null
+	if has_node("Shutter"):
+		var bar:=get_node("Shutter")
+		remove_child(bar)
+		bar.queue_free()
+	_panel.show()
+	_shade.show()
+	_lens.queue_redraw()
+
+func _exit_tree()->void:
+	if visible:Input.emulate_mouse_from_touch=_emulated
+
+func _fill(title:String,sub:String,body:Control)->void:
+	_title.text=title
+	_sub.text=sub
+	_sub.visible=not sub.is_empty()
+	body.size_flags_vertical=SIZE_EXPAND_FILL
+	body.size_flags_horizontal=SIZE_EXPAND_FILL
+	_body.add_child(body)
+
+func _process(dt:float)->void:
+	if not visible:return
+	if _toast.visible:
+		_toast_left-=dt
+		_toast.position=Vector2(_bounds.get_center().x-_toast.size.x*_unit*.5,_bounds.end.y-(_toast.size.y+14)*_unit)
+		if _toast_left<=0.:_toast.hide()
+	if is_instance_valid(_board) and not _board.hint.is_empty():
+		_sub.text=_board.hint
+		_sub.show()
+	_hearts.text="%d hearts"%play.store.data.hearts
+
+func _show_page(id:String)->void:
+	_leave()
+	page=id
+	var arg:=id.get_slice(":",1) if ":" in id else ""
+	_back_button.text="Back" if not _back.is_empty() or id!="hub" else "Room"
+	match id.get_slice(":",0):
+		"hub":_hub()
+		"cook":_recipes(arg)
+		"recipe":_recipe(arg)
+		"pantry":_pantry()
+		"food":_food(arg)
+		"garden":
+			var g:=Garden.new()
+			g.garden=play
+			_host(g,"Garden",Callable())
+		"fish":_pond()
+		"album":_album()
+		"chores":_chores()
+		"clean":_scrub(arg)
+		"arcade":_arcade()
+		"game":_game(arg)
+		"piano":_host(Piano.new(),"Little piano",Callable())
+		"notebook":
+			var n:=Notebook.new()
+			n.sheet=self
+			n.store=play.store
+			_fill("Notebook","",n)
+		"paint":
+			var p:=Painter.new()
+			p.sheet=self
+			p.store=play.store
+			_fill("Painting","",p)
+		"gallery":_gallery()
+		"art":_art(arg)
+		"painting":_hung(int(arg))
+		"photo":_photo()
+		"time":_time()
+		"mail":_mail()
+		"houses":_houses()
+		"wishes":_wishes()
+		"kept":_kept()
+		"seek":
+			close()
+			play.start_seek()
+		"dress":
+			close()
+			play.main.hud.open_phase2("wardrobe")
+		_:_hub()
+
+func _host(b:Board,title:String,done:Callable)->void:
+	b.still=still()
+	b.sound=ring
+	_board=b
+	_fill(title,"",b)
+	if done.is_valid():
+		b.finished.connect(func(stars_:int,points:int):
+			await get_tree().create_timer(.9).timeout
+			if is_instance_valid(b) and b.is_inside_tree() and _board==b:done.call(stars_,points))
+
+# --- pages -----------------------------------------------------------------
+func _hub()->void:
+	var cards:=[]
+	for h in HUB:cards.append(tile(art(h[2]),h[0],open.bind(h[1])))
+	cards.append(tile(art("thing_chick"),"Chick friend",func():
+		play.set_chick(not play.store.data.chick)
+		toast("The chick follows Melody" if play.store.data.chick else "The chick went home")))
+	cards.append(tile(art("thing_dust"),"Today's wishes",open.bind("wishes"),"%d of 3 done"%play.store.data.claimed.size()))
+	var l:int=play.store.level()
+	var to_go:="" if l>=Things.LEVELS.size()-1 else ", %d hearts to the next"%(play.store.need(l+1)-play.store.data.hearts)
+	_fill("Things to do",Things.LEVELS[l]+to_go,grid(cards))
+
+func _recipes(kind:String)->void:
+	if not Things.DISH_KINDS.has(kind):kind="meal"
+	var tabs:=[]
+	for k in Things.DISH_KINDS:
+		var b:=btn(Things.DISH_KINDS[k],_show_page.bind("cook:"+k),k==kind,96)
+		tabs.append(b)
+	var cards:=[]
+	for id in Things.DISHES:
+		if Things.DISHES[id][1]!=kind:continue
+		var got:int=play.store.data.stars.get(id,0)
+		var lacks:Array=play.lacking(id)
+		cards.append(tile(art("dish_"+id),Things.DISHES[id][0],open.bind("recipe:"+id),"needs "+_named(lacks) if not lacks.is_empty() else ("best: %d stars"%got if got else "new"),not lacks.is_empty()))
+	_fill("Kitchen","Pick a recipe. Some want things from the garden or the pond.",column([line(tabs),grid(cards)]))
+
+func _named(ids:Array)->String:
+	return ", ".join(ids.map(func(i):return "a fish" if i=="fish" else Things.CROPS[i][0].to_lower()))
+
+func _recipe(id:String)->void:
+	if not Things.DISHES.has(id):return _hub()
+	var d:Array=Things.DISHES[id]
+	var lacks:Array=play.lacking(id)
+	var steps:=", then ".join(d[3].map(func(s):return Kitchen.STEP_NAMES[s].to_lower()))
+	var buttons:=[]
+	if lacks.is_empty():buttons.append(btn("Start cooking",func():
+		_cook={"id":id,"step":0,"sum":0}
+		_next_step(),true,150))
+	else:
+		if "fish" in lacks:buttons.append(btn("Go fishing",open.bind("fish"),true))
+		if lacks.any(func(x):return x!="fish"):buttons.append(btn("Grow it",open.bind("garden"),true))
+	var words:=[text(d[2],17,BERRY,TITLE),text(steps.capitalize() if false else steps.left(1).to_upper()+steps.substr(1)+".",14)]
+	if not lacks.is_empty():words.append(text("Still needs "+_named(lacks)+".",14,MUTED))
+	words.append(line(buttons))
+	_fill(d[0],Things.DISH_KINDS[d[1]],_pair(art("dish_"+id),column(words,10)))
+
+func _pair(pic:Texture2D,side:Control)->HBoxContainer:
+	var h:=HBoxContainer.new()
+	h.add_theme_constant_override("separation",14)
+	var p:=TextureRect.new()
+	p.texture=pic
+	p.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	p.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	p.size_flags_horizontal=SIZE_EXPAND_FILL
+	p.size_flags_vertical=SIZE_EXPAND_FILL
+	h.add_child(p)
+	side.size_flags_horizontal=SIZE_EXPAND_FILL
+	if side is VBoxContainer:side.alignment=BoxContainer.ALIGNMENT_CENTER
+	h.add_child(side)
+	return h
+
+func _next_step()->void:
+	var d:Array=Things.DISHES[_cook.id]
+	_leave()
+	if _cook.step>=d[3].size():
+		var got:=clampi(int(round(float(_cook.sum)/d[3].size())),1,3)
+		play.cooked(_cook.id,got)
+		play.burst(play.hero().global_position+Vector3(0,play.tall(),0),"star",12)
+		ring("pet")
+		page="recipe:"+_cook.id
+		var words:=[stars(got,38),text(["","Homemade and charming","Really good!","Perfect!"][got],20,BERRY,TITLE)]
+		var id:String=_cook.id
+		var buttons:=[btn("Eat it now",_eat.bind(id),true)]
+		if _is_table():buttons.append(btn("Serve it",_serve.bind(id)))
+		buttons.append(btn("Cook more",_show_page.bind("cook:"+d[1])))
+		words.append(line(buttons))
+		_fill(d[0],"In the pantry",_pair(art("dish_"+id),column(words,12)))
+		return
+	var kind:String=d[3][_cook.step]
+	var b:=Kitchen.step_for(kind)
+	b.food=art("dish_"+_cook.id)
+	b.tint={"drink":Color("#f7a1b5"),"bake":Color("#f3c78a"),"meal":Color("#ef8f62"),"sweet":Color("#c9b0ee")}[d[1]]
+	for need in d[4]:
+		if Things.CROPS.has(need):b.tint=Color(Things.CROPS[need][1])
+	_host(b,"%s, step %d of %d"%[Kitchen.STEP_NAMES[kind],_cook.step+1,d[3].size()],func(got:int,_points:int):
+		_cook.step+=1
+		_cook.sum+=got
+		_next_step())
+
+func _is_table()->bool:
+	if row.is_empty() or play.row_of(row.id).is_empty():return false
+	return Things.use_of(play.Catalog.get_def(row.catalog)) in ["table","desk","cart","plate","cake","cook","cupboard","gazebo"]
+
+func _eat(id:String)->void:
+	close()
+	play.eat(id)
+
+func _serve(id:String)->void:
+	if play.serve(id,row.id):close()
+	else:toast("The table is full")
+
+func _pantry()->void:
+	var have:Dictionary=play.store.data.pantry
+	var cards:=[]
+	for id in Things.DISHES:
+		if have.has(id):cards.append(tile(art("dish_"+id),Things.DISHES[id][0],open.bind("food:"+id),"x %d"%have[id]))
+	for id in play.store.data.basket:
+		cards.append(tile(art("fish_honey_koi" if id=="fish" else "crop_"+id),"Fresh fish" if id=="fish" else Things.CROPS[id][0],func():toast("Use it in the kitchen"),"x %d"%play.store.data.basket[id]))
+	if cards.is_empty():
+		_fill("Pantry","Nothing here yet",_pair(art("dish_cupcake"),column([text("Cook something and it waits here until snack time.",16),line([btn("Cook",open.bind("cook:bake"),true)])],12)))
+		return
+	_fill("Pantry","Tap a treat to eat it"+(" or set it on the table" if _is_table() else ""),column([grid(cards),line([btn("Cook more",open.bind("cook:meal"),true),btn("Pick and plant",open.bind("garden"))])]))
+
+func _food(id:String)->void:
+	if not Things.DISHES.has(id) or not play.store.data.pantry.has(id):return _pantry()
+	var buttons:=[btn("Feed Melody",_eat.bind(id),true)]
+	if _is_table():buttons.append(btn("Set on the table",_serve.bind(id),false,140))
+	_fill(Things.DISHES[id][0],"x %d in the pantry"%play.store.data.pantry[id],_pair(art("dish_"+id),column([text(Things.DISHES[id][2],17,BERRY,TITLE),stars(play.store.data.stars.get(id,0)),line(buttons)],12)))
+
+func _pond()->void:
+	var p:=Kitchen.Pond.new()
+	p.night=play.hour_name()=="night"
+	p.caught.connect(func(id:String):
+		var new_:bool=not play.store.data.fish.has(id)
+		play.store.add(play.store.data.fish,id)
+		play.store.add(play.store.data.basket,"fish")
+		play.earn(Things.FISH[id][4],"fish")
+		if new_:toast("New in the album!"))
+	_host(p,"The pond",Callable())
+	var v:=column([line([btn("Fish album",open.bind("album"),false,130)])])
+	_body.remove_child(p)
+	v.add_child(p)
+	v.move_child(p,0)
+	_body.add_child(v)
+
+func _album()->void:
+	var cards:=[]
+	for id in Things.FISH:
+		var n:int=play.store.data.fish.get(id,0)
+		cards.append(tile(art("fish_"+id),Things.FISH[id][0] if n else "?",func():toast(Things.FISH[id][5] if n else "Still out there"),"x %d"%n if n else ["","common","uncommon","rare","very rare"][Things.FISH[id][4]],n==0))
+	_fill("Fish album","%d of %d friends met"%[play.store.data.fish.size(),Things.FISH.size()],grid(cards))
+
+func _chores()->void:
+	var cards:=[]
+	for k in Kitchen.Clean.LOOKS:cards.append(tile(art("icon_clean"),Kitchen.Clean.LOOKS[k][0],open.bind("clean:"+k)))
+	_fill("Cleaning","Rub until it shines",grid(cards))
+
+func _scrub(kind:String)->void:
+	if not Kitchen.Clean.LOOKS.has(kind):kind="dishes"
+	var c:=Kitchen.Clean.new()
+	c.kind=kind
+	_host(c,"Clean the "+Kitchen.Clean.LOOKS[kind][0].to_lower(),func(got:int,_p:int):
+		play.earn(got,"clean")
+		_result("Sparkling!",got,"",_show_page.bind("clean:"+kind)))
+
+func _arcade()->void:
+	var cards:=[]
+	for id in Games.LIST:
+		cards.append(tile(art(Games.LIST[id][2]),Games.LIST[id][0],open.bind("game:"+id),"best %d"%play.store.data.best[id] if play.store.data.best.has(id) else "new"))
+	cards.append(tile(art("icon_seek"),"Hide and seek",open.bind("seek"),"in the room"))
+	_fill("Games","Fourteen little games",grid(cards))
+
+func _game(id:String)->void:
+	if not Games.LIST.has(id):return _arcade()
+	var g:=Games.make(id)
+	g.hint=Games.LIST[id][1]
+	_host(g,Games.LIST[id][0],func(got:int,points:int):
+		var best:int=play.store.data.best.get(id,0)
+		play.store.data.best[id]=maxi(best,points)
+		play.earn(got,"game")
+		_result(["","Good try!","Well played!","Wonderful!"][got],got,"%d points%s"%[points,", a new best" if points>best else ", best %d"%best],_show_page.bind("game:"+id)))
+
+func _result(words:String,got:int,note:String,again:Callable)->void:
+	ring("pet")
+	_leave()
+	var parts:=[text(words,28,BERRY,TITLE),stars(got,46)]
+	if not note.is_empty():parts.append(text(note,16))
+	parts.append(line([btn("Again",again,true),btn("Done",go_back)]))
+	var v:=column(parts,12)
+	v.alignment=BoxContainer.ALIGNMENT_CENTER
+	_fill(_title.text,"+%d hearts"%got,v)
+
+func _gallery()->void:
+	var cards:=[tile(art("icon_paint"),"Paint a new one",open.bind("paint"),"",false,Vector2(150,128)),tile(art("icon_view"),"Take a photo",open.bind("photo"),"",false,Vector2(150,128))]
+	# shortcut: the newest 60 pictures, add pages if anyone paints more
+	for f in play.store.gallery().slice(0,60):
+		cards.append(tile(play.store.picture(f),"",open.bind("art:"+f),"",false,Vector2(150,128)))
+	_fill("Gallery","Tap a picture to hang it",grid(cards))
+
+func _art(file:String)->void:
+	var pic:Texture2D=play.store.picture(file)
+	if pic==null:return _gallery()
+	_fill("Picture","",_pair(pic,column([btn("Hang on the wall",func():
+		if play.hang(file,row.get("id","")):close()
+		else:toast("Every wall is full. Take one down first"),true,160),btn("Throw away",func():ask("Throw this picture away? It also comes off the wall.","Throw away",func():
+			play.store.drop_picture(file)
+			play.refresh()
+			go_back()),false,160)],10)))
+
+func _hung(index:int)->void:
+	var list:Array=play.world().hung
+	if index<0 or index>=list.size():return _gallery()
+	_fill("On the wall","",_pair(play.store.picture(list[index].file),column([btn("Move it",func():
+		play.move_painting(index)
+		close(),true,160),btn("Take it down",func():
+		play.take_down(index)
+		close(),false,160),btn("Gallery",open.bind("gallery"),false,160)],10)))
+
+const FILTERS := [["Plain",Color(0,0,0,0),1.,1.],["Peach",Color(1.,.72,.55,.20),1.05,1.1],["Dream",Color(.86,.70,1.,.22),1.08,.95],["Old photo",Color(.80,.62,.38,.28),.98,.45],["Moon",Color(.40,.52,.95,.24),.95,.85]]
+
+func _photo()->void:
+	_title.text=""
+	_panel.hide()
+	_shade.hide()
+	var bar:=HBoxContainer.new()
+	bar.name="Shutter"
+	bar.scale=Vector2.ONE*_unit
+	bar.add_theme_constant_override("separation",8)
+	bar.add_child(btn("Back",go_back,false,64))
+	bar.add_child(btn("New pose",func():
+		var options:Array=play.main.room.get_emote_options()
+		play.main.room.play_emote(options.pick_random().id),false,92))
+	bar.add_child(btn("Filter",func():
+		_filter=(_filter+1)%FILTERS.size()
+		toast(FILTERS[_filter][0])
+		_lens.queue_redraw(),false,72))
+	bar.add_child(btn("Snap!",_snap,true,90))
+	add_child(bar)
+	bar.reset_size()
+	bar.position=Vector2(_bounds.get_center().x-bar.size.x*_unit*.5,_bounds.end.y-(bar.size.y+10)*_unit)
+	_lens.queue_redraw()
+
+func _lens_rect()->Rect2:
+	var h:=size.y*.80
+	return Rect2(Vector2(size.x-h*4./3.,size.y*.03)*Vector2(.5,1.),Vector2(h*4./3.,h))
+
+func _draw_lens()->void:
+	if page!="photo":return
+	var r:=_lens_rect()
+	_lens.draw_rect(r,FILTERS[_filter][1])
+	for c in [[r.position,Vector2(1,1)],[Vector2(r.end.x,r.position.y),Vector2(-1,1)],[r.end,Vector2(-1,-1)],[Vector2(r.position.x,r.end.y),Vector2(1,-1)]]:
+		_lens.draw_line(c[0],c[0]+Vector2(c[1].x*40,0)*_unit,PAPER,5*_unit)
+		_lens.draw_line(c[0],c[0]+Vector2(0,c[1].y*40)*_unit,PAPER,5*_unit)
+
+func _snap()->void:
+	hide()
+	var hud:Control=play.main.hud
+	hud.hide()
+	await RenderingServer.frame_post_draw
+	var full:=get_viewport().get_texture().get_image()
+	hud.show()
+	show()
+	if full==null or full.is_empty():return
+	var k:=full.get_width()/get_viewport_rect().size.x
+	var r:=_lens_rect()
+	full=full.get_region(Rect2i((r.position*k).round(),(r.size*k).round()))
+	full.convert(Image.FORMAT_RGBA8)
+	full.resize(800,600,Image.INTERPOLATE_LANCZOS)
+	var f:Array=FILTERS[_filter]
+	if _filter>0:
+		full.adjust_bcs(f[2],1.,f[3])
+		var tint:=Image.create(800,600,false,Image.FORMAT_RGBA8)
+		tint.fill(f[1])
+		full.blend_rect(tint,Rect2i(0,0,800,600),Vector2i.ZERO)
+	var name:String=play.store.keep_picture(full)
+	ring("place",1.5)
+	if name.is_empty():
+		toast("Could not save the photo")
+		return
+	play.earn(1,"photo")
+	open("art:"+name)
+
+func _time()->void:
+	var times:=[]
+	for t in [["day","Daytime"],["sunset","Sunset"],["night","Night"],["clock","Real clock"]]:times.append(btn(t[1],func():
+		play.set_time(t[0])
+		_show_page("time"),play.store.data.time==t[0]))
+	var sizes:=[]
+	for s in [["small","Small"],["cozy","Cozy"],["big","Big"]]:sizes.append(btn(s[1],func():
+		play.set_size(s[0])
+		_show_page("time"),play.store.data.size==s[0]))
+	var now_:=Time.get_time_dict_from_system()
+	_fill("Light and size","It is %02d:%02d outside"%[now_.hour,now_.minute],column([text("What time is it in the house?",17,BERRY,TITLE),line(times),line([btn("Lights off" if play.lit() else "Lights on",func():
+		play.flip_lights()
+		_show_page("time"),true)]),text("How big is Melody?",17,BERRY,TITLE),line(sizes)],9))
+
+func _mail()->void:
+	var n:int=play.store.data.letter%Things.LETTERS.size()
+	var l:Array=Things.LETTERS[n]
+	var said:=text(l[1],19,INK,TITLE)
+	_fill("Letters","From "+l[0],_pair(art("icon_mail"),column([said,line([btn("Send a heart back",func():
+		play.store.data.letter+=1
+		play.earn(1,"mail")
+		toast("Off it flies")
+		_show_page("mail"),true,150),btn("Write a note",open.bind("notebook"))])],16)))
+
+func _houses()->void:
+	var cards:=[]
+	for id in Houses.PLANS:
+		var h:Array=Houses.PLANS[id]
+		cards.append(tile(art(h[3]),h[0],func():ask(h[1]+" It opens as a new world. Your rooms stay as they are.","Move in",func():
+			close()
+			play.main.move_into(id)),"%d rooms"%h[4].size(),false,Vector2(150,132)))
+	_fill("New houses","Furnished and ready. Go back to your other rooms any time from Room",grid(cards))
+
+func _wishes()->void:
+	var cards:=[]
+	var data:Dictionary=play.store.data
+	for i in play.store.wishes():
+		var w:Array=Things.WISHES[i]
+		var done:bool=i in data.claimed
+		cards.append(tile(art("crop_starflower"),w[2],func():toast("Five hearts for each wish"),"done" if done else "%d of %d"%[mini(w[1],data.counts.get(w[0],0)),w[1]],not done,Vector2(230,140)))
+	_fill("Today's wishes","Three new ones every day, five hearts each",grid(cards))
+
+func _kept()->void:
+	var have:Array=play.store.data.kept
+	var words:=have.map(func(f):return text(f.left(1).to_upper()+f.substr(1),16))
+	if words.is_empty():words=[text("Rummage in drawers, chests and baskets. Something always turns up.",16)]
+	var s:=ScrollContainer.new()
+	s.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	s.add_child(column(words,8))
+	_fill("Treasures","%d of %d found"%[have.size(),Things.FINDS.size()],s)
+
+class Piano extends Board:
+	const WHITE := [0,2,4,5,7,9,11,12,14,16,17,19,21,23]
+	const BLACK := {0:1,1:3,3:6,4:8,5:10,7:13,8:15,10:18,11:20,12:22}
+	const SONG := [0,0,7,7,9,9,7,5,5,4,4,2,2,0]
+	var lit:={}
+	var last:=-1
+	var at_note:=0
+	func begin()->void:hint="Follow the hearts, or play your own tune"
+	func key_at(p:Vector2)->int:
+		if p.y<70 or p.y>275:return -1
+		for i in BLACK:
+			if Rect2(20+(i+1)*40-13,70,26,120).has_point(p):return BLACK[i]
+		var i:=int((p.x-20)/40.)
+		return WHITE[i] if p.x>=20 and i<14 else -1
+	func press(p:Vector2)->void:
+		last=-1
+		drag(p,Vector2.ZERO)
+	func drag(p:Vector2,_by:Vector2)->void:
+		var k:=key_at(p)
+		if k<0 or k==last:return
+		last=k
+		lit[k]=1.
+		ring_out("note",pow(2.,k/12.))
+		pop(["la","do","mi","sol"][rng.randi()%4],p-Vector2(0,30))
+		if k==SONG[at_note]:at_note=(at_note+1)%SONG.size()
+	func tick(dt:float)->void:
+		for k in lit.keys():
+			lit[k]-=dt*3.
+			if lit[k]<=0.:lit.erase(k)
+	func paint()->void:
+		box(Rect2(4,10,592,276),Color("#f7b4c2"),26,Color("#e58fa4"),4)
+		for i in 7:shape("heart",Vector2(60+i*80,42),22,Color.WHITE)
+		for i in 14:
+			var on:float=lit.get(WHITE[i],0.)
+			box(Rect2(21+i*40,70+on*4,38,205),Color.WHITE.lerp(Color("#ffd98a"),on),9,Color("#ecd3c6"),1)
+			if WHITE[i]==SONG[at_note]:shape("heart",Vector2(40+i*40,250),22+sin(clock*5.)*2.,Color("#ee5b73"))
+		for i in BLACK:box(Rect2(20+(i+1)*40-13,70+lit.get(BLACK[i],0.)*4,26,120),Color("#5a3440").lerp(Color("#b79ae6"),lit.get(BLACK[i],0.)),7)

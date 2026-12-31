@@ -31,8 +31,11 @@ var _actor: Node3D
 var _obstacles:Array[AABB]=[]
 var _look_yaw := 0.0
 var _look_pitch := .30
-var _follow_distance := 2.3
-var _follow_height := 1.65
+var _follow_distance := 2.9
+# What the third-person view shows right now; it eases toward the three above.
+var _shown := Vector3(0,.32,2.9)
+var _since_drag := 9.
+var _actor_was := Vector3.ZERO
 var _actor_fade_mask := 1048575
 var focus := Vector3(0, 1.18, 0)
 var pan_offset := Vector3.ZERO
@@ -57,24 +60,58 @@ func set_obstacle_boxes(boxes:Array[AABB])->void:
 	# Cache on layout edits, not per rendered frame.
 	_obstacles=boxes.duplicate()
 
-func _safe_follow_camera(target:Vector3,desired:Vector3)->Vector3:
-	var distance:=target.distance_to(desired)
-	var direction:Vector3=(desired-target).normalized()
-	if distance<.65:return target+Vector3(.025,1.15,0)
-	var nearest:=distance
+# How far the view line runs before a wall, the ceiling or furniture.
+func _clear_distance(target:Vector3,back:Vector3,distance:float)->float:
+	var low:=Vector3(ROOM_MIN.x-room_margin,.18,ROOM_MIN.y-room_margin)
+	var high:=Vector3(ROOM_MAX.x+room_margin,2.86,ROOM_MAX.y+room_margin)
+	for i in 3:
+		if absf(back[i])>.0001:distance=minf(distance,maxf(0.,((high[i] if back[i]>0. else low[i])-target[i])/back[i]))
 	for box in _obstacles:
-		# Conservative body bounds work offline without physics colliders.
-		var hit:Variant=box.grow(.08).intersects_segment(target,desired)
-		if hit is Vector3:nearest=minf(nearest,target.distance_to(hit)-.13)
-	if nearest<.72:
-		return target+Vector3(.025,1.15,0)
-	return target+direction*nearest
+		var solid:=box.grow(.08)
+		# The bed she lies on or the rug she stands on must not blind the camera.
+		if solid.has_point(target):continue
+		var hit:Variant=solid.intersects_segment(target,target+back*distance)
+		if hit is Vector3:distance=maxf(0.,target.distance_to(hit)-.05)
+	return distance
+
+func _back(angle:float,pitch:float)->Vector3:
+	return Vector3(-sin(angle)*cos(pitch),sin(pitch),-cos(angle)*cos(pitch))
+
+func _tall()->float:return _actor.get_meta("tall",1.)
+func _lift()->float:return _actor.get_meta("lift",0.)
+func _follow_target()->Vector3:return _actor.global_position+Vector3(0,.77*_tall()+_lift(),0)
+
+# Eases the third-person view: swings in behind her when she walks and nobody is
+# steering the camera, and looks from higher up when something is in the way.
+func _ease_follow(delta:float)->void:
+	_since_drag+=delta
+	var step:=_actor.global_position-_actor_was
+	_actor_was=_actor.global_position
+	if _since_drag>1.1 and step.length()>.002 and step.length()<.4:
+		var turn:=angle_difference(_look_yaw,atan2(step.x,step.z))
+		# Walking toward the camera keeps it still, so it never spins around.
+		if absf(turn)<2.3:_look_yaw=wrapf(_look_yaw+turn*(1.-exp(-delta*1.3)),-PI,PI)
+	var target:=_follow_target()
+	var pitch:=_look_pitch
+	var room_for:=_clear_distance(target,_back(_look_yaw,pitch),_follow_distance)
+	for higher in [.55,.8,1.05,1.3]:
+		if room_for>=minf(1.7,_follow_distance):break
+		if higher<=_look_pitch:continue
+		var there:=_clear_distance(target,_back(_look_yaw,higher),_follow_distance)
+		if there>room_for+.12:
+			room_for=there
+			pitch=higher
+	var k:=1. if _reduced_motion else 1.-exp(-maxf(0.,delta)*7.)
+	_shown.x=wrapf(_shown.x+angle_difference(_shown.x,_look_yaw)*k,-PI,PI)
+	_shown.y=lerpf(_shown.y,pitch,k)
+	_shown.z=lerpf(_shown.z,room_for,k*.6)
 
 func _is_follow() -> bool:
 	return view_name in ["first","third"]
 
 func _process(delta: float) -> void:
 	if _is_follow() and is_instance_valid(_actor):
+		if view_name=="third":_ease_follow(delta)
 		_transition_to = _follow_pose()
 	if _transition_time > 0.0:
 		_transition_time = maxf(0.,_transition_time-maxf(delta,0.))
@@ -82,18 +119,10 @@ func _process(delta: float) -> void:
 		var ease := f*f*(3.-2.*f)
 		transform = _transition_from.interpolate_with(_transition_to,ease)
 	elif _is_follow() and is_instance_valid(_actor):
-		# The eye-level camera follows without head-bob; reduced motion locks it
-		# to the desired viewpoint rather than smoothing or adding shake.
-		if _reduced_motion or view_name=="first":
-			transform=_transition_to
-		else:
-			transform=transform.interpolate_with(_transition_to,1.0-exp(-maxf(0.,delta)*9.0))
+		transform=_transition_to
 
 func _follow_pose() -> Transform3D:
 	var origin := _actor.global_position
-	var base_yaw := _actor.global_rotation.y
-	var angle := _look_yaw if view_name=="first" else base_yaw+_look_yaw
-	var forward := Vector3(sin(angle),0,cos(angle))
 	var target:Vector3
 	var pos:Vector3
 	if view_name=="first":
@@ -101,18 +130,13 @@ func _follow_pose() -> Transform3D:
 		# turning during tap-to-walk never flips the camera away from the target.
 		# The full mesh stays in the scene,
 		# only this camera masks the actor layer while inside the character.
-		pos=origin+Vector3(0,.93,0)+forward*.13
+		var forward := Vector3(sin(_look_yaw),0,cos(_look_yaw))
+		pos=origin+Vector3(0,.93+(_tall()-1.)*.75+_lift(),0)+forward*.13
 		target=pos+Vector3(forward.x*cos(_look_pitch),-sin(_look_pitch),forward.z*cos(_look_pitch))
 	else:
-		target=origin+Vector3(0,.77,0)
-		var desired:=origin-forward*_follow_distance+Vector3(0,_follow_height,0)
-		# Keep following camera inside cutaway floor/wall limits; near an edge
-		# prefer a raised nearby camera rather than clipping a wall.
-		pos=Vector3(clampf(desired.x,ROOM_MIN.x-room_margin,ROOM_MAX.x+room_margin),desired.y,clampf(desired.z,ROOM_MIN.y-room_margin,ROOM_MAX.y+room_margin))
-		if Vector2(pos.x-origin.x,pos.z-origin.z).length()<.60:
-			pos.y=maxf(pos.y,target.y+1.30)
-		if pos.distance_to(target)<.65:pos.y=target.y+.75
-		pos=_safe_follow_camera(target,pos)
+		target=_follow_target()
+		var back:=_back(_shown.x,_shown.y)
+		pos=target+back*maxf(.45,_clear_distance(target,back,_shown.z))
 	var local_pos:=get_parent_node_3d().to_local(pos) if get_parent_node_3d() else pos
 	var local_target:=get_parent_node_3d().to_local(target) if get_parent_node_3d() else target
 	# Avoid a degenerate look_at when constrained directly above the actor.
@@ -133,9 +157,8 @@ func reset_view() -> void:
 	yaw = DEFAULT_YAW
 	tilt = DEFAULT_TILT
 	_look_yaw=0.0
-	_look_pitch=.30
-	_follow_distance=2.3
-	_follow_height=1.65
+	_look_pitch=.10
+	_follow_distance=2.9
 	pan_offset = Vector3.ZERO
 	if _is_follow() or view_name=="free":
 		if view_name=="free":
@@ -144,8 +167,14 @@ func reset_view() -> void:
 		if view_name=="first" and is_instance_valid(_actor):
 			var p:=_actor.global_position
 			_look_yaw=atan2(-p.x,-p.z) if Vector2(p.x,p.z).length()>.25 else _actor.global_rotation.y
+		if view_name=="third" and is_instance_valid(_actor):
+			_look_yaw=_actor.global_rotation.y
+			_look_pitch=.32
+			_actor_was=_actor.global_position
+			_shown=Vector3(_look_yaw,_look_pitch,_follow_distance)
+			_ease_follow(9.) # start from a clear spot, not through a wall
 		projection=Camera3D.PROJECTION_PERSPECTIVE
-		fov=67.0 if view_name=="first" else 60.0
+		fov=72.0 if view_name=="first" else 55.0
 		near=.045
 		cull_mask=_actor_fade_mask & ~HERO_LAYER if view_name=="first" else _actor_fade_mask
 	else:
@@ -153,6 +182,16 @@ func reset_view() -> void:
 		near=.1
 		cull_mask=_actor_fade_mask
 		size = (OVERHEAD_SIZE if view_name == "overhead" else DEFAULT_SIZE)+2*room_margin
+	apply_pose()
+
+## Points a walking view a given way, after stepping through a door.
+func look_along(turn:float)->void:
+	if not _is_follow():return
+	_look_yaw=turn
+	_actor_was=_actor.global_position
+	_shown=Vector3(turn,_look_pitch,_follow_distance)
+	if view_name=="third":_ease_follow(9.)
+	_transition_time=0.
 	apply_pose()
 
 func switch_view(view: String) -> bool:
@@ -179,7 +218,9 @@ func orbit(relative: Vector2) -> void:
 		if view_name in ["first","free"]:
 			_look_pitch=clampf(_look_pitch+relative.y*.004,-1.48,1.48)
 		else:
-			_follow_height=clampf(_follow_height+relative.y*.006,1.15,2.8)
+			_look_pitch=clampf(_look_pitch+relative.y*.004,-.12,1.3)
+			_since_drag=0.
+			_shown.x=_look_yaw # her viewer's finger is never lagged behind
 	else:
 		yaw = clampf(yaw-relative.x*0.005,0.14,1.40)
 		if view_name == "dollhouse":
@@ -194,7 +235,7 @@ func zoom(delta: float) -> void:
 	elif view_name=="first":
 		fov=clampf(fov-delta*5.0,44.0,82.0)
 	elif view_name=="third":
-		_follow_distance=clampf(_follow_distance*exp(-delta*.14),1.10,3.8)
+		_follow_distance=clampf(_follow_distance*exp(-delta*.14),1.4,4.4)
 	else:
 		size = clampf(size*exp(-delta*0.14),MIN_SIZE,MAX_SIZE+2*room_margin)
 	apply_pose()

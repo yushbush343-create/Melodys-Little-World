@@ -112,10 +112,21 @@ const MOODS := {
 	"calm":{"m":.4,"eyes":.5,"h":Vector3(3,0,0),"e":Vector3(6,0,6),"osc":{"h":[Vector3(1.5,0,1.5),.15]}},
 }
 
+# How she rests on furniture. Not in any menu: the furniture asks for them.
+const SEATS := {
+	"seat_sit":["Sitting","",6.0,[[0.,{"fL":Vector3(.01,.12,.15),"fR":Vector3(.01,.12,.15),"m":.4}],[3.,{"fL":Vector3(.01,.12,.15),"fR":Vector3(.01,.12,.15),"b":Vector3(2,0,2),"h":Vector3(-3,6,5),"m":.7}]],{}],
+	"seat_kick":["Kicking her feet","",2.4,[[0.,{"fL":Vector3(.01,.12,.15),"fR":Vector3(.01,.12,.15),"h":Vector3(-4,0,6),"m":1.}],[1.2,{"fL":Vector3(.01,.12,.15),"fR":Vector3(.01,.12,.15),"h":Vector3(-4,0,-6),"m":1.}]],{"osc":{"fL":[Vector3(0,.05,.02),2],"fR":[Vector3(0,-.05,-.02),2]}}],
+	"seat_sit_floor":["Sitting on the floor","",6.0,[[0.,{"fL":Vector3(.04,.11,.15),"fR":Vector3(.04,.11,.15),"L":HIP,"R":HIP}],[3.,{"fL":Vector3(.04,.11,.15),"fR":Vector3(.04,.11,.15),"L":HIP,"R":HIP,"h":Vector3(-5,-10,4),"m":.6}]],{}],
+	"seat_lie":["Napping","",5.0,[[0.,{"eyes":1.,"L":BELLY,"R":BELLY,"h":Vector3(6,0,5),"e":Vector3(0,0,10)}],[2.5,{"eyes":1.,"L":BELLY,"R":BELLY,"h":Vector3(8,0,7),"e":Vector3(0,0,14),"m":.4}]],{}],
+	"seat_bounce":["Bouncing","",.9,[[0.,{"s":Vector3(0,-.035,0),"L":HIP,"R":HIP}],[.45,{"air":.20,"L":UP,"R":UP,"h":Vector3(-8,0,0),"e":Vector3(0,0,16),"m":1.}]],{}],
+	"seat_bath":["Bubble bath","",4.0,[[0.,{"fL":Vector3(.01,.12,.15),"fR":Vector3(.01,.12,.15),"L":FWD,"R":OUT,"m":.8}],[1.3,{"fL":Vector3(.01,.12,.15),"fR":Vector3(.01,.12,.15),"L":CHEEK,"R":FWD,"eyes":1.,"h":Vector3(4,0,6),"m":1.}],[2.6,{"fL":Vector3(.01,.12,.15),"fR":Vector3(.01,.12,.15),"L":OUT,"R":CHEEK,"h":Vector3(-4,0,-6),"m":1.}]],{"fx":["b","#EAF6FF","rise"]}],
+	"seat_swing":["Swinging","",3.3,[[0.,{"fL":Vector3(.01,.09,.10),"fR":Vector3(.01,.09,.10),"m":.8}],[1.65,{"fL":Vector3(.01,.16,.17),"fR":Vector3(.01,.16,.17),"h":Vector3(-7,0,0),"e":Vector3(6,0,8),"m":1.}]],{}]
+}
+
 var nodes:Dictionary={}
 var rest:Dictionary={}
 
-static func row(clip:String)->Array:return EMOTES[clip] if EMOTES.has(clip) else IDLES.get(clip.trim_prefix("idle_"),[]) if clip.begins_with("idle_") else []
+static func row(clip:String)->Array:return EMOTES[clip] if EMOTES.has(clip) else IDLES.get(clip.trim_prefix("idle_"),SEATS.get(clip.trim_prefix("idle_"),[])) if clip.begins_with("idle_") else []
 
 func setup(body:Node3D)->void:
 	nodes["Body"]=body

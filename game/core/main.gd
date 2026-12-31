@@ -11,6 +11,8 @@ const SoundScript = preload("res://core/cozy_sound.gd")
 const Collection = preload("res://scene/character_collection.gd")
 const Motion = preload("res://scene/character_motion.gd")
 const Atelier = preload("res://scene/atelier_actor.gd")
+const PlayScript = preload("res://play/playground.gd")
+const Houses = preload("res://play/houses.gd")
 const WardrobeScript = preload("res://scene/wardrobe.gd")
 
 var _portrait:Camera3D
@@ -25,6 +27,8 @@ var _loading_model:=""
 # Clothing and dye edits of every model in this room, by model id.
 var _atelier_looks:={}
 var room: Node3D
+# Furniture actions, food, garden, games and paintings (play/).
+var play: Node3D
 var rig: Camera3D
 var hud: Control
 var playing := false
@@ -182,6 +186,11 @@ func _ready() -> void:
 	_refresh_world_ui()
 	_start_cottage()
 	_load_room(false)
+	play=PlayScript.new()
+	play.name="Playground"
+	add_child(play)
+	play.setup(self)
+	hud.attach_play(play)
 	_dirty=false
 	_edit_status()
 	_warm_atelier_shaders()
@@ -194,6 +203,9 @@ func _apply_options(value:Dictionary,mark_dirty:=true)->void:
 	sound.apply(options)
 	hud.set_settings(options)
 	hud.set_diagnostics(graphics.get_diagnostics())
+	if play:
+		play.relight()
+		play.refresh_soon()
 	if mark_dirty: _mark_dirty()
 
 # First draw of a new shader stalls for up to seconds; pay that behind the
@@ -410,14 +422,17 @@ func _update_portrait()->void:
 	if hud.has_method("get_character_panel_rect"):
 		var panel:Rect2=hud.get_character_panel_rect()
 		if panel.has_area():left=clampf(panel.end.x,0.,screen.x*.76)
-	if is_instance_valid(_portrait_stage):_portrait_stage.global_position=actor.global_position
-	var target:=actor.global_position+Vector3(0,.68,0)
+	var tall:float=room.get_tall()
+	if is_instance_valid(_portrait_stage):
+		_portrait_stage.global_position=actor.global_position
+		_portrait_stage.scale=Vector3.ONE*tall
+	var target:=actor.global_position+Vector3(0,.68*tall,0)
 	var forward:=actor.global_transform.basis.z.normalized()
 	var eye:=target+forward*2.10+Vector3(0,.32,0)
 	var basis:=Transform3D(Basis.IDENTITY,eye).looking_at(target,Vector3.UP).basis
 	var visible_width:=maxf(screen.x-left,1.)
 	var ratio:=visible_width/screen.y
-	_portrait.size=maxf(2.03,1.52/ratio)
+	_portrait.size=maxf(2.03,1.52/ratio)*tall
 	# Move the optical axis left: the character appears in the side preview.
 	var shift:=left/screen.y*_portrait.size*.5
 	_portrait.global_transform=Transform3D(basis,eye-basis.x*shift)
@@ -898,14 +913,16 @@ func _process(delta:float)->void:
 	if house_view:return
 	if shell and not cottage_panel.visible:
 		shell.cutaway(rig.view_name in ["overhead","dollhouse","free"])
-	if rig.view_name in ["first","free"]:
+	if rig.view_name in ["first","third","free"]:
 		var axis:=Vector2.ZERO
 		if hud.stick.is_visible_in_tree() and not hud.is_menu_open() and not cottage_panel.visible and not _studio_active and get_window().has_focus():
 			axis=hud.stick.direction
 			if axis.is_zero_approx():
 				axis=Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W))).normalized()
 		var motion:Vector2=rig.travel(axis,delta)
-		if rig.view_name=="first":room.steer(motion)
+		if rig.view_name!="free":
+			room.steer(motion)
+			if play and play.walk_through(motion):return
 	if _studio_active:_update_portrait()
 	if not _loading_model.is_empty():_finish_loading_model()
 	if _dirty:
@@ -925,9 +942,10 @@ func _set_view(view:String)->void:
 		hud.notify_status("Finish arranging to explore with Melody")
 		return
 	if rig.switch_view(view):
-		room.first_person=view=="first"
+		room.first_person=view in ["first","third"]
 		room.steer(Vector2.ZERO)
 		hud.set_view(view)
+		if play:play.relight()
 
 func _toggle_play()->void:
 	if editing:return
@@ -986,22 +1004,28 @@ func _tap(where:Vector2)->void:
 		sound.feedback("place" if ok else "invalid",ok)
 		return
 	var actor:Node3D=room.get_character()
-	var head:=actor.global_position+Vector3(0,.92,0)
+	if play and play.tap(ray_origin,ray_direction):
+		hud.play_pad.dismiss()
+		return
+	var head:=actor.global_position+Vector3(0,.92*room.get_tall()+float(actor.get_meta("lift",0.)),0)
 	var in_front:=maxf(0.,(head-ray_origin).dot(ray_direction))
-	if rig.get("view_name")!="first" and in_front>0.0 and (ray_origin+in_front*ray_direction).distance_to(head)<.39:
+	if rig.get("view_name")!="first" and in_front>0.0 and (ray_origin+in_front*ray_direction).distance_to(head)<.39*room.get_tall():
 		if room.pet():sound.feedback("pet",true)
 		return
 	if shell and placement._ray_hit(rig,where).is_empty():
 		var dest=shell.destination(ray_origin,ray_direction)
 		if dest>=0:
-			_commit_plan(House.pack(_capture_state()),dest)
-			cottage_panel.hide()
-			_set_edit(false)
-			hud.notify_status(cottage.rooms[dest].kind if cottage.active==dest else "Room change failed")
+			go_to_room(dest)
 			return
 	var picked:String=placement.select_at(rig,where)
+	if picked.is_empty() and play:hud.play_pad.dismiss()
 	if not picked.is_empty():
 		var item:Dictionary=placement.get_selected_info()
+		if play and not play.seeking.is_empty():
+			placement.clear_selection()
+			play.tap_item(picked)
+			return
+		if play:play.tap_item.call_deferred(picked)
 		if item.get("interactive","none")!="none":
 			var ok:bool=placement.toggle_state()
 			placement.clear_selection()
@@ -1019,10 +1043,31 @@ func _tap(where:Vector2)->void:
 				sound.feedback("select",true)
 				return
 		placement.clear_selection()
+		if play:
+			sound.feedback("select",true)
+			return
 	if playing or rig.get("view_name") in ["first","third"]:
 		var point:Variant=rig.ground_point(where)
 		if point is Vector3 and room.set_character_target(point):
 			sound.feedback("select")
+
+func go_to_room(dest:int)->bool:
+	var view:String=rig.view_name
+	_commit_plan(House.pack(_capture_state()),dest)
+	cottage_panel.hide()
+	_set_edit(false)
+	if view in ["first","third"]:_set_view(view)
+	var there:bool=int(cottage.active)==dest
+	hud.notify_status(cottage.rooms[dest].kind if there else "Room change failed")
+	return there
+
+func move_into(plan:String)->void:
+	if _dirty and not world_save.get_active_id().is_empty() and not _save_room(false):
+		hud.notify_status("Save your current room before moving")
+		return
+	var id:String=world_save.create_house(Houses.PLANS[plan][0],Houses.plan(plan))
+	if id.is_empty() or not _switch_world(id):hud.notify_status("The house could not be built")
+	else:hud.notify_status("Welcome home to the %s"%Houses.PLANS[plan][0])
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
@@ -1034,6 +1079,7 @@ func _notification(what: int) -> void:
 		mouse_active = false
 	if what == NOTIFICATION_APPLICATION_PAUSED and is_instance_valid(room) and not _app_paused:
 		_app_paused = true
+		if play:play.store.save()
 		if not pending_sticker.is_empty():
 			_cancel_placement()
 		if _dirty:

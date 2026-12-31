@@ -1,0 +1,188 @@
+extends RefCounted
+## Everything Melody can cook, grow, catch and do. Pure data: the 3D pieces are
+## sewn by scripts/make_play_things.gd, the rules live in play/playground.gd.
+const DIR := "res://assets/play/"
+
+# id: [name, kind, line, steps, garden or pond ingredients]
+const DISHES := {
+	"strawberry_milk":["Strawberry milk","drink","Pink, sweet and a little frothy.",["chop","pour","mix"],["strawberry"]],
+	"hot_cocoa":["Marshmallow cocoa","drink","Three marshmallows. Always three.",["pour","heat","top"],[]],
+	"rose_tea":["Rose tea","drink","Smells like the garden after rain.",["heat","pour"],["rose"]],
+	"honey_lemonade":["Honey lemonade","drink","Sunny enough to wear a hat for.",["chop","pour","mix"],["lemon"]],
+	"berry_smoothie":["Berry smoothie","drink","Two kinds of berry, one big straw.",["chop","mix","top"],["strawberry","blueberry"]],
+	"matcha_latte":["Matcha latte","drink","Whisked until it turns into a cloud.",["mix","pour"],[]],
+	"boba_tea":["Boba milk tea","drink","Chewy pearls at the bottom.",["heat","pour","mix"],[]],
+	"melon_soda":["Melon cream soda","drink","Fizzy green with an ice cream hat.",["pour","top"],["melon"]],
+	"orange_juice":["Sunrise juice","drink","Good morning in a glass.",["chop","pour"],["carrot"]],
+	"peach_tea":["Peach iced tea","drink","Clinks when you carry it.",["heat","pour"],[]],
+	"blueberry_float":["Blueberry float","drink","A purple pond with a cream island.",["pour","top"],["blueberry"]],
+	"moon_milk":["Moon milk","drink","For sleepy bunnies only.",["heat","mix"],["lavender"]],
+	"shortcake":["Strawberry shortcake","bake","Fluffy layers, one berry on top.",["mix","heat","top"],["strawberry"]],
+	"cupcake":["Ribbon cupcake","bake","Frosting taller than the cake.",["mix","heat","top"],[]],
+	"macarons":["Macaron tower","bake","Three colours, crisp then soft.",["mix","pour","heat"],[]],
+	"heart_cookies":["Heart cookies","bake","Cut out with extra care.",["mix","roll","heat"],[]],
+	"cream_puff":["Bunny cream puff","bake","It has ears. It is a choice.",["mix","heat","top"],[]],
+	"berry_tart":["Blueberry tart","bake","Shiny berries in a crinkly crust.",["roll","top","heat"],["blueberry"]],
+	"pancakes":["Pancake stack","bake","Butter slides, syrup follows.",["mix","pour","heat"],[]],
+	"waffle":["Garden waffle","bake","Every square holds syrup.",["mix","heat","top"],["strawberry"]],
+	"croissant":["Butter croissant","bake","Rolled up like a sleeping cat.",["roll","roll","heat"],[]],
+	"melon_bread":["Melon bread","bake","Turtle shell outside, cloud inside.",["mix","roll","heat"],["melon"]],
+	"donut":["Sprinkle donut","bake","The hole is for looking through.",["mix","heat","top"],[]],
+	"swiss_roll":["Cloud swiss roll","bake","A blanket made of cake.",["mix","heat","roll"],[]],
+	"carrot_cake":["Carrot cake","bake","Vegetables, technically.",["chop","mix","heat"],["carrot"]],
+	"apple_pie":["Lattice apple pie","bake","Leave it on the windowsill.",["chop","roll","heat"],[]],
+	"pumpkin_pie":["Pumpkin pie","bake","Tastes like orange leaves.",["chop","mix","heat"],["pumpkin"]],
+	"onigiri":["Smiley onigiri","meal","Someone is wearing a seaweed coat.",["heat","roll"],["rice"]],
+	"omurice":["Heart omurice","meal","A letter written in ketchup.",["chop","heat","top"],["tomato","rice"]],
+	"ramen":["Cozy ramen","meal","Steam that fogs up your glasses.",["chop","heat","top"],["carrot"]],
+	"bear_curry":["Bunny curry","meal","Rice bunny in a warm bath.",["chop","heat","top"],["potato","carrot","rice"]],
+	"tomato_soup":["Tomato soup","meal","Red blanket weather.",["chop","heat","mix"],["tomato"]],
+	"sandwich":["Picnic sandwich","meal","Four corners, all of them good.",["chop","top"],["tomato"]],
+	"pizza":["Star pizza","meal","Cheese strings count as jump rope.",["roll","top","heat"],["tomato"]],
+	"sushi":["Pond sushi","meal","Fresh from today's fishing.",["heat","roll","chop"],["fish","rice"]],
+	"bento":["Sakura bento","meal","A tiny garden with a lid.",["chop","heat","top"],["carrot","rice"]],
+	"dumplings":["Steamed dumplings","meal","Little purses full of soup.",["chop","roll","heat"],[]],
+	"fish_pie":["Golden fish pie","meal","The crust has scales.",["chop","roll","heat"],["fish","potato"]],
+	"salad":["Flower salad","meal","Prettier than some bouquets.",["chop","mix","top"],["tomato","carrot"]],
+	"parfait":["Rainbow parfait","sweet","Dig down, find a new colour.",["chop","pour","top"],["strawberry","blueberry"]],
+	"ice_cream":["Double ice cream","sweet","Eat fast, but not that fast.",["mix","top"],["strawberry"]],
+	"pudding":["Wobbly pudding","sweet","Tap the plate. Go on.",["mix","heat","pour"],[]],
+	"mochi":["Bunny mochi","sweet","Too round to be sad.",["mix","roll"],["rice"]],
+	"jelly":["Flower jelly","sweet","A blossom caught in a wobble.",["heat","pour","top"],["rose"]],
+	"dango":["Three-colour dango","sweet","Pink first. Those are the rules.",["mix","roll","heat"],["rice"]]
+}
+const DISH_KINDS := {"drink":"Drinks","bake":"Baking","meal":"Meals","sweet":"Sweets"}
+
+# id: [name, colour, seconds from watered to the next stage, harvest]
+const CROPS := {
+	"strawberry":["Strawberry","#EE5B73",40,3],"blueberry":["Blueberry","#6E7FCB",45,4],"carrot":["Carrot","#F2944D",35,2],
+	"tomato":["Tomato","#E9584C",45,3],"potato":["Potato","#D3A86F",50,3],"pumpkin":["Pumpkin","#EE9A45",90,1],
+	"melon":["Melon","#A6D58B",90,1],"lemon":["Lemon","#F6D75B",60,3],"rice":["Rice","#E8D08A",50,4],
+	"rose":["Rose","#E57A95",55,2],"lavender":["Lavender","#A48AD0",45,3],"sunflower":["Sunflower","#F4C03F",60,1],
+	"tulip":["Tulip","#F291A8",40,2],"starflower":["Starflower","#8FB8F0",120,1]
+}
+
+# id: [name, body, main colour, second colour, how rare 1-4, line]
+const FISH := {
+	"peach_guppy":["Peach guppy","round","#F9B08F","#FFE6D2",1,"Blushes when caught."],
+	"mint_minnow":["Mint minnow","long","#8FD6BC","#E8FFF4",1,"Smells faintly of toothpaste."],
+	"button_carp":["Button carp","round","#E9A15B","#FFF1D8",1,"Four holes, very neat."],
+	"ribbon_eel":["Ribbon eel","long","#F391B4","#FFE1EC",2,"Already tied in a bow."],
+	"cloud_puffer":["Cloud puffer","puff","#DCE8F8","#FFFFFF",2,"Drifts when nobody looks."],
+	"berry_betta":["Berry betta","fancy","#C85A86","#F7B4CC",2,"Wears a gown to breakfast."],
+	"honey_koi":["Honey koi","long","#F4B63F","#FFF6E2",2,"Moves slowly, like syrup."],
+	"lemon_disc":["Lemon disc","tall","#F6DC5C","#FFF9CF",1,"Sour before noon."],
+	"violet_tang":["Violet tang","tall","#9A86D8","#E2D9FF",2,"Reads poetry to the weeds."],
+	"patch_goby":["Patchwork goby","round","#89B4DE","#F6C6D6",2,"Mended twice, still swims."],
+	"jelly_drop":["Jelly drop","jelly","#F5B6D6","#FFE9F5",3,"Says bloop, means hello."],
+	"tea_turtle":["Teacup turtle","turtle","#86BF8D","#FFEBC4",3,"Carries its own saucer."],
+	"star_ray":["Starlight ray","ray","#5D6FB7","#FFE79A",3,"Holds six wishes."],
+	"bubble_crab":["Bubble crab","crab","#F0806F","#FFD8C6",3,"Pinches only socks."],
+	"moon_koi":["Moon koi","fancy","#F4F1FF","#B9B4F0",4,"Only surfaces for good singing."],
+	"rainbow_trout":["Rainbow queen","fancy","#FF9CB8","#9AE0E8",4,"Every scale is a different day."]
+}
+
+# What each kind of furniture lets her do: [id, button, what it is, argument].
+# pose: she goes and does it until told to move. move: one emote, a burst and a
+# line. open: a screen. toggle: the item's own moving part.
+const USES := {
+	"bed":[["nap","Take a nap","pose","lie"],["bounce","Bounce!","pose","bounce"],["story","Bedtime story","move",["reading","star","Once upon a time, a teapot learned to fly."]]],
+	"crib":[["rock","Rock it gently","move",["gentle_sway","note","Hush now, little teddy."]],["tuck","Tuck teddy in","move",["hug_teddy","heart","Good night, teddy."]]],
+	"wardrobe":[["dress","Change clothes","open","dress"],["toggle","Open or close","toggle",""],["hide","Hide inside","move",["peekaboo","star","Where did she go? There she is!"]]],
+	"cupboard":[["pantry","See the food","open","pantry"],["toggle","Open or close","toggle",""],["tidy","Tidy the shelves","open","clean:shelf"]],
+	"towels":[["fold","Fold the towels","move",["folding","sparkle","Corners to corners."]],["toggle","Open or close","toggle",""]],
+	"chest":[["rummage","Rummage inside","find",""],["toggle","Open or close","toggle",""],["dust","Dust it","open","clean:shelf"]],
+	"vanity":[["style","Change her look","open","dress"],["spritz","Spritz perfume","move",["smell_flower","petal","Rose, vanilla and a bit of cloud."]],["smile","Practise a smile","move",["wink","heart","Looking lovely!"]]],
+	"seat":[["sit","Sit down","pose","sit"],["snack","Have a snack","open","pantry"],["toes","Kick her feet","pose","kick"]],
+	"swing":[["swing","Swing","pose","swing"],["sit","Sit quietly","pose","sit"]],
+	"fridge":[["snack","Pick a snack","open","pantry"],["drink","Make a drink","open","cook:drink"],["toggle","Open or close","toggle",""]],
+	"oven":[["bake","Bake something","open","cook:bake"],["cook","Cook a meal","open","cook:meal"],["toggle","Open or close","toggle",""]],
+	"sink":[["wash","Wash the dishes","open","clean:dishes"],["splash","Splash about","move",["giggle","drop","Splish! Everyone is wet."]],["hands","Wash her paws","move",["paw_groom","bubble","Squeaky clean paws."]]],
+	"table":[["eat","Set the table","open","pantry"],["write","Write in the notebook","open","notebook"],["play","Play a table game","open","arcade"]],
+	"desk":[["draw","Paint a picture","open","paint"],["write","Write in the notebook","open","notebook"],["craft","Make something","move",["crafting","star","A paper crown. Fits perfectly."]]],
+	"shelf":[["read","Read a book","move",["reading","star","Chapter one: the brave little button."]],["dust","Dust the shelf","open","clean:shelf"],["quiz","Play Sweet pairs","open","game:pairs"]],
+	"cook":[["cook","Cook something","open","cook:meal"],["drink","Make a drink","open","cook:drink"],["stir","Give it a stir","move",["stir_bowl","steam","Smells ready. Nearly."]]],
+	"cookie":[["cookie","Sneak a cookie","move",["berry_bite","crumb","Nobody saw that."]],["bake","Bake more","open","cook:bake"]],
+	"fold":[["toggle","Fold or unfold","toggle",""],["cook","Cook here","open","cook:meal"]],
+	"cup":[["sip","Take a sip","move",["sip_tea","steam","Just the right warm."]],["brew","Make a new drink","open","cook:drink"]],
+	"plate":[["eat","Fill it up","open","pantry"],["spin","Spin the plate","move",["ta_da","star","Not one crumb dropped."]]],
+	"cake":[["slice","Eat a slice","move",["berry_bite","crumb","Just a small slice. Another small slice."]],["bake","Bake a cake","open","cook:bake"],["tower","Play Cake tower","open","game:tower"]],
+	"tub":[["bath","Bubble bath","pose","bath"],["pop","Play Bubble pop","open","game:bubbles"],["scrub","Scrub the tub","open","clean:tub"]],
+	"basket":[["rummage","Rummage inside","find",""],["toggle","Open or close","toggle",""],["laundry","Fold the laundry","move",["folding","sparkle","Warm from the sun."]]],
+	"ladder":[["towel","Hug a warm towel","move",["cuddle","heart","Warm as toast."]],["climb","Peek from the top","move",["tiptoe_peek","star","The air is different up here."]]],
+	"bottle":[["spritz","Spritz!","move",["smell_flower","petal","Tiny cloud of roses."]],["bubbles","Blow bubbles","move",["blow_bubbles","bubble","That one looks like a whale."]]],
+	"rug":[["dance","Dance on it","move",["dance","note","One, two, twirl!"]],["sit","Sit on it","pose","sit_floor"],["beat","Shake out the dust","open","clean:rug"]],
+	"path":[["hop","Play hopscotch","move",["hop","star","One foot, two feet, one foot!"]],["cloud","Play Cloud hop","open","game:hop"]],
+	"bear":[["hug","Big hug","move",["hug_teddy","heart","Teddy hugs back. A bit."]],["seek","Hide and seek","seek",""],["whisper","Tell a secret","move",["giggle","heart","Teddy will never tell."]]],
+	"tower":[["stack","Play Cake tower","open","game:tower"],["knock","Knock it over","move",["oops","star","It was like that already."]]],
+	"dollhouse":[["peek","Peek inside","move",["tiptoe_peek","star","Someone tiny waved."]],["maze","Play Teapot maze","open","game:maze"]],
+	"pram":[["push","Take teddy for a walk","move",["gentle_sway","heart","Round the room, twice."]],["tuck","Tuck the blanket","move",["folding","heart","Snug."]]],
+	"easel":[["paint","Paint a picture","open","paint"],["gallery","See the gallery","open","gallery"],["puzzle","Play Picture puzzle","open","game:slide"]],
+	"book":[["write","Write in it","open","notebook"],["read","Read a page","move",["read_letter","star","A pressed flower fell out."]]],
+	"sign":[["note","Write a note","open","notebook"],["point","Point the way","move",["salute","star","This way to the biscuits."]]],
+	"gazebo":[["dance","Dance inside","move",["twirl","petal","The petals dance too."]],["picnic","Have a picnic","open","pantry"],["sit","Sit in the shade","pose","sit_floor"]],
+	"fountain":[["wish","Make a wish","wish",""],["splash","Splash about","move",["giggle","drop","Cold! Good, but cold."]],["fish","Try fishing","open","fish"]],
+	"bridge":[["fish","Fish from the bridge","open","fish"],["look","Look over the edge","move",["tiptoe_peek","drop","A fish looked back."]]],
+	"arch":[["photo","Take a photo","photo",""],["smell","Smell the roses","move",["smell_flower","petal","Every rose is a bit different."]]],
+	"fence":[["lean","Lean and watch","move",["daydream","petal","A butterfly went past."]],["paint","Fix the paint","open","clean:fence"]],
+	"plant":[["garden","Plant and pick","open","garden"],["water","Water everything here","water",""],["smell","Smell it","move",["smell_flower","petal","Green and sweet."]]],
+	"pond":[["fish","Go fishing","open","fish"],["feed","Feed the fish","move",["give_gift","drop","Ten little mouths. Gulp!"]],["skip","Skip a stone","move",["play_ball","drop","Four skips! A record."]]],
+	"mail":[["post","Read the post","open","mail"],["send","Send a letter","move",["paper_plane","heart","Off it goes."]]],
+	"hedge":[["hide","Hide behind it","move",["peekaboo","leaf","The hedge giggled."]],["trim","Trim the leaves","open","clean:hedge"],["garden","Plant beside it","open","garden"]],
+	"frame":[["hang","Hang a painting","hang",""],["admire","Admire it","move",["think","star","It gets better the longer you look."]]],
+	"clock":[["time","What time is it?","clock",""],["wind","Wind it up","move",["nod_yes","note","Tick. Tock. Tick."]]],
+	"mirror":[["style","Change her look","open","dress"],["face","Make a silly face","move",["pout","star","The mirror did it first."]],["shine","Wipe it clean","open","clean:mirror"]],
+	"rail":[["dress","Change clothes","open","dress"],["hat","Tidy the pegs","move",["hood_adjust","sparkle","Everything on its own peg."]]],
+	"window":[["toggle","Open or close","toggle",""],["look","Look outside","move",["look_around","petal","Pink trees, all the way down."]],["shine","Clean the glass","open","clean:mirror"]],
+	"lamp":[["toggle","Switch on or off","toggle",""],["shadow","Shadow puppets","move",["wave","star","A rabbit! No, a different rabbit."]],["dark","Dim the whole room","lights",""]],
+	"pillow":[["hug","Hug it","move",["cuddle","heart","Squish."]],["sit","Sit on it","pose","sit_floor"],["fight","Pillow fight","move",["play_ball","feather","Feathers everywhere!"]]],
+	"screen":[["peek","Peekaboo","move",["peekaboo","heart","Peek... a... boo!"]],["dress","Change clothes","open","dress"]],
+	"cart":[["serve","Serve something","open","pantry"],["roll","Take it for a spin","move",["giggle","star","Tea is coming through!"]]],
+	"jewels":[["dress","Try things on","open","dress"],["sort","Play Shell shuffle","open","game:shells"],["shine","Polish a ring","move",["paw_groom","sparkle","Shiny!"]]],
+	"threads":[["craft","Sew a button","move",["crafting","star","Button number one hundred."]],["sort","Play Candy swap","open","game:swap"]]
+}
+# Catalog kinds and the first forty pieces, by the use above.
+const KINDS := {"canopy":"bed","chair":"seat","round":"table","pot":"cook","jar":"cookie","circle":"rug","curtain":"window","blind":"window","lantern":"lamp","partition":"screen"}
+const FIRST_FORTY := {
+	"ribbon_stool":"seat","scallop_dresser":"wardrobe","petal_bed":"bed","sewing_desk":"desk","tea_table":"table","window_bench":"seat","bentwood_chair":"seat",
+	"blush_bookcase":"shelf","tulip_stand":"table","berry_cushion":"pillow","star_pillow":"pillow","patchwork_rug":"rug","folded_quilt":"pillow","honey_basket":"basket",
+	"ribbon_trunk":"chest","hatbox":"jewels","sewing_caddy":"threads","letter_rack":"mail","buttercup_lamp":"lamp","mushroom_lamp":"lamp","reading_floor_lamp":"lamp",
+	"tea_cup":"cup","teapot":"cook","cake_stand":"cake","strawberry_clock":"clock","milk_bottle":"cup","notebook":"book","jewelry_box":"jewels","perfume_bottle":"bottle",
+	"spool_tray":"threads","daisy_pot":"plant","tulip_planter":"plant","succulent_bowl":"plant","fern_pot":"plant","embroidery_hoop":"frame","heart_clock":"clock",
+	"scallop_shelf":"shelf","botanical_frame":"frame","postcard_garland":"mail","peg_rail":"rail"
+}
+
+static func use_of(def:Dictionary)->String:
+	if FIRST_FORTY.has(def.id):return FIRST_FORTY[def.id]
+	var kind:String=def.get("kind","")
+	var id:=str(def.id)
+	if kind=="cabinet":return {"Kitchen":"cupboard","Bathroom":"towels"}.get(def.category,"wardrobe")
+	if kind=="shelf" and def.category=="Kitchen":return "cupboard"
+	if "craft_desk" in id:return "desk"
+	if "yarn" in id or "thread" in id or "sewing" in id:return "threads"
+	if "cosmetic" in id or "ring_tray" in id:return "jewels"
+	return KINDS.get(kind,kind)
+
+## The buttons for one catalog piece. A part that cannot move offers no toggle.
+static func uses(def:Dictionary)->Array:
+	return USES.get(use_of(def),[]).filter(func(row):return row[2]!="toggle" or def.get("interactive","none")!="none")
+
+# Little things that turn up in drawers and baskets.
+const FINDS := ["a button shaped like a moon","a peppermint, still wrapped","one tiny mitten","a ticket to yesterday's circus","a smooth pink pebble","a ribbon that smells of vanilla","a key that fits nothing","a paper star with a wish inside","a very small spoon","a feather from a polite pigeon","half a map of the garden","a note that says: you are doing great"]
+const LETTERS := [
+	["Auntie Rose","The kettle misses you. Come for tea when the lamps are lit. I baked too much again, on purpose."],
+	["The chick next door","PEEP. That is all. Also I found your left mitten. PEEP."],
+	["Grandpa Bunny","I planted a button to see if a coat would grow. Nothing yet. I will water it again tomorrow."],
+	["The moon","I saw your light on last night. It looked warm in there. Sleep well."],
+	["Captain Duck","We sailed the big pond and back. There were waves! Two of them!"],
+	["The baker's cat","The strawberry tart was like that when I got here. Please tell them."],
+	["A quiet friend","I am not good at letters. I drew you a flower instead, and then I ate it. It was a cookie."],
+	["Cousin Clover","Can you teach me the twirl? I keep ending up in the hedge."],
+	["The postman","This one is from me. I just think you have a nice letterbox."],
+	["Your future self","You were right about the wallpaper. Keep the big cushion."],
+	["The garden","Thank you for the water. The carrots say hello. They are shy, so I am writing for them."],
+	["Little Cloud","I rained on your washing. Sorry! I will come back with sun."]
+]
+# Small daily wishes: [what counts, how many, words].
+const WISHES := [["cook",1,"Cook something tasty"],["eat",2,"Share two snacks with Melody"],["water",3,"Water three plants"],["harvest",2,"Pick two things from the garden"],["fish",2,"Catch two fish"],["clean",1,"Clean something until it sparkles"],["game",2,"Play two games"],["paint",1,"Paint a picture"],["write",1,"Write or draw in the notebook"],["use",5,"Try five pieces of furniture"],["dust",3,"Catch three dust bunnies"],["nap",1,"Tuck Melody in for a nap"]]
+const LEVELS := ["New friend","Tea friend","Garden friend","Cookie friend","Rainy day friend","Secret keeper","Best friend","Best friend with cake","Forever friend"]

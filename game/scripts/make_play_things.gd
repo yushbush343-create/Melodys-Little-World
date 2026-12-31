@@ -1,0 +1,71 @@
+extends SceneTree
+## Sews every dish, crop and fish of play/things.gd, saves them under assets/play
+## and photographs each one for the menus. Needs a display (xvfb-run is enough).
+const Things := preload("res://play/things.gd")
+const Kitchen := preload("res://scripts/play_tailor.gd")
+
+func _initialize()->void:run.call_deferred()
+
+func run()->void:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(Things.DIR))
+	var only:=OS.get_cmdline_user_args()
+	var jobs:=[]
+	for id in Things.DISHES:jobs.append(["dish",id])
+	for id in Things.FISH:jobs.append(["fish",id])
+	for id in Things.CROPS:jobs.append(["crop",id])
+	for stage in 3:jobs.append(["sprout",str(stage)])
+	for id in ["switch","planter","dust","chick"]:jobs.append(["thing",id])
+	for id in ["hub","light","view","run","use","notebook","paint","piano","clean","house","mail","games","photo","seek","garden"]:jobs.append(["icon",id])
+	var view:=SubViewport.new()
+	view.size=Vector2i(512,512)
+	view.transparent_bg=true
+	view.own_world_3d=true
+	view.msaa_3d=Viewport.MSAA_4X
+	view.render_target_update_mode=SubViewport.UPDATE_ALWAYS
+	root.add_child(view)
+	var env:=WorldEnvironment.new()
+	env.environment=Environment.new()
+	env.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+	env.environment.ambient_light_color=Color("#fff4ee")
+	env.environment.ambient_light_energy=.62
+	view.add_child(env)
+	for spec in [[Vector3(-38,-32,0),.72],[Vector3(-14,60,0),.22]]:
+		var sun:=DirectionalLight3D.new()
+		sun.rotation_degrees=spec[0]
+		sun.light_energy=spec[1]
+		view.add_child(sun)
+	var cam:=Camera3D.new()
+	cam.projection=Camera3D.PROJECTION_ORTHOGONAL
+	view.add_child(cam)
+	var failed:=0
+	for n in jobs.size():
+		var job:Array=jobs[n]
+		var name:="%s_%s"%job
+		# "2/4" sews the third of four shares, so four runs can go side by side.
+		if only.size()==1 and "/" in only[0]:
+			if n%int(only[0].get_slice("/",1))!=int(only[0].get_slice("/",0)):continue
+		elif not only.is_empty() and job[1] not in only:continue
+		var made:Node3D=Kitchen.new().make(job[0],job[1])
+		for m in made.find_children("*","",true,false):m.owner=made
+		var pack:=PackedScene.new()
+		pack.pack(made)
+		if ResourceSaver.save(pack,Things.DIR+name+".scn",ResourceSaver.FLAG_COMPRESS)!=OK:failed+=1
+		view.add_child(made)
+		var box:AABB
+		var first:=true
+		for m in made.find_children("*","MeshInstance3D",true,false):
+			var b:AABB=made.global_transform.affine_inverse()*m.global_transform*m.get_aabb()
+			box=b if first else box.merge(b)
+			first=false
+		var mid:=box.get_center()
+		cam.position=mid+Vector3(.35,.62,1.).normalized()*2.
+		cam.look_at(mid)
+		cam.size=box.size.length()*.86
+		for i in 3:await process_frame
+		var shot:=view.get_texture().get_image()
+		shot.resize(192,192,Image.INTERPOLATE_LANCZOS)
+		if ResourceSaver.save(ImageTexture.create_from_image(shot),Things.DIR+name+".res",ResourceSaver.FLAG_COMPRESS)!=OK:failed+=1
+		view.remove_child(made)
+		made.free()
+	print("PLAY_THINGS made=%d failed=%d"%[jobs.size(),failed])
+	quit(1 if failed else 0)

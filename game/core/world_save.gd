@@ -479,6 +479,9 @@ func create_world(name: String, template: String = "blank") -> String:
 	state.template=template
 	return _new_world(_name(name),state)
 
+func create_house(name:String,house:Dictionary)->String:
+	return _new_world(_name(name),House.unpack(default_state(),house,0)) if House.valid(house) else ""
+
 func select_world(id: String) -> bool:
 	if not _slot_id(id):
 		last_status="invalid_id"

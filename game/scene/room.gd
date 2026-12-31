@@ -94,6 +94,12 @@ var _auto_idle_timer:=5.0
 var _auto_emote_timer:=14.0
 var _auto_rng:=RandomNumberGenerator.new()
 const JUMP_TIME := .72
+# Standing models were sculpted smaller than the furniture; this fits them to it.
+const SIZES := {"small":1.12,"cozy":1.3,"big":1.45}
+var _size:=1.3
+# Set while she sits, lies or bathes: clip, seat height, and where she stood.
+var _perch:Dictionary={}
+var _arrive:=Callable()
 signal petted
 signal character_performance_changed
 
@@ -202,6 +208,76 @@ func refresh_character_render_layer() -> void:
 	for mesh in _model.find_children("*","MeshInstance3D",true,false):
 		mesh.layers=2
 
+func get_tall()->float:
+	return _size if _atelier else 1.
+
+func set_character_size(id:String)->bool:
+	if not SIZES.has(id):return false
+	_size=SIZES[id]
+	_mark_size()
+	_animate_plush()
+	return true
+
+func _mark_size()->void:
+	_character.set_meta("tall",get_tall())
+	_character.set_meta("lift",0. if _perch.is_empty() else maxf(0.,_perch_transform().origin.y-(.45 if _perch.clip=="lie" else 0.)))
+
+func perched()->String:return _perch.get("clip","")
+
+## Puts her on a seat, bed or tub: top of the seat in world space.
+func perch(at:Vector3,yaw:float,clip:String)->void:
+	unperch()
+	if _turn:_turn.kill() # a leftover turn would spin her off the seat
+	_cancel_performance()
+	cancel_cozy_action()
+	_clear_route()
+	_perch={"clip":clip,"seat":at.y,"back":_character.position,"turn":_character.rotation.y}
+	var local:=to_local(at)
+	_character.position=Vector3(local.x,FLOOR_Y,local.z)
+	_character.rotation.y=yaw
+	_idle_motion_time=0.
+	_idle_clock=0.
+	_mark_size()
+	_animate_plush()
+
+## Stands her back where she came from, outside the furniture's footprint.
+func unperch()->void:
+	if _perch.is_empty():return
+	_character.position=_perch.back
+	_perch={}
+	_mark_size()
+
+func _perch_transform()->Transform3D:
+	if _perch.is_empty():return Transform3D.IDENTITY
+	var tall:=get_tall()
+	var up:float=_perch.seat-FLOOR_Y
+	if _perch.clip=="lie":return Transform3D(Basis(Vector3.RIGHT,-PI*.5),Vector3(0,up+.17*tall,.62*tall))
+	if _perch.clip=="bounce":return Transform3D(Basis.IDENTITY,Vector3(0,up,0))
+	var rock:=0. if _reduced_motion or _perch.clip!="swing" else sin(_clock*1.9)*.10
+	return Transform3D(Basis(Vector3.RIGHT,rock),Vector3(0,up-(.185*tall if _atelier else 0.),rock*.5))
+
+## Puts her down at a free spot, or leaves her where she is.
+func place(at:Vector2,yaw:float)->bool:
+	if not _free(at) or _grid.is_point_solid(_map_cell(at)):return false
+	unperch()
+	_clear_route()
+	_character.position=Vector3(at.x,FLOOR_Y,at.y)
+	_character.rotation.y=yaw
+	return true
+
+var _turn:Tween
+
+## Turns her toward a spot while she stands.
+func face_point(world:Vector3)->void:
+	var to:=world-_character.global_position
+	if Vector2(to.x,to.z).length()<.05:return
+	var goal:=_character.rotation.y+angle_difference(_character.rotation.y,atan2(to.x,to.z))
+	if _reduced_motion:_character.rotation.y=goal
+	else:
+		if _turn:_turn.kill()
+		_turn=create_tween()
+		_turn.tween_property(_character,"rotation:y",goal,.3).set_trans(Tween.TRANS_SINE)
+
 func get_character_design()->Dictionary:
 	return _atelier.get_state() if _atelier else _collection.get_state()
 
@@ -216,6 +292,7 @@ func set_character_design(raw:Dictionary)->bool:
 		_atelier.queue_free()
 		_atelier=null
 		_model.show()
+		_mark_size()
 	for part in _rest:
 		_rest[part]=_collection.get_rest(part)
 	_animate_plush()
@@ -236,6 +313,7 @@ func _set_atelier(raw:Dictionary)->bool:
 		_visual.add_child(next)
 		# The seated hero stays loaded: its wardrobe and shape state live on it.
 		_model.hide()
+		_mark_size()
 	_atelier.apply(raw)
 	_animate_plush()
 	return true
@@ -279,9 +357,29 @@ func set_autonomy_options(raw:Variant)->bool:
 
 func _effective_idle()->String:
 	if _cozy_action=="nap":return "seated"
+	if _errand_left>0.:return _errand
 	return _auto_idle if not _playing and not _studio and not _auto_idle.is_empty() else _character_idle
 
+# A chore she is busy with for a few seconds: an idle played as an action.
+var _errand:=""
+var _errand_left:=0.
+
+func busy(idle:String,seconds:float)->bool:
+	if not get_idle_options().any(func(row):return row.id==idle):return false
+	unperch()
+	_cancel_performance()
+	cancel_cozy_action()
+	_clear_route()
+	_errand=idle
+	_errand_left=seconds
+	_idle_motion_time=0.
+	return true
+
+# The Run button: hurries only while the stick is held, never saved.
+var sprint:=false
+
 func _effective_gait()->String:
+	if sprint and not steering.is_zero_approx():return "run"
 	return _auto_locomotion if not _playing and not _studio and not _auto_locomotion.is_empty() else _locomotion
 
 func _reset_auto_runtime()->void:
@@ -300,7 +398,7 @@ func _choose_auto(rows:Array,current:String)->String:
 	return choices[_auto_rng.randi_range(0,choices.size()-1)] if not choices.is_empty() else current
 
 func _tick_autonomy(dt:float,moving:bool)->void:
-	if first_person or _playing or _studio or not _cozy_action.is_empty() or _pet_time>0. or _jump_elapsed>=0. or moving or not _character_emote.is_empty():return
+	if first_person or not _perch.is_empty() or _playing or _studio or not _cozy_action.is_empty() or _pet_time>0. or _jump_elapsed>=0. or moving or not _character_emote.is_empty():return
 	if _autonomy.get("idle",false):
 		_auto_idle_timer-=dt
 		if _auto_idle_timer<=0.:
@@ -348,6 +446,7 @@ func set_locomotion(id:String)->bool:
 
 func play_emote(id:String)->bool:
 	if not get_emote_options().any(func(row):return row.id==id):return false
+	unperch()
 	cancel_cozy_action()
 	_clear_route()
 	_pet_time=0.
@@ -379,6 +478,7 @@ func _cancel_performance()->void:
 func request_jump()->bool:
 	if _jump_elapsed>=0. or _reduced_motion:
 		return false
+	unperch()
 	_cancel_performance()
 	cancel_cozy_action()
 	_pet_time=0.
@@ -395,6 +495,7 @@ func set_character_studio(active:bool)->void:
 	_pace_preview_time=0.
 	if not active:_lean=0.
 	if active:
+		unperch()
 		_clear_route()
 		cancel_cozy_action()
 		_cancel_performance()
@@ -407,6 +508,7 @@ func get_cozy_action() -> String:
 func request_cozy_action(action: String) -> bool:
 	if not action in ["greet","nap","wander","tea"] or not is_instance_valid(_visual):
 		return false
+	unperch()
 	_cancel_performance()
 	if action=="wander":
 		cancel_cozy_action()
@@ -425,10 +527,35 @@ func cancel_cozy_action() -> void:
 	_cozy_action=""
 	_cozy_remaining=0.0
 	_pending_cozy=""
+	_arrive=Callable()
 
 func request_cozy_near(center:Vector3,half:Vector2,degrees:float,action:String)->bool:
 	if not center.is_finite() or not half.is_finite() or not is_finite(degrees) or action not in ["nap","tea"]:return false
 	if half.x<=0.0 or half.y<=0.0:return false
+	if not _go_beside(center,half,degrees):return false
+	_pending_cozy=action
+	return true
+
+## Walks her next to a piece of furniture, then calls back once she is there.
+func approach(center:Vector3,half:Vector2,degrees:float,done:Callable)->bool:
+	if not _go_beside(center,half,degrees):
+		# Crowded corner: the closest free spot in reach will do.
+		var spots:=[]
+		for z in walk_size.y:
+			for x in walk_size.x:
+				var cell:=Vector2i(x,z)
+				if _grid.is_point_solid(cell):continue
+				var p:=_grid.get_point_position(cell)
+				var spot:=to_global(Vector3(p.x,0,p.y))
+				var away:=Vector2(spot.x-center.x,spot.z-center.z).length()
+				if away<half.length()+1.5:spots.append([away,spot])
+		spots.sort()
+		if not spots.slice(0,24).any(func(row):return set_character_target(row[1])):return false
+	_arrive=done
+	return true
+
+func _go_beside(center:Vector3,half:Vector2,degrees:float)->bool:
+	unperch()
 	var angle:=deg_to_rad(degrees)
 	var candidates:Array[Vector3]=[]
 	for direction in [Vector2(0,1),Vector2(1,0),Vector2(-1,0),Vector2(0,-1)]:
@@ -437,9 +564,7 @@ func request_cozy_near(center:Vector3,half:Vector2,degrees:float,action:String)-
 		candidates.append(center+Vector3(local.x,0,local.y))
 	candidates.sort_custom(func(a:Vector3,b:Vector3)->bool:return a.distance_squared_to(_character.global_position)<b.distance_squared_to(_character.global_position))
 	for spot in candidates:
-		if set_character_target(spot):
-			_pending_cozy=action
-			return true
+		if set_character_target(spot):return true
 	return false
 
 func get_pose_state() -> String:
@@ -464,6 +589,7 @@ func set_reduced_motion(value: bool) -> void:
 func _clear_route() -> void:
 	_waypoints.clear()
 	_pending_cozy=""
+	_arrive=Callable()
 	_index = 0
 	_speed = 0.0
 
@@ -471,7 +597,8 @@ func set_dynamic_blocks(raw: Array[Rect2]) -> bool:
 	if not is_inside_tree() or raw.size() > 256:
 		return false
 	var proposed: Array[Rect2] = []
-	var current := Vector2(_character.position.x,_character.position.z)
+	var stands: Vector3 = _perch.get("back",_character.position)
+	var current := Vector2(stands.x,stands.z)
 	var center := _grid.get_point_position(_map_cell(current))
 	for footprint in raw:
 		if not footprint.position.is_finite() or not footprint.size.is_finite():
@@ -484,6 +611,7 @@ func set_dynamic_blocks(raw: Array[Rect2]) -> bool:
 		proposed.append(expanded)
 	if proposed == _dynamic:
 		return true
+	unperch()
 	_dynamic = proposed
 	_clear_route()
 	_build_walk_grid()
@@ -566,6 +694,7 @@ func set_template(value: String) -> bool:
 	return true
 
 func reset_character_for_world() -> void:
+	unperch()
 	_reset_auto_runtime()
 	_cancel_performance()
 	_motion.clear()
@@ -657,6 +786,7 @@ func set_character_target(world_point: Vector3) -> bool:
 		return false
 	if not _free(dest):
 		return false
+	unperch()
 	var to_id := _map_cell(dest)
 	var from_id := _map_cell(Vector2(_character.position.x,_character.position.z))
 	if _grid.is_point_solid(to_id) or _grid.is_point_solid(from_id):
@@ -690,6 +820,7 @@ var steering:=Vector2.ZERO
 
 func steer(axis:Vector2):
 	if steering.is_zero_approx() and not axis.is_zero_approx():
+		unperch()
 		_clear_route()
 		_cancel_performance()
 		cancel_cozy_action()
@@ -715,6 +846,7 @@ func _slide(start:Vector2,step:Vector2)->Vector2:
 	return end
 
 func _process(delta: float) -> void:
+	_errand_left=maxf(0.,_errand_left-delta)
 	if not _visual:
 		return
 	var dt := clampf(delta,0.0,0.1)
@@ -788,7 +920,11 @@ func _process(delta: float) -> void:
 				if not _pending_cozy.is_empty():
 					var next:=_pending_cozy
 					request_cozy_action(next)
-	elif not first_person and not _studio and not _playing and _pet_time <= 0.0 and _cozy_action.is_empty() and _character_emote.is_empty() and _jump_elapsed<0.:
+				elif _arrive.is_valid():
+					var done:=_arrive
+					_arrive=Callable()
+					done.call()
+	elif not first_person and _perch.is_empty() and not _studio and not _playing and _pet_time <= 0.0 and _cozy_action.is_empty() and _character_emote.is_empty() and _jump_elapsed<0.:
 		_idle_clock += dt
 		if _idle_clock>IDLE_SECONDS:
 			var spots := [Vector3(0.77,0,0.67),Vector3(1.75,0,1.43),Vector3(-0.47,0,1.16),Vector3(2.70,0,0.12)]
@@ -813,16 +949,18 @@ func _process(delta: float) -> void:
 	if not _character_emote.is_empty():_pose_state=_character_emote
 	elif _jump_elapsed>=0.:_pose_state="jump"
 	elif (moving or pace_preview) and gait!="walk":_pose_state=gait
+	if not _perch.is_empty():_pose_state=_perch.clip
 	_animate_plush()
 
 func _gait_pace(gait:String)->float:
 	var pace:float={"walk":WALK_SPEED,"run":1.85,"sneak":.57,"skip":1.18}.get(gait,WALK_SPEED)
-	return pace*Atelier.PACE if _atelier else pace
+	return pace*Atelier.PACE*get_tall() if _atelier else pace
 
 func _animate_atelier() -> void:
 	var clip:="idle"
 	var time:=_idle_motion_time
-	if not _character_emote.is_empty() and _emote_release<0.:
+	if not _perch.is_empty():clip="idle_seat_"+_perch.clip
+	elif not _character_emote.is_empty() and _emote_release<0.:
 		clip=_character_emote
 		time=_emote_elapsed
 	elif _lean>.3:clip=_effective_gait()
@@ -835,8 +973,9 @@ func _animate_atelier() -> void:
 	elif Atelier.Moves.IDLES.has(_effective_idle()):clip="idle_"+_effective_idle()
 	if _reduced_motion and Atelier.Moves.row(clip).is_empty():clip="neutral"
 	var hop:=sin(PI*_jump_elapsed/JUMP_TIME)*.30 if _jump_elapsed>=0. else 0.
-	_visual.transform=Transform3D(Basis.IDENTITY,Vector3(0,maxf(0.,hop),0))
-	_atelier.animate(clip,_motion_delta,_speed if _speed>0. else _gait_pace(_effective_gait()),1. if _cozy_action=="nap" else 0.,time,_character_mood,_reduced_motion)
+	var tall:=get_tall()
+	_visual.transform=_perch_transform()*Transform3D(Basis.from_scale(Vector3.ONE*tall),Vector3(0,maxf(0.,hop),0))
+	_atelier.animate(clip,_motion_delta,(_speed if _speed>0. else _gait_pace(_effective_gait()))/tall,1. if _cozy_action=="nap" else 0.,time,_character_mood,_reduced_motion)
 
 func _animate_plush() -> void:
 	if _atelier:
@@ -898,6 +1037,7 @@ func _animate_plush() -> void:
 		eye.transform = _rest[eye]
 		eye.scale.y *= 1.0-0.91*blink
 
+	if not _perch.is_empty():_visual.transform=_perch_transform()*_visual.transform
 	_motion.apply(_effective_idle(),_idle_motion_time,_character_emote,0.0 if _character_emote.is_empty() else clampf(_emote_elapsed/maxf(.01,Motion.duration(_character_emote)),0.,1.),_idle_weight,_motion_delta,_reduced_motion,_effective_gait() if _lean>.0001 else "",_stride_phase,_lean,_jump_elapsed/JUMP_TIME if _jump_elapsed>=0. else -1.,_character_mood,clampf(_emote_release/.18,0.,1.) if _emote_release>=0. else 1.)
 
 func set_custom_shell(enabled:bool):

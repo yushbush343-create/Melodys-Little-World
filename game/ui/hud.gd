@@ -346,6 +346,7 @@ func set_editing(value: bool) -> void:
 		_phase2.dismiss()
 	_refresh_play_tools()
 	_edit_status.visible = value
+	if play_pad:play_pad.set_state(_current_view,value)
 	for b in _edit_tools:
 		b.visible = value
 	if is_instance_valid(_room_menu):
@@ -377,7 +378,36 @@ func open_menu() -> void:
 	_sheet.hide()
 	_menu.open(_safe_bounds, _logical_scale, _settings, _editing)
 
+## The play screens and walking pad sit on top of the ordinary HUD.
+var play_sheet: Control
+var play_pad: Control
+
+func attach_play(play: Node) -> void:
+	play_sheet=preload("res://ui/play/sheet.gd").new()
+	play_sheet.play=play
+	add_child(play_sheet)
+	play_sheet.closed.connect(func():_sheet.show())
+	play_pad=preload("res://ui/play/pad.gd").new()
+	play_pad.play=play
+	play_pad.sheet=play_sheet
+	_sheet.add_child(play_pad)
+	play.words.connect(notify_status)
+	play.item_ready.connect(play_pad.show_card)
+	play.screen.connect(func(page:String,arg:String,row:Dictionary):open_play(page+(":"+arg if not arg.is_empty() and page!="gallery" else ""),row))
+	play_sheet.visibility_changed.connect(func():
+		if play_sheet.visible:_sheet.hide())
+	play_pad.set_state(_current_view,_editing)
+	_layout()
+
+func open_play(page: String, row := {}) -> void:
+	if _editing:return
+	stick.release()
+	play_sheet.open(page,row)
+
 func close_menu() -> bool:
+	if play_sheet and play_sheet.visible:
+		play_sheet.go_back()
+		return true
 	if is_instance_valid(_phase2) and _phase2.visible:
 		_phase2.dismiss()
 		return true
@@ -390,7 +420,7 @@ func close_menu() -> bool:
 	return true
 
 func is_menu_open() -> bool:
-	return (is_instance_valid(_menu) and _menu.visible) or (is_instance_valid(_phase1) and _phase1.visible) or (is_instance_valid(_phase2) and _phase2.visible)
+	return (play_sheet and play_sheet.visible) or (is_instance_valid(_menu) and _menu.visible) or (is_instance_valid(_phase1) and _phase1.visible) or (is_instance_valid(_phase2) and _phase2.visible)
 
 func _make_label(label: Label, font: Font, font_size: int, color: Color, area: Rect2) -> void:
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -444,7 +474,8 @@ func set_room_name(value: String) -> void:
 func set_view(value: String) -> void:
 	_current_view = value if value in ["dollhouse","overhead","first","third","free"] else "dollhouse"
 	stick.release()
-	stick.visible=_current_view in ["free","first"]
+	stick.visible=_current_view in ["free","first","third"]
+	if play_pad:play_pad.set_state(_current_view,_editing)
 	if is_instance_valid(_phase2):
 		_phase2.set_camera_context(_current_view,_editing)
 	if not is_instance_valid(_change_view):
@@ -505,7 +536,7 @@ func _refresh_hint() -> void:
 	elif _current_view == "overhead":
 		_hint.text = "Top-down view"
 	elif _current_view == "third":
-		_hint.text = "Following Melody"
+		_hint.text = "Stick to walk · drag to look"
 	else:
 		_hint.text = "Drag to turn the room"
 
@@ -583,6 +614,9 @@ func _layout() -> void:
 		_jump_button.position=Vector2(motion_x+186,motion_y)
 		_jump_button.size=Vector2(68,48)
 
+	if play_sheet:
+		play_sheet.arrange(bounds,unit)
+		play_pad.arrange(_sheet.size,motion_y)
 	if is_instance_valid(_menu):
 		_safe_bounds = bounds
 		_logical_scale = unit

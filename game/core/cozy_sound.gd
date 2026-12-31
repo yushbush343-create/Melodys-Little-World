@@ -8,6 +8,7 @@ const CLIPS := {
 }
 const BREEZE = preload("res://assets/audio/breeze.wav")
 var _one := AudioStreamPlayer.new()
+var _keys: AudioStreamPlayer
 var _ambient := AudioStreamPlayer.new()
 var _enabled := true
 var _haptics := false
@@ -46,7 +47,32 @@ func _refresh() -> void:
 		_ambient.stop()
 	elif not _ambient.playing:
 		_ambient.play()
-func feedback(kind: String, vibrate := false) -> void:
+# A soft music box pluck, made once: middle C with two quiet overtones.
+static func _pluck()->AudioStreamWAV:
+	var out:=AudioStreamWAV.new()
+	out.format=AudioStreamWAV.FORMAT_16_BITS
+	out.mix_rate=22050
+	var bytes:=PackedByteArray()
+	bytes.resize(22050*2)
+	for i in 22050:
+		var t:=i/22050.
+		var wave:=(sin(TAU*523.25*t)+.35*sin(TAU*1569.75*t)*exp(-t*9.)+.18*sin(TAU*2616.*t)*exp(-t*16.))*exp(-t*4.2)*minf(1.,t*400.)
+		bytes.encode_s16(i*2,int(clampf(wave*.5,-1.,1.)*32000.))
+	out.data=bytes
+	return out
+
+func note(pitch:float)->void:
+	if _paused or not is_enabled() or DisplayServer.get_name()=="headless":return
+	if _keys==null:
+		_keys=AudioStreamPlayer.new()
+		_keys.stream=_pluck()
+		_keys.max_polyphony=6
+		add_child(_keys)
+	_keys.volume_db=_one.volume_db+4.
+	_keys.pitch_scale=clampf(pitch,.25,4.)
+	_keys.play()
+
+func feedback(kind: String, vibrate := false, pitch := 1.) -> void:
 	if _paused or not CLIPS.has(kind):
 		return
 	var now := Time.get_ticks_msec()
@@ -55,6 +81,7 @@ func feedback(kind: String, vibrate := false) -> void:
 	_last = now
 	if is_enabled() and DisplayServer.get_name()!="headless":
 		_one.stream = CLIPS[kind]
+		_one.pitch_scale=clampf(pitch,.5,2.5)
 		_one.play()
 	if _haptics and vibrate and OS.get_name() == "Android":
 		Input.vibrate_handheld(23,.22)

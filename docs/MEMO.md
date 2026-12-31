@@ -150,3 +150,13 @@ New `tests/test_cottage_models.gd`: a model wearing one piece of every kind goes
 Five suites already failed on `gpt1` alone. Four had stale expectations (save version 6, more catalog items, the new filter list) and are updated. In the fifth, eight furniture pieces are up to 4 mm wider than their footprint, 1 mm over the test's old limit; the limit is now 5 mm. The cottage suites are now part of `check-packed-game.sh`.
 
 Worlds save as version 6, so builds before 0.3.14 cannot open any room saved here. Rooms seen from inside are dim, because the roof blocks the sun; that is how `gpt1` lights them. The exact APK passes the sixty-model test (150,725 checks, 0 failed), all nine cottage suites and the personal, studio, world runtime and world save suites. No phone check yet.
+
+## 2026-12-31: Playground overhaul (0.3.15-qa22b)
+
+Owner asked for a big update: every piece of furniture interactive, a light switch, cooking, fishing, cleaning, eating, gardening and baking, 30+ foods, new houses, walking buttons and better first and third person cameras, 10+ games, own paintings on the wall, a notebook with pages, and Melody no longer tiny next to the furniture.
+
+All 460 catalog pieces now have at least one action. Added: 45 dishes and drinks cooked in short steps, 14 crops, 16 fish, six kinds of cleaning, 14 games, a piano, a 24-page notebook (type, pencil, pen, glow pen, rubber, stamps), an easel with nine brushes, a gallery and photo mode with pictures that hang on the wall, eight furnished houses, day, sunset, night and real-clock light, a light switch in each indoor room, letters, daily wishes, treasures, dust bunnies and a chick that follows her. Melody is 1.3 times bigger by default, with small and big as choices; furniture and rooms keep their size so saved rooms stay as they were.
+
+In first and third person there are Use, Run, View and Snacks buttons, she walks through doors into the next room, and the lamp and sky are brighter indoors because the roof blocks the sun.
+
+Play data lives in `user://play/`, apart from the world saves, with a backup copy. World saves keep version 6. Pictures were checked by eye for the screens, seats and views, on a computer only. Not checked: a real phone, live motion, touch feel.
