@@ -4,6 +4,9 @@ extends Control
 signal closed
 const Things := preload("res://play/things.gd")
 const PetPages := preload("res://ui/play/pet_pages.gd")
+const ShopPages := preload("res://ui/play/shop_pages.gd")
+const HubPages := preload("res://ui/play/hub_pages.gd")
+const Shop := preload("res://play/shop_data.gd")
 const Board := preload("res://play/board.gd")
 const Hands := preload("res://play/hands.gd")
 const Games := preload("res://play/games.gd")
@@ -21,7 +24,7 @@ const MUTED := Color("#705161")
 const THREAD := Color("#845368")
 const BERRY := Color("#943951")
 const JAM := Color("#742b45")
-const HUB := [["Pets","pets","icon_pets"],["Toy box","toys","icon_toys"],["Kitchen","cook:meal","dish_omurice"],["Pantry","pantry","dish_shortcake"],["Garden","garden","icon_garden"],["Fishing","fish","fish_honey_koi"],["Games","arcade","icon_games"],["Notebook","notebook","icon_notebook"],["Painting","paint","icon_paint"],["Gallery","gallery","icon_photo"],["Cleaning","chores","icon_clean"],["Piano","piano","icon_piano"],["Photo","photo","icon_view"],["Letters","mail","icon_mail"],["Houses","houses","icon_house"],["Light and size","time","icon_light"],["Hide and seek","seek","icon_seek"],["Treasures","kept","crop_starflower"],["Weather","weather","icon_weather"],["Tea party","party","icon_party"],["Music box","music","icon_music"],["Her own day","routine","icon_routine"]]
+const HUB := [["Heart shop","shop","shop_box","melody"],["Outfit book","outfits","wear_carousel_shared_dress","melody"],["Today's wishes","wishes","thing_dust","melody"],["Pets","pets","icon_pets","melody"],["Toy box","toys","icon_toys","play"],["Kitchen","cook:meal","dish_omurice","make"],["Pantry","pantry","dish_shortcake","make"],["Garden","garden","icon_garden","make"],["Fishing","fish","fish_honey_koi","play"],["Games","arcade","icon_games","play"],["Notebook","notebook","icon_notebook","make"],["Painting","paint","icon_paint","make"],["Gallery","gallery","icon_photo","make"],["Cleaning","chores","icon_clean","home"],["Piano","piano","icon_piano","play"],["Photo","photo","icon_view","make"],["Letters","mail","icon_mail","melody"],["Houses","houses","icon_house","home"],["Light and size","time","icon_light","home"],["Hide and seek","seek","icon_seek","play"],["Treasures","kept","crop_starflower","melody"],["Weather","weather","icon_weather","home"],["Tea party","party","icon_party","play"],["Music box","music","icon_music","home"],["Her own day","routine","icon_routine","melody"],["Rooms","rooms","icon_run","home"],["Easy buttons","ease","icon_use","home"],["Backup","backup","trail_letter","home"]]
 
 var play # playground
 var row := {} # the furniture this was opened from
@@ -32,7 +35,7 @@ var _panel := PanelContainer.new()
 var _body := MarginContainer.new()
 var _title := Label.new()
 var _sub := Label.new()
-var _hearts := Label.new()
+var _hearts: Button
 var _back_button: Button
 var _toast := Label.new()
 var _toast_left := 0.
@@ -40,9 +43,13 @@ var _board: Board
 var _bounds := Rect2()
 var _unit := 1.
 var _emulated := false
+var _armed := true # a tap beside the paper closes it
+var _since := 0
 var _lens := Control.new()
 var _filter := 0
 var _cook := {}
+var _hubs := HubPages.new(self) # remembers which idea was shown
+var _scrolled := {} # page -> how far down it was
 
 func _ready()->void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -51,6 +58,8 @@ func _ready()->void:
 	_shade.color=Color(.25,.12,.18,.45)
 	_shade.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_shade.mouse_filter=MOUSE_FILTER_STOP
+	_shade.gui_input.connect(func(event):
+		if event is InputEventMouseButton and event.pressed and _armed and Time.get_ticks_msec()-_since>350:close())
 	add_child(_shade)
 	_panel.add_theme_stylebox_override("panel",_style(PAPER,THREAD,2,20,10))
 	add_child(_panel)
@@ -72,7 +81,8 @@ func _ready()->void:
 	_sub.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
 	names.add_child(_title)
 	names.add_child(_sub)
-	dress(_hearts,15,FONT,BERRY)
+	_hearts=btn("",open.bind("shop:today"),false,84)
+	_hearts.tooltip_text="Hearts to spend in the heart shop"
 	top.add_child(_hearts)
 	top.add_child(btn("Close",close,true,64))
 	_body.size_flags_vertical=SIZE_EXPAND_FILL
@@ -230,7 +240,7 @@ func toast(words:String)->void:
 	_toast.reset_size()
 	_toast_left=2.4
 
-func ask(words:String,yes:String,go:Callable)->void:
+func ask(words:String,yes:String,go:Callable,stop:=Callable())->void:
 	var cover:=ColorRect.new()
 	cover.color=Color(.25,.12,.18,.45)
 	cover.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -241,7 +251,9 @@ func ask(words:String,yes:String,go:Callable)->void:
 	cover.add_child(card)
 	var said:=text(words,16)
 	said.custom_minimum_size.x=280
-	var no:=btn("Keep it",cover.queue_free)
+	var no:=btn("Keep it",func():
+		cover.queue_free()
+		if stop.is_valid():stop.call())
 	card.add_child(column([said,line([no,btn(yes,func():
 		cover.queue_free()
 		go.call(),true)])],12))
@@ -283,6 +295,12 @@ func open(id:String,from:={})->void:
 		show()
 	elif not page.is_empty() and page!=id:_back.append(page)
 	_show_page(id)
+
+## A list comes back to where it was left.
+func _restore(id:String)->void:
+	await get_tree().process_frame
+	var now_:=_scroll_of(_body) if page==id else null
+	if now_ and _scrolled.has(id):now_.scroll_vertical=_scrolled[id]
 
 func go_back()->void:
 	if _back.is_empty():
@@ -343,15 +361,21 @@ func _process(dt:float)->void:
 	if is_instance_valid(_board) and not _board.hint.is_empty():
 		_sub.text=_board.hint
 		_sub.show()
-	_hearts.text="%d hearts"%play.store.data.hearts
+	_hearts.text="%d hearts"%play.store.purse()
 
 func _show_page(id:String)->void:
+	var old:=_scroll_of(_body) if not page.is_empty() else null
+	if old:_scrolled[page]=old.scroll_vertical
 	_leave()
 	page=id
+	_armed=id.get_slice(":",0) not in ["paint","notebook","game","recipe","clean","fish","piano","garden","box","photo"]
+	_since=Time.get_ticks_msec()
+	_restore.call_deferred(id)
 	var arg:=id.get_slice(":",1) if ":" in id else ""
 	_back_button.text="Back" if not _back.is_empty() or id!="hub" else "Room"
 	match id.get_slice(":",0):
-		"hub":_hub()
+		"hub","rooms","ease","backup":_hubs.show(id.get_slice(":",0),arg)
+		"shop","item","box","outfits","outfit":ShopPages.new(self).show(id.get_slice(":",0),arg)
 		"cook":_recipes(arg)
 		"recipe":_recipe(arg)
 		"pantry":_pantry()
@@ -360,12 +384,15 @@ func _show_page(id:String)->void:
 			var g:=Garden.new()
 			g.garden=play
 			_host(g,"Garden",Callable())
+			_body.remove_child(g)
+			_body.add_child(column([g,line([btn("Water all",func():toast("%d drank it up"%play.care(false)),false,100),btn("Pick all",func():toast("Picked %d"%play.care(true)),false,100),
+				btn("Plant the same again",func():toast("%d pots sown"%play.replant()),false,170)])]))
 		"fish":_pond()
 		"album":_album()
 		"chores":_chores()
 		"clean":_scrub(arg)
 		"toys":_toys()
-		"pets","pet","pet_food","pet_wear","pet_colour","pet_tricks":PetPages.new(self).show(id.get_slice(":",0),arg)
+		"pets","pet","pet_food","pet_wear","pet_colour","pet_tricks","pet_trail":PetPages.new(self).show(id.get_slice(":",0),arg)
 		"arcade":_arcade()
 		"game":_game(arg)
 		"piano":_host(Piano.new(),"Little piano",Callable())
@@ -437,28 +464,26 @@ func _stage(b:Board,title:String,done:Callable,more:=[])->void:
 			if is_instance_valid(b) and b.is_inside_tree() and _board==b:done.call(stars_,points))
 
 # --- pages -----------------------------------------------------------------
-func _hub()->void:
-	var cards:=[]
-	for h in HUB:cards.append(tile(art(h[2]),h[0],open.bind(h[1])))
-	cards.append(tile(art("thing_chick"),"Chick friend",func():
-		play.set_chick(not play.store.data.chick)
-		toast("The chick follows Melody" if play.store.data.chick else "The chick went home")))
-	cards.append(tile(art("thing_dust"),"Today's wishes",open.bind("wishes"),"%d of 3 done"%play.store.data.claimed.size()))
-	var l:int=play.store.level()
-	var to_go:="" if l>=Things.LEVELS.size()-1 else ", %d hearts to the next"%(play.store.need(l+1)-play.store.data.hearts)
-	_fill("Things to do",Things.LEVELS[l]+to_go,grid(cards))
+func _hub()->void:_hubs.show("hub","")
+
+## Puts a toy into the room in front of her.
+func toss(id:String)->bool:
+	var her:Node3D=play.hero()
+	var ahead:=her.global_basis.z.normalized()
+	if not play.toys.add(id,her.global_position+Vector3(0,1.15,0)+ahead*.35,ahead*1.1+Vector3(0,1.6,0)):return false
+	play.main.room.play_emote("cheer")
+	return true
 
 ## Toys with weight. A tap tosses one into the room; the colour goes on the next.
 func _toys()->void:
 	var t:Node3D=play.toys
 	var cards:=[]
-	for id in Things.TOYS:
+	var toys:=Things.TOYS.keys().filter(func(id):return not "_" in id or "keep:"+id in play.store.data.owned)
+	toys.sort_custom(func(a,b):return "_" in a and not "_" in b)
+	for id in toys:
 		cards.append(tile(art("toy_"+id),Things.TOYS[id][0],func():
-			var her:Node3D=play.hero()
-			var ahead:=her.global_basis.z.normalized()
-			if t.add(id,her.global_position+Vector3(0,1.15,0)+ahead*.35,ahead*1.1+Vector3(0,1.6,0)):
-				close()
-				play.main.room.play_emote("cheer")))
+			if toss(id):close()))
+	cards.append(tile(art("shop_box"),"More in the shop",open.bind("shop:keep")))
 	var colours:=line([])
 	for c in t.PALETTE:
 		var words:=c as String
@@ -473,6 +498,9 @@ func _toys()->void:
 	if is_instance_valid(t.last):buttons.append(btn("Put %s away"%Things.TOYS[t.last.get_meta("toy")[0]][0].to_lower(),func():
 		t.tidy(t.last)
 		_show_page("toys"),false,150))
+	if not t.away.is_empty():buttons.append(btn("Bring them back",func():
+		t.bring_back()
+		_show_page("toys"),false,140))
 	if not t.bodies.is_empty():buttons.append(btn("Tidy all",func():
 		t.tidy()
 		_show_page("toys"),false,96))
@@ -491,6 +519,10 @@ func _recipes(kind:String)->void:
 		var lacks:Array=play.lacking(id)
 		cards.append(tile(art("dish_"+id),Things.DISHES[id][0],open.bind("recipe:"+id),"needs "+_named(lacks) if not lacks.is_empty() else ("best: %d stars"%got if got else "new"),not lacks.is_empty()))
 	_fill("Kitchen","Pick a recipe. Some want things from the garden or the pond.",column([line(tabs),grid(cards)]))
+	var last:String=play.store.data.last.get("dish","")
+	if last!="" and play.lacking(last).is_empty():tabs[0].get_parent().add_child(btn("Cook the last one again",func():
+		_cook={"id":last,"step":0,"sum":0}
+		_next_step(),true,180))
 
 func _named(ids:Array)->String:
 	return ", ".join(ids.map(func(i):return "a fish" if i=="fish" else Things.CROPS[i][0].to_lower()))
@@ -865,7 +897,7 @@ func _wishes()->void:
 	for i in play.store.wishes():
 		var w:Array=Things.WISHES[i]
 		var done:bool=i in data.claimed
-		cards.append(tile(art("crop_starflower"),w[2],func():toast("Five hearts for each wish"),"done" if done else "%d of %d"%[mini(w[1],data.counts.get(w[0],0)),w[1]],not done,Vector2(230,140)))
+		cards.append(tile(art("crop_starflower"),w[2],(func():toast("Five hearts, done!")) if done else _hubs.wish.bind(w[0]),"done" if done else "%d of %d"%[mini(w[1],data.counts.get(w[0],0)),w[1]],not done,Vector2(230,140)))
 	_fill("Today's wishes","Three new ones every day, five hearts each",grid(cards))
 
 func _kept()->void:

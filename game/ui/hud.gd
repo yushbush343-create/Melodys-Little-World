@@ -406,6 +406,9 @@ func open_play(page: String, row := {}) -> void:
 	play_sheet.open(page,row)
 
 func close_menu() -> bool:
+	if play_pad and play_pad.wheel.visible:
+		play_pad.wheel.close()
+		return true
 	if play_sheet and play_sheet.visible:
 		play_sheet.go_back()
 		return true
@@ -421,7 +424,7 @@ func close_menu() -> bool:
 	return true
 
 func is_menu_open() -> bool:
-	return (play_sheet and play_sheet.visible) or (is_instance_valid(_menu) and _menu.visible) or (is_instance_valid(_phase1) and _phase1.visible) or (is_instance_valid(_phase2) and _phase2.visible)
+	return (play_sheet and play_sheet.visible) or (play_pad and play_pad.wheel.visible) or (is_instance_valid(_menu) and _menu.visible) or (is_instance_valid(_phase1) and _phase1.visible) or (is_instance_valid(_phase2) and _phase2.visible)
 
 func _make_label(label: Label, font: Font, font_size: int, color: Color, area: Rect2) -> void:
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -617,6 +620,9 @@ func _layout() -> void:
 
 	if play_sheet:
 		play_sheet.arrange(bounds,unit)
+		if play_pad.play.store.data.left:
+			for c in [stick,_animate_button,_wave_button,_jump_button]:
+				if is_instance_valid(c):c.position.x=w-c.position.x-c.size.x
 		play_pad.arrange(_sheet.size,motion_y)
 	if is_instance_valid(_menu):
 		_safe_bounds = bounds

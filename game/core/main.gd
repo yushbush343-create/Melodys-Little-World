@@ -11,6 +11,7 @@ const SoundScript = preload("res://core/cozy_sound.gd")
 const Collection = preload("res://scene/character_collection.gd")
 const Motion = preload("res://scene/character_motion.gd")
 const Atelier = preload("res://scene/atelier_actor.gd")
+const Backup := preload("res://play/backup.gd")
 const PlayScript = preload("res://play/playground.gd")
 const Houses = preload("res://play/houses.gd")
 const WardrobeScript = preload("res://scene/wardrobe.gd")
@@ -61,9 +62,12 @@ var mouse_start := Vector2.ZERO
 var mouse_last := Vector2.ZERO
 var mouse_drag := false
 var mouse_active := false
+var _hold := 0. # counts down while a finger rests on Melody
+var _hold_at := Vector2.ZERO
 
 func _ready() -> void:
 	Engine.max_fps = 60
+	Backup.finish() # a copy chosen last time takes its place before anything is read
 	room = RoomScript.new()
 	room.name = "Bedroom"
 	add_child(room)
@@ -445,7 +449,12 @@ func _refresh_wardrobe()->void:
 	if wardrobe==null or not is_instance_valid(hud):return
 	var atelier:Atelier=room.get_atelier()
 	if atelier:
-		hud.set_wardrobe_context(atelier.get_options(),atelier.get_color_parts(),atelier.get_wardrobe_state())
+		var options_:=atelier.get_options()
+		# Dream sets show up once they are bought, or when she already wears them.
+		var worn:Dictionary=room.get_character_design().get("shared",{})
+		if play:
+			for row in options_:row.choices=row.choices.filter(func(c):return play.store.has_wear(row.slot,c.id) or worn.get(row.slot)==c.id)
+		hud.set_wardrobe_context(options_,atelier.get_color_parts(),atelier.get_wardrobe_state())
 		return
 	room.refresh_character_render_layer()
 	hud.set_wardrobe_context(wardrobe.get_options(),wardrobe.get_color_parts(),wardrobe.get_state())
@@ -924,6 +933,7 @@ func _process(delta:float)->void:
 		if rig.view_name!="free":
 			room.steer(motion)
 			if play and play.walk_through(motion):return
+	_holding(delta)
 	if _studio_active:_update_portrait()
 	if not _loading_model.is_empty():_finish_loading_model()
 	if _dirty:
@@ -1052,6 +1062,40 @@ func _tap(where:Vector2)->void:
 		if point is Vector3 and room.set_character_target(point):
 			sound.feedback("select")
 
+## Starts the game again, with what is on the phone now.
+func restart()->void:
+	_save_room(false)
+	play.store.save()
+	get_tree().reload_current_scene.call_deferred()
+
+## True when the point is on Melody herself.
+func _over_her(where:Vector2)->bool:
+	if rig.view_name in ["first","free"]:return false
+	var from:=rig.project_ray_origin(where)
+	var way:=rig.project_ray_normal(where)
+	var tall:float=room.get_tall()
+	var low:Vector3=room.get_character().global_position+Vector3(0,.15*tall,0)
+	var near:=Geometry3D.get_closest_points_between_segments(low,low+Vector3(0,.95*tall,0),from,from+way*40.)
+	return near[0].distance_to(near[1])<.33*tall
+
+func _press(where:Vector2)->void:
+	_hold=.42 if play and not editing and not _studio_active and _over_her(where) else 0.
+	_hold_at=where
+
+func _holding(dt:float)->void:
+	if _hold<=0.:return
+	if gesture_cancelled or mouse_drag or touches.size()!=1 and not mouse_active:
+		_hold=0.
+		return
+	_hold-=dt
+	if _hold>0.:return
+	touches.clear()
+	touch_start.clear()
+	gesture_cancelled=true
+	mouse_active=false
+	var pad:Control=hud.play_pad
+	pad.wheel.open(pad.get_global_transform().affine_inverse()*_hold_at)
+
 func go_to_room(dest:int)->bool:
 	var view:String=rig.view_name
 	_commit_plan(House.pack(_capture_state()),dest)
@@ -1175,6 +1219,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				gesture_cancelled = false
 			touches[event.index] = event.position
 			touch_start[event.index] = event.position
+			if touches.size()==1:_press(event.position)
 			if touches.size() > 1:
 				placement.clear_preview()
 				gesture_cancelled = true
@@ -1221,6 +1266,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.button_index == MOUSE_BUTTON_LEFT:
 			if event.pressed:
 				mouse_start = event.position
+				_press(event.position)
 				mouse_last = event.position
 				mouse_drag = false
 				mouse_active = true

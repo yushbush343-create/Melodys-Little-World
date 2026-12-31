@@ -5,6 +5,8 @@ const Things := preload("res://play/things.gd")
 const CREAM := "#FFF7E8"
 const GOLD := "#E9A24C"
 const V := Vector3.ZERO
+const Motifs := preload("res://scripts/atelier_motifs.gd")
+var unit := 1. # metres in one step of this tailor
 
 func make(kind:String,id:String)->Node3D:
 	start({"Strawberry":"#EE4F68","Seeds":"#FFE39A","Leaves":"#6FAE62","Candy swirl":"#F28BA6","Candy white":"#FFF9F2"})
@@ -18,6 +20,18 @@ func make(kind:String,id:String)->Node3D:
 	finish()
 	for m in piece.find_children("*","MeshInstance3D",true,false):m.layers=1
 	return piece
+
+## One of Melody's little motifs, sewn into this piece.
+func charm(id:String,p:Vector3,size:float,spin:=V,thick:=1.)->void:
+	var m:=Motifs.new()
+	for part in Motifs.PAINT:
+		if not cloth.has(part):cloth[part]=_material(part,Color(Motifs.PAINT[part]))
+	m.piece=piece
+	m.node=node
+	m.cloth=cloth
+	m._geo=_geo
+	m.at=at*Transform3D(Basis.from_scale(Vector3.ONE/unit),V)
+	m.motif(id,X(p*unit,spin),size*unit,thick)
 
 ## Names a colour once, then hands its part name to the kit.
 func c(hex:String,surface:="Soft")->String:

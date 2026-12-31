@@ -481,6 +481,58 @@
 				"Satin accent": "#FFE14D",
 				"Lace": "#FFFDFB"
 			}
+		],
+		"carousel": [
+			"Carousel tiered dress",
+			{
+				"Satin main": "#F58FA8",
+				"Lace": "#FFFDFB",
+				"Gold trim": "#E8BD62",
+				"Popcorn box": "#F0566F",
+				"Porcelain": "#FFFDFA",
+				"Popcorn": "#FFF3CF",
+				"Petal hearts": "#F8C44E",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Satin light": "#FFF6E6",
+				"Balloon light": "#FFF3E4",
+				"Balloon": "#FF9FBE",
+				"Basket": "#C08A55",
+				"Heart": "#F56F95",
+				"Shiny pony": "#FFF9F2",
+				"Mane": "#F58FA8",
+				"Saddle": "#8A5FA8",
+				"Satin accent": "#F6C85F"
+			}
+		],
+		"clouddragon": [
+			"Cloud dragon ball gown",
+			{
+				"Velvet dark": "#3F7E8C",
+				"Satin main": "#7FD0C8",
+				"Glass tulle": "#7FD0C8",
+				"Lace": "#FFFDFB",
+				"Gold trim": "#EBC36B",
+				"Glow paper": "#FF9C7A",
+				"Lantern ribs": "#C9464F",
+				"Bamboo": "#D9A96B",
+				"Crust": "#D9964F",
+				"Bun": "#FFFAF2",
+				"Bun blush": "#FFB3BE",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Fluff white": "#FFFFFF",
+				"Leaves": "#7CC08A",
+				"Glow gem": "#BFF6FF",
+				"Pearl beads": "#FFF9F2",
+				"Shiny dragon": "#8EDDD0",
+				"Dragon mane": "#F7A1A8",
+				"Dragon belly": "#FFF3D6",
+				"Fluff clouds": "#FFFFFF",
+				"Satin accent": "#F7A1A8"
+			}
 		]
 	},
 	"shared_hat": {
@@ -930,6 +982,53 @@
 				"Melon rind": "#6CC079",
 				"Melon seeds": "#40302C"
 			}
+		],
+		"carousel": [
+			"Carousel plush hat",
+			{
+				"Shiny pony": "#FFF9F2",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Gold trim": "#E8BD62",
+				"Mane": "#F58FA8",
+				"Saddle": "#8A5FA8",
+				"Fluff trim": "#FFF6E6",
+				"Popcorn box": "#F0566F",
+				"Porcelain": "#FFFDFA",
+				"Popcorn": "#FFF3CF",
+				"Petal hearts": "#F8C44E",
+				"Balloon light": "#FFF3E4",
+				"Balloon": "#FF9FBE",
+				"Basket": "#C08A55",
+				"Heart": "#F56F95",
+				"Satin accent": "#F6C85F"
+			}
+		],
+		"clouddragon": [
+			"Cloud dragon bucket hat",
+			{
+				"Satin main": "#7FD0C8",
+				"Satin light": "#F4FFFB",
+				"Satin accent": "#F7A1A8",
+				"Shiny dragon": "#8EDDD0",
+				"Dragon mane": "#F7A1A8",
+				"Dragon belly": "#FFF3D6",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Gold trim": "#EBC36B",
+				"Fluff clouds": "#FFFFFF",
+				"Pearl beads": "#FFF9F2",
+				"Glow paper": "#FF9C7A",
+				"Lantern ribs": "#C9464F",
+				"Bamboo": "#D9A96B",
+				"Crust": "#D9964F",
+				"Bun": "#FFFAF2",
+				"Bun blush": "#FFB3BE",
+				"Fluff white": "#FFFFFF",
+				"Leaves": "#7CC08A"
+			}
 		]
 	},
 	"shared_halo": {
@@ -1353,6 +1452,52 @@
 				"Melon seeds": "#40302C",
 				"Lemon rind": "#F8C62E",
 				"Lemon": "#FFE14D"
+			}
+		],
+		"carousel": [
+			"Carousel flower crown halo",
+			{
+				"Stem": "#7BB36A",
+				"Leaves": "#7CC08A",
+				"Shiny pony": "#FFF9F2",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Gold trim": "#E8BD62",
+				"Mane": "#F58FA8",
+				"Saddle": "#8A5FA8",
+				"Balloon light": "#FFF3E4",
+				"Balloon": "#FF9FBE",
+				"Basket": "#C08A55",
+				"Heart": "#F56F95",
+				"Popcorn box": "#F0566F",
+				"Porcelain": "#FFFDFA",
+				"Popcorn": "#FFF3CF",
+				"Petal hearts": "#F8C44E",
+				"Glow gem": "#FFE9A0"
+			}
+		],
+		"clouddragon": [
+			"Cloud dragon twin ring halo",
+			{
+				"Glow gem": "#BFF6FF",
+				"Pearl beads": "#FFF9F2",
+				"Shiny dragon": "#8EDDD0",
+				"Dragon mane": "#F7A1A8",
+				"Dragon belly": "#FFF3D6",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Gold trim": "#EBC36B",
+				"Fluff clouds": "#FFFFFF",
+				"Bamboo": "#D9A96B",
+				"Crust": "#D9964F",
+				"Bun": "#FFFAF2",
+				"Bun blush": "#FFB3BE",
+				"Fluff white": "#FFFFFF",
+				"Leaves": "#7CC08A",
+				"Glow paper": "#FF9C7A",
+				"Lantern ribs": "#C9464F"
 			}
 		]
 	},
@@ -1811,6 +1956,53 @@
 				"Melon rind": "#6CC079",
 				"Melon seeds": "#40302C"
 			}
+		],
+		"carousel": [
+			"Carousel balloon bunch",
+			{
+				"Satin light": "#FFF6E6",
+				"Shiny pony": "#FFF9F2",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Gold trim": "#E8BD62",
+				"Mane": "#F58FA8",
+				"Saddle": "#8A5FA8",
+				"Satin main": "#F58FA8",
+				"Balloon light": "#FFF3E4",
+				"Balloon": "#FF9FBE",
+				"Basket": "#C08A55",
+				"Heart": "#F56F95",
+				"Popcorn box": "#F0566F",
+				"Porcelain": "#FFFDFA",
+				"Popcorn": "#FFF3CF",
+				"Petal hearts": "#F8C44E",
+				"Satin accent": "#F6C85F",
+				"Shiny boots": "#F58FA8"
+			}
+		],
+		"clouddragon": [
+			"Cloud dragon feather wings",
+			{
+				"Satin light": "#F4FFFB",
+				"Gold trim": "#EBC36B",
+				"Satin main": "#7FD0C8",
+				"Satin accent": "#F7A1A8",
+				"Shiny dragon": "#8EDDD0",
+				"Dragon mane": "#F7A1A8",
+				"Dragon belly": "#FFF3D6",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Fluff clouds": "#FFFFFF",
+				"Pearl beads": "#FFF9F2",
+				"Bamboo": "#D9A96B",
+				"Crust": "#D9964F",
+				"Bun": "#FFFAF2",
+				"Bun blush": "#FFB3BE",
+				"Fluff white": "#FFFFFF",
+				"Leaves": "#7CC08A"
+			}
 		]
 	},
 	"shared_neck": {
@@ -2207,6 +2399,50 @@
 				"Cream": "#FFF8EC",
 				"Lemon": "#FFE14D"
 			}
+		],
+		"carousel": [
+			"Carousel lace collar",
+			{
+				"Lace": "#FFFDFB",
+				"Satin main": "#F58FA8",
+				"Pearl beads": "#FFF9F2",
+				"Gold trim": "#E8BD62",
+				"Shiny pony": "#FFF9F2",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Mane": "#F58FA8",
+				"Saddle": "#8A5FA8",
+				"Satin accent": "#F6C85F",
+				"Balloon light": "#FFF3E4",
+				"Balloon": "#FF9FBE",
+				"Basket": "#C08A55",
+				"Heart": "#F56F95"
+			}
+		],
+		"clouddragon": [
+			"Cloud dragon pearl strands",
+			{
+				"Glow gem": "#BFF6FF",
+				"Pearl beads": "#FFF9F2",
+				"Satin light": "#F4FFFB",
+				"Bamboo": "#D9A96B",
+				"Crust": "#D9964F",
+				"Bun": "#FFFAF2",
+				"Bun blush": "#FFB3BE",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Fluff white": "#FFFFFF",
+				"Leaves": "#7CC08A",
+				"Shiny dragon": "#8EDDD0",
+				"Dragon mane": "#F7A1A8",
+				"Dragon belly": "#FFF3D6",
+				"Gold trim": "#EBC36B",
+				"Fluff clouds": "#FFFFFF",
+				"Glow paper": "#FF9C7A",
+				"Lantern ribs": "#C9464F"
+			}
 		]
 	},
 	"shared_face": {
@@ -2599,6 +2835,47 @@
 				"Melon seeds": "#40302C",
 				"Lemon rind": "#F8C62E",
 				"Lemon": "#FFE14D"
+			}
+		],
+		"carousel": [
+			"Carousel sparkle shades",
+			{
+				"Gold trim": "#E8BD62",
+				"Glass lenses": "#FFE9A0",
+				"Balloon light": "#FFF3E4",
+				"Balloon": "#FF9FBE",
+				"Basket": "#C08A55",
+				"Heart": "#F56F95",
+				"Popcorn box": "#F0566F",
+				"Porcelain": "#FFFDFA",
+				"Popcorn": "#FFF3CF",
+				"Petal hearts": "#F8C44E",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Glow gem": "#FFE9A0"
+			}
+		],
+		"clouddragon": [
+			"Cloud dragon glasses",
+			{
+				"Shiny lenses": "#3F7E8C",
+				"Glass lenses": "#BFF6FF",
+				"Bamboo": "#D9A96B",
+				"Crust": "#D9964F",
+				"Bun": "#FFFAF2",
+				"Bun blush": "#FFB3BE",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Fluff white": "#FFFFFF",
+				"Leaves": "#7CC08A",
+				"Pearl beads": "#FFF9F2",
+				"Shiny dragon": "#8EDDD0",
+				"Dragon mane": "#F7A1A8",
+				"Dragon belly": "#FFF3D6",
+				"Gold trim": "#EBC36B",
+				"Fluff clouds": "#FFFFFF"
 			}
 		]
 	},
@@ -3022,6 +3299,52 @@
 				"Melon rind": "#6CC079",
 				"Melon seeds": "#40302C"
 			}
+		],
+		"carousel": [
+			"Carousel dangling hairpin",
+			{
+				"Gold trim": "#E8BD62",
+				"Shiny pony": "#FFF9F2",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Mane": "#F58FA8",
+				"Saddle": "#8A5FA8",
+				"Popcorn box": "#F0566F",
+				"Porcelain": "#FFFDFA",
+				"Popcorn": "#FFF3CF",
+				"Petal hearts": "#F8C44E",
+				"Balloon light": "#FFF3E4",
+				"Balloon": "#FF9FBE",
+				"Basket": "#C08A55",
+				"Heart": "#F56F95",
+				"Pearl beads": "#FFF9F2"
+			}
+		],
+		"clouddragon": [
+			"Cloud dragon barrettes",
+			{
+				"Satin main": "#7FD0C8",
+				"Gold trim": "#EBC36B",
+				"Shiny dragon": "#8EDDD0",
+				"Dragon mane": "#F7A1A8",
+				"Dragon belly": "#FFF3D6",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Fluff clouds": "#FFFFFF",
+				"Pearl beads": "#FFF9F2",
+				"Satin light": "#F4FFFB",
+				"Bamboo": "#D9A96B",
+				"Crust": "#D9964F",
+				"Bun": "#FFFAF2",
+				"Bun blush": "#FFB3BE",
+				"Fluff white": "#FFFFFF",
+				"Leaves": "#7CC08A",
+				"Satin accent": "#F7A1A8",
+				"Glow paper": "#FF9C7A",
+				"Lantern ribs": "#C9464F"
+			}
 		]
 	},
 	"shared_wrist": {
@@ -3405,6 +3728,41 @@
 				"Melon seeds": "#40302C",
 				"Lemon rind": "#F8C62E",
 				"Lemon": "#FFE14D"
+			}
+		],
+		"carousel": [
+			"Carousel bangles",
+			{
+				"Satin main": "#F58FA8",
+				"Gold trim": "#E8BD62",
+				"Satin accent": "#F6C85F",
+				"Glow gem": "#FFE9A0",
+				"Shiny pony": "#FFF9F2",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Mane": "#F58FA8",
+				"Saddle": "#8A5FA8"
+			}
+		],
+		"clouddragon": [
+			"Cloud dragon ribbon cuffs",
+			{
+				"Lace": "#FFFDFB",
+				"Satin main": "#7FD0C8",
+				"Satin accent": "#F7A1A8",
+				"Bamboo": "#D9A96B",
+				"Crust": "#D9964F",
+				"Bun": "#FFFAF2",
+				"Bun blush": "#FFB3BE",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Fluff white": "#FFFFFF",
+				"Leaves": "#7CC08A",
+				"Glow paper": "#FF9C7A",
+				"Lantern ribs": "#C9464F",
+				"Gold trim": "#EBC36B"
 			}
 		]
 	},
@@ -3821,6 +4179,45 @@
 				"Melon rind": "#6CC079",
 				"Melon seeds": "#40302C",
 				"Satin accent": "#FFE14D"
+			}
+		],
+		"carousel": [
+			"Carousel plush slippers",
+			{
+				"Fluff main": "#F58FA8",
+				"Satin light": "#FFF6E6",
+				"Fluff trim": "#FFF6E6",
+				"Shiny pony": "#FFF9F2",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Gold trim": "#E8BD62",
+				"Mane": "#F58FA8",
+				"Saddle": "#8A5FA8",
+				"Balloon light": "#FFF3E4",
+				"Balloon": "#FF9FBE",
+				"Basket": "#C08A55",
+				"Heart": "#F56F95"
+			}
+		],
+		"clouddragon": [
+			"Cloud dragon ribbon slippers",
+			{
+				"Satin main": "#7FD0C8",
+				"Satin light": "#F4FFFB",
+				"Satin accent": "#F7A1A8",
+				"Bamboo": "#D9A96B",
+				"Crust": "#D9964F",
+				"Bun": "#FFFAF2",
+				"Bun blush": "#FFB3BE",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Fluff white": "#FFFFFF",
+				"Leaves": "#7CC08A",
+				"Glow paper": "#FF9C7A",
+				"Lantern ribs": "#C9464F",
+				"Gold trim": "#EBC36B"
 			}
 		]
 	},
@@ -4288,6 +4685,56 @@
 			},
 			"rings",
 			14
+		],
+		"carousel": [
+			"Carousel aura",
+			{
+				"Shiny pony": "#FFF9F2",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Gold trim": "#E8BD62",
+				"Mane": "#F58FA8",
+				"Saddle": "#8A5FA8",
+				"Balloon light": "#FFF3E4",
+				"Balloon": "#FF9FBE",
+				"Basket": "#C08A55",
+				"Heart": "#F56F95",
+				"Glow gem": "#FFE9A0",
+				"Popcorn box": "#F0566F",
+				"Porcelain": "#FFFDFA",
+				"Popcorn": "#FFF3CF",
+				"Petal hearts": "#F8C44E",
+				"Glow light": "#FFE9A0"
+			},
+			"drift",
+			15
+		],
+		"clouddragon": [
+			"Cloud dragon aura",
+			{
+				"Shiny dragon": "#8EDDD0",
+				"Dragon mane": "#F7A1A8",
+				"Dragon belly": "#FFF3D6",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Gold trim": "#EBC36B",
+				"Fluff clouds": "#FFFFFF",
+				"Pearl beads": "#FFF9F2",
+				"Glow paper": "#FF9C7A",
+				"Lantern ribs": "#C9464F",
+				"Glow gem": "#BFF6FF",
+				"Bamboo": "#D9A96B",
+				"Crust": "#D9964F",
+				"Bun": "#FFFAF2",
+				"Bun blush": "#FFB3BE",
+				"Fluff white": "#FFFFFF",
+				"Leaves": "#7CC08A",
+				"Glow light": "#BFF6FF"
+			},
+			"spiral",
+			14
 		]
 	},
 	"shared_eyes": {
@@ -4505,6 +4952,24 @@
 				"Glow shine": "#FFFFFF",
 				"Eyelashes": "#3A2B35",
 				"Glow gem": "#FFF3A0"
+			}
+		],
+		"carousel": [
+			"Carousel eyes",
+			{
+				"Glow iris": "#FFE9A0",
+				"Glow shine": "#FFFFFF",
+				"Eyelashes": "#3A2B35",
+				"Satin accent": "#F6C85F"
+			}
+		],
+		"clouddragon": [
+			"Cloud dragon eyes",
+			{
+				"Glow iris": "#BFF6FF",
+				"Glow shine": "#FFFFFF",
+				"Eyelashes": "#3A2B35",
+				"Glow gem": "#BFF6FF"
 			}
 		]
 	},
@@ -4973,6 +5438,55 @@
 				"Leaves": "#7CC08A",
 				"Satin accent": "#FFE14D"
 			}
+		],
+		"carousel": [
+			"Carousel fairy veil",
+			{
+				"Glass tulle": "#F58FA8",
+				"Glow gem": "#FFE9A0",
+				"Shiny pony": "#FFF9F2",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Gold trim": "#E8BD62",
+				"Mane": "#F58FA8",
+				"Saddle": "#8A5FA8",
+				"Popcorn box": "#F0566F",
+				"Porcelain": "#FFFDFA",
+				"Popcorn": "#FFF3CF",
+				"Petal hearts": "#F8C44E",
+				"Balloon light": "#FFF3E4",
+				"Balloon": "#FF9FBE",
+				"Basket": "#C08A55",
+				"Heart": "#F56F95",
+				"Pearl beads": "#FFF9F2",
+				"Satin accent": "#F6C85F"
+			}
+		],
+		"clouddragon": [
+			"Cloud dragon petal capelet",
+			{
+				"Satin light": "#F4FFFB",
+				"Satin main": "#7FD0C8",
+				"Satin accent": "#F7A1A8",
+				"Bamboo": "#D9A96B",
+				"Crust": "#D9964F",
+				"Bun": "#FFFAF2",
+				"Bun blush": "#FFB3BE",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Fluff white": "#FFFFFF",
+				"Leaves": "#7CC08A",
+				"Glow paper": "#FF9C7A",
+				"Lantern ribs": "#C9464F",
+				"Gold trim": "#EBC36B",
+				"Shiny dragon": "#8EDDD0",
+				"Dragon mane": "#F7A1A8",
+				"Dragon belly": "#FFF3D6",
+				"Fluff clouds": "#FFFFFF",
+				"Pearl beads": "#FFF9F2"
+			}
 		]
 	},
 	"shared_waist": {
@@ -5420,6 +5934,51 @@
 				"Melon seeds": "#40302C",
 				"Lemon rind": "#F8C62E",
 				"Lemon": "#FFE14D"
+			}
+		],
+		"carousel": [
+			"Carousel garland belt",
+			{
+				"Stem": "#7BB36A",
+				"Leaves": "#7CC08A",
+				"Shiny pony": "#FFF9F2",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Gold trim": "#E8BD62",
+				"Mane": "#F58FA8",
+				"Saddle": "#8A5FA8",
+				"Balloon light": "#FFF3E4",
+				"Balloon": "#FF9FBE",
+				"Basket": "#C08A55",
+				"Heart": "#F56F95",
+				"Popcorn box": "#F0566F",
+				"Porcelain": "#FFFDFA",
+				"Popcorn": "#FFF3CF",
+				"Petal hearts": "#F8C44E",
+				"Satin accent": "#F6C85F"
+			}
+		],
+		"clouddragon": [
+			"Cloud dragon charm chain",
+			{
+				"Pearl beads": "#FFF9F2",
+				"Gold trim": "#EBC36B",
+				"Shiny dragon": "#8EDDD0",
+				"Dragon mane": "#F7A1A8",
+				"Dragon belly": "#FFF3D6",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Fluff clouds": "#FFFFFF",
+				"Bamboo": "#D9A96B",
+				"Crust": "#D9964F",
+				"Bun": "#FFFAF2",
+				"Bun blush": "#FFB3BE",
+				"Fluff white": "#FFFFFF",
+				"Leaves": "#7CC08A",
+				"Glow paper": "#FF9C7A",
+				"Lantern ribs": "#C9464F"
 			}
 		]
 	},
@@ -5869,6 +6428,50 @@
 				"Leaves": "#7CC08A",
 				"Velvet dark": "#4E9A5B"
 			}
+		],
+		"carousel": [
+			"Carousel fluffy tail",
+			{
+				"Fluff main": "#F58FA8",
+				"Fluff trim": "#FFF6E6",
+				"Satin accent": "#F6C85F",
+				"Shiny pony": "#FFF9F2",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Gold trim": "#E8BD62",
+				"Mane": "#F58FA8",
+				"Saddle": "#8A5FA8",
+				"Balloon light": "#FFF3E4",
+				"Balloon": "#FF9FBE",
+				"Basket": "#C08A55",
+				"Heart": "#F56F95"
+			}
+		],
+		"clouddragon": [
+			"Cloud dragon puff tail",
+			{
+				"Fluff main": "#7FD0C8",
+				"Fluff trim": "#F4FFFB",
+				"Shiny dragon": "#8EDDD0",
+				"Dragon mane": "#F7A1A8",
+				"Dragon belly": "#FFF3D6",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Gold trim": "#EBC36B",
+				"Fluff clouds": "#FFFFFF",
+				"Pearl beads": "#FFF9F2",
+				"Glow paper": "#FF9C7A",
+				"Lantern ribs": "#C9464F",
+				"Bamboo": "#D9A96B",
+				"Crust": "#D9964F",
+				"Bun": "#FFFAF2",
+				"Bun blush": "#FFB3BE",
+				"Fluff white": "#FFFFFF",
+				"Leaves": "#7CC08A",
+				"Satin accent": "#F7A1A8"
+			}
 		]
 	},
 	"shared_earring": {
@@ -6200,6 +6803,40 @@
 				"Satin accent": "#FFE14D",
 				"Satin main": "#FF8A80"
 			}
+		],
+		"carousel": [
+			"Carousel hoops",
+			{
+				"Gold trim": "#E8BD62",
+				"Popcorn box": "#F0566F",
+				"Porcelain": "#FFFDFA",
+				"Popcorn": "#FFF3CF",
+				"Petal hearts": "#F8C44E",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Balloon light": "#FFF3E4",
+				"Balloon": "#FF9FBE",
+				"Basket": "#C08A55",
+				"Heart": "#F56F95"
+			}
+		],
+		"clouddragon": [
+			"Cloud dragon bow earrings",
+			{
+				"Satin accent": "#F7A1A8",
+				"Glow paper": "#FF9C7A",
+				"Lantern ribs": "#C9464F",
+				"Gold trim": "#EBC36B",
+				"Shiny dragon": "#8EDDD0",
+				"Dragon mane": "#F7A1A8",
+				"Dragon belly": "#FFF3D6",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Fluff clouds": "#FFFFFF",
+				"Pearl beads": "#FFF9F2"
+			}
 		]
 	},
 	"shared_mouth": {
@@ -6527,6 +7164,31 @@
 				"Blush": "#FFA9B8",
 				"Glow gem": "#FFF3A0",
 				"Satin accent": "#FFE14D",
+				"Pearl beads": "#FFF9F2"
+			}
+		],
+		"carousel": [
+			"Carousel party whistle",
+			{
+				"Lace": "#FFFDFB",
+				"Satin main": "#F58FA8",
+				"Satin light": "#FFF6E6",
+				"Balloon light": "#FFF3E4",
+				"Balloon": "#FF9FBE",
+				"Gold trim": "#E8BD62",
+				"Basket": "#C08A55",
+				"Heart": "#F56F95",
+				"Satin accent": "#F6C85F"
+			}
+		],
+		"clouddragon": [
+			"Cloud dragon pacifier",
+			{
+				"Satin main": "#7FD0C8",
+				"Satin light": "#F4FFFB",
+				"Glow paper": "#FF9C7A",
+				"Lantern ribs": "#C9464F",
+				"Gold trim": "#EBC36B",
 				"Pearl beads": "#FFF9F2"
 			}
 		]
@@ -6860,6 +7522,42 @@
 				"Eyes": "#3A2B35",
 				"Glow shine": "#FFFFFF",
 				"Blush": "#FFA9B8"
+			}
+		],
+		"carousel": [
+			"Carousel mittens",
+			{
+				"Satin main": "#F58FA8",
+				"Satin light": "#FFF6E6",
+				"Shiny pony": "#FFF9F2",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Gold trim": "#E8BD62",
+				"Mane": "#F58FA8",
+				"Saddle": "#8A5FA8",
+				"Balloon light": "#FFF3E4",
+				"Balloon": "#FF9FBE",
+				"Basket": "#C08A55",
+				"Heart": "#F56F95"
+			}
+		],
+		"clouddragon": [
+			"Cloud dragon ribbon gloves",
+			{
+				"Satin accent": "#F7A1A8",
+				"Satin light": "#F4FFFB",
+				"Gold trim": "#EBC36B",
+				"Shiny dragon": "#8EDDD0",
+				"Dragon mane": "#F7A1A8",
+				"Dragon belly": "#FFF3D6",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Fluff clouds": "#FFFFFF",
+				"Pearl beads": "#FFF9F2",
+				"Glow paper": "#FF9C7A",
+				"Lantern ribs": "#C9464F"
 			}
 		]
 	},
@@ -7265,6 +7963,53 @@
 				"Melon flesh": "#FF6F7F",
 				"Melon rind": "#6CC079",
 				"Melon seeds": "#40302C"
+			}
+		],
+		"carousel": [
+			"Carousel picture socks",
+			{
+				"Satin main": "#F58FA8",
+				"Satin light": "#FFF6E6",
+				"Lace": "#FFFDFB",
+				"Shiny pony": "#FFF9F2",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Gold trim": "#E8BD62",
+				"Mane": "#F58FA8",
+				"Saddle": "#8A5FA8",
+				"Balloon light": "#FFF3E4",
+				"Balloon": "#FF9FBE",
+				"Basket": "#C08A55",
+				"Heart": "#F56F95",
+				"Popcorn box": "#F0566F",
+				"Porcelain": "#FFFDFA",
+				"Popcorn": "#FFF3CF",
+				"Petal hearts": "#F8C44E",
+				"Pearl beads": "#FFF9F2"
+			}
+		],
+		"clouddragon": [
+			"Cloud dragon ribbon stockings",
+			{
+				"Velvet dark": "#3F7E8C",
+				"Satin accent": "#F7A1A8",
+				"Gold trim": "#EBC36B",
+				"Shiny dragon": "#8EDDD0",
+				"Dragon mane": "#F7A1A8",
+				"Dragon belly": "#FFF3D6",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Fluff clouds": "#FFFFFF",
+				"Pearl beads": "#FFF9F2",
+				"Glow gem": "#BFF6FF",
+				"Bamboo": "#D9A96B",
+				"Crust": "#D9964F",
+				"Bun": "#FFFAF2",
+				"Bun blush": "#FFB3BE",
+				"Fluff white": "#FFFFFF",
+				"Leaves": "#7CC08A"
 			}
 		]
 	},
@@ -7707,6 +8452,54 @@
 				"Melon flesh": "#FF6F7F",
 				"Melon rind": "#6CC079",
 				"Melon seeds": "#40302C"
+			}
+		],
+		"carousel": [
+			"Carousel buddy",
+			{
+				"Satin accent": "#F6C85F",
+				"Fluff trim": "#FFF6E6",
+				"Fluff main": "#F58FA8",
+				"Shiny pony": "#FFF9F2",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Gold trim": "#E8BD62",
+				"Mane": "#F58FA8",
+				"Saddle": "#8A5FA8",
+				"Popcorn box": "#F0566F",
+				"Porcelain": "#FFFDFA",
+				"Popcorn": "#FFF3CF",
+				"Petal hearts": "#F8C44E",
+				"Balloon light": "#FFF3E4",
+				"Balloon": "#FF9FBE",
+				"Basket": "#C08A55",
+				"Heart": "#F56F95"
+			}
+		],
+		"clouddragon": [
+			"Cloud dragon buddy",
+			{
+				"Satin accent": "#F7A1A8",
+				"Fluff trim": "#F4FFFB",
+				"Fluff main": "#7FD0C8",
+				"Shiny dragon": "#8EDDD0",
+				"Dragon mane": "#F7A1A8",
+				"Dragon belly": "#FFF3D6",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Gold trim": "#EBC36B",
+				"Fluff clouds": "#FFFFFF",
+				"Pearl beads": "#FFF9F2",
+				"Bamboo": "#D9A96B",
+				"Crust": "#D9964F",
+				"Bun": "#FFFAF2",
+				"Bun blush": "#FFB3BE",
+				"Fluff white": "#FFFFFF",
+				"Leaves": "#7CC08A",
+				"Glow paper": "#FF9C7A",
+				"Lantern ribs": "#C9464F"
 			}
 		]
 	},
@@ -8158,6 +8951,51 @@
 				"Lemon": "#FFE14D",
 				"Satin accent": "#FFE14D"
 			}
+		],
+		"carousel": [
+			"Carousel garden ring",
+			{
+				"Leaves": "#7CC08A",
+				"Stem": "#7BB36A",
+				"Shiny pony": "#FFF9F2",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Gold trim": "#E8BD62",
+				"Mane": "#F58FA8",
+				"Saddle": "#8A5FA8",
+				"Balloon light": "#FFF3E4",
+				"Balloon": "#FF9FBE",
+				"Basket": "#C08A55",
+				"Heart": "#F56F95",
+				"Popcorn box": "#F0566F",
+				"Porcelain": "#FFFDFA",
+				"Popcorn": "#FFF3CF",
+				"Petal hearts": "#F8C44E"
+			}
+		],
+		"clouddragon": [
+			"Cloud dragon sparkle circle",
+			{
+				"Glow gem": "#BFF6FF",
+				"Shiny dragon": "#8EDDD0",
+				"Dragon mane": "#F7A1A8",
+				"Dragon belly": "#FFF3D6",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Gold trim": "#EBC36B",
+				"Fluff clouds": "#FFFFFF",
+				"Pearl beads": "#FFF9F2",
+				"Glow paper": "#FF9C7A",
+				"Lantern ribs": "#C9464F",
+				"Bamboo": "#D9A96B",
+				"Crust": "#D9964F",
+				"Bun": "#FFFAF2",
+				"Bun blush": "#FFB3BE",
+				"Fluff white": "#FFFFFF",
+				"Leaves": "#7CC08A"
+			}
 		]
 	},
 	"shared_ring": {
@@ -8476,6 +9314,37 @@
 				"Blush": "#FFA9B8",
 				"Lemon rind": "#F8C62E",
 				"Lemon": "#FFE14D"
+			}
+		],
+		"carousel": [
+			"Carousel cocktail ring",
+			{
+				"Gold trim": "#E8BD62",
+				"Pearl beads": "#FFF9F2",
+				"Shiny pony": "#FFF9F2",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Mane": "#F58FA8",
+				"Saddle": "#8A5FA8",
+				"Popcorn box": "#F0566F",
+				"Porcelain": "#FFFDFA",
+				"Popcorn": "#FFF3CF",
+				"Petal hearts": "#F8C44E"
+			}
+		],
+		"clouddragon": [
+			"Cloud dragon crown ring",
+			{
+				"Gold trim": "#EBC36B",
+				"Pearl beads": "#FFF9F2",
+				"Shiny dragon": "#8EDDD0",
+				"Dragon mane": "#F7A1A8",
+				"Dragon belly": "#FFF3D6",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Fluff clouds": "#FFFFFF"
 			}
 		]
 	},
@@ -8796,6 +9665,38 @@
 				"Blush": "#FFA9B8",
 				"Lemon rind": "#F8C62E",
 				"Lemon": "#FFE14D"
+			}
+		],
+		"carousel": [
+			"Carousel pony ears",
+			{
+				"Fluff ear": "#F58FA8",
+				"Satin inner ear": "#FFF6E6",
+				"Balloon light": "#FFF3E4",
+				"Balloon": "#FF9FBE",
+				"Gold trim": "#E8BD62",
+				"Basket": "#C08A55",
+				"Heart": "#F56F95",
+				"Satin accent": "#F6C85F"
+			}
+		],
+		"clouddragon": [
+			"Baby dragon ears",
+			{
+				"Fluff ear": "#7FD0C8",
+				"Satin inner ear": "#F4FFFB",
+				"Glow paper": "#FF9C7A",
+				"Lantern ribs": "#C9464F",
+				"Gold trim": "#EBC36B",
+				"Bamboo": "#D9A96B",
+				"Crust": "#D9964F",
+				"Bun": "#FFFAF2",
+				"Bun blush": "#FFB3BE",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Fluff white": "#FFFFFF",
+				"Leaves": "#7CC08A"
 			}
 		]
 	},
@@ -9181,6 +10082,51 @@
 				"Cherry": "#E23F5B",
 				"Stem": "#7BB36A",
 				"Leaves": "#7CC08A"
+			}
+		],
+		"carousel": [
+			"Carousel ear garland",
+			{
+				"Balloon light": "#FFF3E4",
+				"Balloon": "#FF9FBE",
+				"Gold trim": "#E8BD62",
+				"Basket": "#C08A55",
+				"Heart": "#F56F95",
+				"Shiny pony": "#FFF9F2",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Mane": "#F58FA8",
+				"Saddle": "#8A5FA8",
+				"Popcorn box": "#F0566F",
+				"Porcelain": "#FFFDFA",
+				"Popcorn": "#FFF3CF",
+				"Petal hearts": "#F8C44E",
+				"Stem": "#7BB36A",
+				"Leaves": "#7CC08A"
+			}
+		],
+		"clouddragon": [
+			"Cloud dragon ear ribbons",
+			{
+				"Satin accent": "#F7A1A8",
+				"Bamboo": "#D9A96B",
+				"Crust": "#D9964F",
+				"Bun": "#FFFAF2",
+				"Bun blush": "#FFB3BE",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Fluff white": "#FFFFFF",
+				"Leaves": "#7CC08A",
+				"Glow paper": "#FF9C7A",
+				"Lantern ribs": "#C9464F",
+				"Gold trim": "#EBC36B",
+				"Shiny dragon": "#8EDDD0",
+				"Dragon mane": "#F7A1A8",
+				"Dragon belly": "#FFF3D6",
+				"Fluff clouds": "#FFFFFF",
+				"Pearl beads": "#FFF9F2"
 			}
 		]
 	},
@@ -9639,6 +10585,55 @@
 				"Stem": "#7BB36A",
 				"Leaves": "#7CC08A"
 			}
+		],
+		"carousel": [
+			"Carousel apron",
+			{
+				"Satin light": "#FFF6E6",
+				"Lace": "#FFFDFB",
+				"Satin main": "#F58FA8",
+				"Shiny pony": "#FFF9F2",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Gold trim": "#E8BD62",
+				"Mane": "#F58FA8",
+				"Saddle": "#8A5FA8",
+				"Popcorn box": "#F0566F",
+				"Porcelain": "#FFFDFA",
+				"Popcorn": "#FFF3CF",
+				"Petal hearts": "#F8C44E",
+				"Balloon light": "#FFF3E4",
+				"Balloon": "#FF9FBE",
+				"Basket": "#C08A55",
+				"Heart": "#F56F95",
+				"Satin accent": "#F6C85F"
+			}
+		],
+		"clouddragon": [
+			"Cloud dragon harness",
+			{
+				"Velvet dark": "#3F7E8C",
+				"Glow gem": "#BFF6FF",
+				"Gold trim": "#EBC36B",
+				"Bamboo": "#D9A96B",
+				"Crust": "#D9964F",
+				"Bun": "#FFFAF2",
+				"Bun blush": "#FFB3BE",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Fluff white": "#FFFFFF",
+				"Leaves": "#7CC08A",
+				"Glow paper": "#FF9C7A",
+				"Lantern ribs": "#C9464F",
+				"Shiny dragon": "#8EDDD0",
+				"Dragon mane": "#F7A1A8",
+				"Dragon belly": "#FFF3D6",
+				"Fluff clouds": "#FFFFFF",
+				"Pearl beads": "#FFF9F2",
+				"Satin accent": "#F7A1A8"
+			}
 		]
 	},
 	"shared_under": {
@@ -10015,6 +11010,47 @@
 				"Eyes": "#3A2B35",
 				"Glow shine": "#FFFFFF",
 				"Blush": "#FFA9B8"
+			}
+		],
+		"carousel": [
+			"Carousel tulle petticoat",
+			{
+				"Glass tulle": "#F58FA8",
+				"Satin main": "#F58FA8",
+				"Satin light": "#FFF6E6",
+				"Balloon light": "#FFF3E4",
+				"Balloon": "#FF9FBE",
+				"Gold trim": "#E8BD62",
+				"Basket": "#C08A55",
+				"Heart": "#F56F95",
+				"Glow gem": "#FFE9A0"
+			}
+		],
+		"clouddragon": [
+			"Cloud dragon ribbon streamers",
+			{
+				"Glass tulle": "#7FD0C8",
+				"Satin main": "#7FD0C8",
+				"Shiny dragon": "#8EDDD0",
+				"Dragon mane": "#F7A1A8",
+				"Dragon belly": "#FFF3D6",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Gold trim": "#EBC36B",
+				"Fluff clouds": "#FFFFFF",
+				"Pearl beads": "#FFF9F2",
+				"Satin accent": "#F7A1A8",
+				"Satin light": "#F4FFFB",
+				"Bamboo": "#D9A96B",
+				"Crust": "#D9964F",
+				"Bun": "#FFFAF2",
+				"Bun blush": "#FFB3BE",
+				"Fluff white": "#FFFFFF",
+				"Leaves": "#7CC08A",
+				"Velvet dark": "#3F7E8C",
+				"Glow paper": "#FF9C7A",
+				"Lantern ribs": "#C9464F"
 			}
 		]
 	},
@@ -10428,6 +11464,45 @@
 				"Lemon rind": "#F8C62E",
 				"Lemon": "#FFE14D",
 				"Satin accent": "#FFE14D"
+			}
+		],
+		"carousel": [
+			"Carousel plushie",
+			{
+				"Shiny pony": "#FFF9F2",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Gold trim": "#E8BD62",
+				"Mane": "#F58FA8",
+				"Saddle": "#8A5FA8",
+				"Fluff main": "#F58FA8",
+				"Fluff trim": "#FFF6E6",
+				"Satin accent": "#F6C85F",
+				"Balloon light": "#FFF3E4",
+				"Balloon": "#FF9FBE",
+				"Basket": "#C08A55",
+				"Heart": "#F56F95"
+			}
+		],
+		"clouddragon": [
+			"Cloud dragon wand",
+			{
+				"Satin light": "#F4FFFB",
+				"Satin main": "#7FD0C8",
+				"Gold trim": "#EBC36B",
+				"Shiny dragon": "#8EDDD0",
+				"Dragon mane": "#F7A1A8",
+				"Dragon belly": "#FFF3D6",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Fluff clouds": "#FFFFFF",
+				"Pearl beads": "#FFF9F2",
+				"Satin accent": "#F7A1A8",
+				"Glow gem": "#BFF6FF",
+				"Glow paper": "#FF9C7A",
+				"Lantern ribs": "#C9464F"
 			}
 		]
 	},
@@ -11454,6 +12529,24 @@
 				"Cream": "#FFF1EE",
 				"Trim": "#4E9A5B",
 				"Print": "#3F9450"
+			}
+		],
+		"carousel": [
+			"Carousel stripe skin",
+			{
+				"Fur": "#FFF1E4",
+				"Cream": "#FFFDF8",
+				"Trim": "#8A5FA8",
+				"Print": "#FFFFFF"
+			}
+		],
+		"clouddragon": [
+			"Jade dragon skin",
+			{
+				"Fur": "#BDEBE0",
+				"Cream": "#FFF8E8",
+				"Trim": "#3F7E8C",
+				"Print": "#C9F3F0"
 			}
 		]
 	}

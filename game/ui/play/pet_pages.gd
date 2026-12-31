@@ -1,6 +1,7 @@
 extends RefCounted
 ## The pet pages of the paper sheet: choosing, caring, dressing and teaching.
 const Pets := preload("res://play/pets_data.gd")
+const Shop := preload("res://play/shop_data.gd")
 const View := preload("res://ui/play/pet_view.gd")
 var s # the sheet
 var pets:Node3D
@@ -147,7 +148,7 @@ func pet_wear(slot:String)->void:
 	if not m.wear.has(slot):s._chosen(none)
 	cards.append(none)
 	for id in Pets.WEAR:
-		if Pets.WEAR[id][1]!=slot:continue
+		if Pets.WEAR[id][1]!=slot or not _mine(id):continue
 		var b:Button=s.tile(s.art("petwear_"+id),Pets.WEAR[id][0],func():
 			m.wear[slot]=id
 			pets.redress()
@@ -165,7 +166,23 @@ func pet_wear(slot:String)->void:
 			refresh.call(),30))
 	var tabs:=[]
 	for id in Pets.SLOTS:tabs.append([id,Pets.SLOTS[id][0]])
-	s._fill("Dress up","Wear one from each page at once",_beside(s.column([stage,s.btn("Done",_again.bind("pet"),true,120)]),s.column([_tabs(tabs,"pet_wear",slot),s.grid(cards),colours])))
+	cards.append(s.tile(s.art("shop_box"),"More in the shop",s.open.bind("shop:pet")))
+	s._fill("Dress up","Wear one from each page at once",_beside(s.column([stage,s.line([s.btn("Done",_again.bind("pet"),true,90),s.btn("Trails",_again.bind("pet_trail"),false,90)])]),s.column([_tabs(tabs,"pet_wear",slot),s.grid(cards),colours])))
+
+func _mine(id:String)->bool:
+	return Pets.WEAR.keys().find(id)<Shop.OLD_WEAR or "pet:"+id in s.play.store.data.owned
+
+func pet_trail(_arg:String)->void:
+	var data:Dictionary=s.play.store.data
+	var cards:=[]
+	for id in [""]+data.owned.filter(func(o):return o.begins_with("trail:")).map(func(o):return o.trim_prefix("trail:")):
+		var b:Button=s.tile(s.art("trail_"+id) if id!="" else null,Shop.TRAILS[id][0] if id!="" else "Nothing",func():
+			pets.set_trail(id)
+			_again("pet_trail"))
+		if data.trail==id:s._chosen(b)
+		cards.append(b)
+	cards.append(s.tile(s.art("shop_box"),"More in the shop",s.open.bind("shop:trail")))
+	s._fill("Trails","What follows its paws on a walk",s.grid(cards))
 
 func _own(go:Callable)->Button:
 	var b:Button=s.swatch(s.PAPER,go,30)

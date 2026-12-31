@@ -3,11 +3,27 @@ extends SceneTree
 ## and photographs each one for the menus. Needs a display (xvfb-run is enough).
 const Things := preload("res://play/things.gd")
 const Atelier := preload("res://scene/atelier_actor.gd")
-const Kitchen := preload("res://scripts/play_tailor.gd")
 const Zoo := preload("res://scripts/pet_tailor.gd")
+const Boutique := preload("res://scripts/shop_tailor.gd")
+const Shop := preload("res://play/shop_data.gd")
 const Pets := preload("res://play/pets_data.gd")
 
+# Where to look for each spot: [height, how much fits].
+const FRAMES := {"shared_hat":[.98,1.],"shared_halo":[1.06,1.05],"shared_ears":[.95,1.05],"shared_clip":[.88,.74],"shared_face":[.72,.62],"shared_eyes":[.72,.58],"shared_mouth":[.64,.42],"shared_earring":[.72,.90],"shared_earcharm":[1.04,.9],
+	"shared_neck":[.50,.48],"shared_wrist":[.40,.66],"shared_ring":[.36,.62],"shared_gloves":[.38,.70],"shared_waist":[.33,.56],"shared_shoes":[.12,.44],"shared_legs":[.16,.50],"shared_ground":[.18,.95],"shared_dress":[.40,.80],"shared_over":[.40,.80],"shared_under":[.28,.66],"shared_back":[.46,.95],"shared_cape":[.42,.90],"shared_tail":[.34,.70],"held":[.46,.90]}
 func _initialize()->void:run.call_deferred()
+
+# One of the 60 wearing just this piece, turned so it shows.
+func _model(job:String)->Node3D:
+	var id:=job.get_slice("_",0)
+	var spot:=job.trim_prefix(id+"_")
+	var who:=Atelier.new()
+	who.setup(Atelier.INDEX.data[31].id)
+	var slot:="hold_right" if spot=="held" else spot
+	who.apply({"model":Atelier.INDEX.data[31].id,"removed":Atelier.INDEX.data[31].slots.map(func(s):return s[0]),"shared":{slot:id}})
+	who.animate("idle",.3,0.,0.)
+	who.rotation.y=2.7 if spot in ["shared_back","shared_cape","shared_tail"] else 0.
+	return who
 
 func run()->void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(Things.DIR))
@@ -23,6 +39,10 @@ func run()->void:
 	for id in Pets.LIST:jobs.append(["pet",id])
 	for id in Pets.TREATS:jobs.append(["treat",id])
 	for id in Pets.WEAR:jobs.append(["petwear",id])
+	for id in Shop.TRAILS:jobs.append(["trail",id])
+	for id in ["box"]:jobs.append(["shop",id])
+	for id in Shop.all():
+		if id.begins_with("wear:"):jobs.append(["wear",id.trim_prefix("wear:").replace(":","_")])
 	for id in ["hub","light","view","run","use","notebook","paint","piano","clean","house","mail","games","photo","seek","garden","toys","physics","weather","party","music","routine","pets"]:jobs.append(["icon",id])
 	var view:=SubViewport.new()
 	view.size=Vector2i(512,512)
@@ -57,12 +77,13 @@ func run()->void:
 		match job[0]:
 			"pet":made=Zoo.new().pet(job[1])
 			"treat":made=Zoo.new().small("treat",job[1])
-			"petwear":made=Zoo.new().small("wear",job[1])
-			_:made=Kitchen.new().make(job[0],job[1])
+			"petwear":made=Boutique.new().small("wear",job[1])
+			"wear":made=_model(job[1])
+			_:made=Boutique.new().make(job[0],job[1])
 		for m in made.find_children("*","",true,false):m.owner=made
 		var pack:=PackedScene.new()
 		pack.pack(made)
-		if ResourceSaver.save(pack,Things.DIR+name+".scn",ResourceSaver.FLAG_COMPRESS)!=OK:failed+=1
+		if job[0]!="wear" and ResourceSaver.save(pack,Things.DIR+name+".scn",ResourceSaver.FLAG_COMPRESS)!=OK:failed+=1
 		view.add_child(made)
 		var box:AABB
 		var first:=true
@@ -74,15 +95,23 @@ func run()->void:
 		cam.position=mid+Vector3(.35,.62,1.).normalized()*2.
 		cam.look_at(mid)
 		cam.size=box.size.length()*.86
+		if job[0]=="wear":
+			var spot:String=job[1].substr(job[1].find("_")+1)
+			var frame:Array=FRAMES.get(spot,[.62,1.42])
+			for m in made.find_children("*","MeshInstance3D",true,false):m.layers=1
+			cam.position=Vector3(.45,frame[0]+.25,2.)
+			cam.look_at(Vector3(0,frame[0],0))
+			cam.size=frame[1]
 		for i in 3:await process_frame
 		var shot:=view.get_texture().get_image()
-		if job[1] in Pets.CLEAR: # see-through skin comes out darkened by the empty backdrop
+		if job[1] in Pets.CLEAR or job[0] in ["wear","trail","petwear"] or job[0]=="toy" and "_" in job[1]: # see-through skin comes out darkened by the empty backdrop
 			shot.convert(Image.FORMAT_RGBA8)
 			for y in 512:
 				for x in 512:
 					var px:=shot.get_pixel(x,y)
 					if px.a>.02 and px.a<1.:shot.set_pixel(x,y,Color(px.r/px.a,px.g/px.a,px.b/px.a,px.a))
-		shot.resize(192,192,Image.INTERPOLATE_LANCZOS)
+		var wide:=320 if job[0]=="wear" else 192
+		shot.resize(wide,wide,Image.INTERPOLATE_LANCZOS)
 		if ResourceSaver.save(ImageTexture.create_from_image(shot),Things.DIR+name+".res",ResourceSaver.FLAG_COMPRESS)!=OK:failed+=1
 		view.remove_child(made)
 		made.free()

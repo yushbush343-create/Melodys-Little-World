@@ -55,6 +55,7 @@ func work(p:Vector2)->void:
 			if tool=="can":continue
 			if pots[i][0]=="sill":garden.store.data.sill[pots[i][1]]={"c":seed_,"s":0,"w":0}
 			else:garden.sow(pots[i][1],seed_)
+			garden.store.data.last.seed=seed_
 			garden.store.dirty=true
 			pop(Things.CROPS[seed_][0],where(i)-Vector2(0,40))
 			ring_out("place",1.1)

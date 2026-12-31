@@ -4,6 +4,7 @@ extends RefCounted
 const Things := preload("res://play/things.gd")
 const Pets := preload("res://play/pets_data.gd")
 const Weather := preload("res://play/weather.gd")
+const Shop := preload("res://play/shop_data.gd")
 const Sound := preload("res://core/cozy_sound.gd")
 const SILL := 6
 const PAGES := 24
@@ -46,6 +47,22 @@ static func _clean(raw:Dictionary)->Dictionary:
 		"size":raw.get("size") if raw.get("size") in ["small","cozy","big"] else "cozy","chick":raw.get("chick")==true,
 		"weather":raw.get("weather") if Weather.KINDS.has(raw.get("weather")) else "auto","season":raw.get("season") if Weather.SEASONS.has(raw.get("season")) else "auto",
 		"garland":raw.get("garland")!=false,"routine":raw.get("routine")==true,"music":raw.get("music") if Sound.TUNES.has(raw.get("music")) or str(raw.get("music"))=="off" else "auto","friends":{}}
+	out.spent=_whole(raw.get("spent"),0,out.hearts)
+	for key in ["owned","stock"]:
+		out[key]=[]
+		for id in _list(raw.get(key)):
+			if Shop.all().has(id) and id not in out[key]:out[key].append(id)
+	out.stock_day=_whole(raw.get("stock_day"))
+	out.trail=raw.get("trail") if raw.get("trail") is String and "trail:"+str(raw.get("trail")) in out.owned else ""
+	out.left=raw.get("left")==true
+	out.large=raw.get("large")==true
+	out.backup_day=_whole(raw.get("backup_day"))
+	out.used={}
+	for id in _dict(raw.get("used")):out.used[str(id)]=_whole(raw.used[id])
+	out.last={}
+	for id in ["dish","treat","seed"]:
+		var was:Variant=_dict(raw.get("last")).get(id)
+		if {"dish":Things.DISHES,"treat":Pets.TREATS,"seed":Things.CROPS}[id].has(was):out.last[id]=was
 	out.pets={}
 	for id in _dict(raw.get("pets")):
 		if Pets.LIST.has(id):out.pets[id]=_pet(id,_dict(raw.pets[id]))
@@ -143,6 +160,48 @@ static func grow(plot:Dictionary,now:int)->Dictionary:
 	return plot
 
 static func thirsty(plot:Dictionary)->bool:return not plot.is_empty() and plot.s<3 and plot.w==0
+
+# --- the heart shop -----------------------------------------------------------
+## Hearts left to spend. The total only grows, so levels never drop.
+func purse()->int:return data.hearts-data.spent
+
+func missing()->Array:return Shop.all().keys().filter(func(id):return id not in data.owned)
+
+## Ten things a day, never one that is already hers.
+func stock(day:int)->Array:
+	if data.stock_day!=day:restock(day)
+	return data.stock
+
+func restock(day:int)->void:
+	var left:=missing()
+	left.shuffle()
+	var fresh:=left.filter(func(id):return id not in data.stock)
+	data.stock=(fresh+left.filter(func(id):return id in data.stock)).slice(0,Shop.DAILY)
+	data.stock_day=day
+	dirty=true
+
+func pay(hearts:int)->bool:
+	if purse()<hearts:return false
+	data.spent+=hearts
+	dirty=true
+	return true
+
+func buy(id:String)->bool:
+	if not Shop.all().has(id) or id in data.owned or not pay(Shop.all()[id].price):return false
+	data.owned.append(id)
+	return true
+
+## A surprise she does not have yet, or "" when hearts or surprises run out.
+func surprise()->String:
+	var left:=missing()
+	if left.is_empty() or not pay(Shop.BOX):return ""
+	var id:String=left.pick_random()
+	data.owned.append(id)
+	return id
+
+func has_wear(spot:String,choice:String)->bool:
+	var id:=Shop.wear_id(spot,choice)
+	return id.is_empty() or id in data.owned
 
 # --- hearts and wishes -----------------------------------------------------
 func level()->int:

@@ -9,6 +9,7 @@ const FAST := 5.2 # no throw leaves the room faster than this
 var play:Node3D
 var bodies:Array=[] # RigidBody3D, each with a "toy" row like the saved one
 var held:RigidBody3D
+var away:=[] # the rows put away last, to bring back
 var last:RigidBody3D # the one touched last
 var colour:=""
 var _finger:=-1
@@ -66,13 +67,25 @@ func add(kind:String,from:Vector3,push:=Vector3.ZERO)->bool:
 
 func tidy(b:RigidBody3D=null)->void:
 	drop()
+	away=[]
 	for one in bodies.duplicate():
 		if b!=null and one!=b:continue
+		away.append(one.get_meta("toy"))
 		play.burst(one.global_position,"star",8)
 		play.world().toys.erase(one.get_meta("toy"))
 		bodies.erase(one)
 		one.queue_free()
 	play.store.dirty=true
+
+func bring_back()->void:
+	for row in away:
+		if play.world().toys.size()>=Things.TOYS_MAX:break
+		row[2]=play.room_index()
+		play.world().toys.append(row)
+	away=[]
+	play.store.dirty=true
+	_room_=-1
+	refresh()
 
 func paint(b:RigidBody3D,hex:String)->void:
 	b.get_meta("toy")[1]=hex
@@ -105,7 +118,17 @@ func _make(row:Array)->RigidBody3D:
 	look.position.y=-r if row[0]!="donut" else -.045
 	if row[0]=="balloon":look.position.y=-.18
 	for m in look.find_children("*","MeshInstance3D",true,false):m.layers=1
-	b.add_child(look)
+	b.set_meta("look",look)
+	if "_" in row[0]:
+		# Keepsakes are half as big again and always land on their feet.
+		var big:=Node3D.new()
+		big.scale=Vector3.ONE*1.5
+		look.position.y/=1.5
+		big.add_child(look)
+		b.add_child(big)
+		b.axis_lock_angular_x=true
+		b.axis_lock_angular_z=true
+	else:b.add_child(look)
 	b.mass=spec[5]
 	b.gravity_scale=spec[6]
 	b.linear_damp=.25 if spec[6]>.5 else 1.4
@@ -223,6 +246,11 @@ func drop()->void:
 	b.gravity_scale=Things.TOYS[b.get_meta("toy")[0]][6]
 	if _moved<12.:
 		_said=1.2
+		if "_" in b.get_meta("toy")[0]:
+			play.keeps.tap(b)
+			play.toy_tapped.emit(b)
+			if not on():_settle(b)
+			return
 		b.linear_velocity=Vector3(randf_range(-.4,.4),2.6,randf_range(-.4,.4))
 		b.angular_velocity=Vector3(randf_range(-4,4),randf_range(-4,4),randf_range(-4,4))
 		play.main.sound.feedback("pet",true,1.5)

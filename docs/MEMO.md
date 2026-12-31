@@ -190,3 +190,10 @@ New fields live in `user://play/play.json` with checks for bad values; world sav
 - Rule one of the update plan (creative, lively, expressive, detailed) was checked with film strips of all 30 special moves.
 
 Not checked: a real phone, live motion, heat, and the pet voices by ear. Part 2 is the heart shop, outfit book and ease-of-use fixes.
+
+## 2026-12-31: Update plan v16 part 2, heart shop and easier play (0.3.19-qa22b)
+
+- Added the 150-item heart shop, surprise box, 100-look outfit book, quick wheel, grouped and searchable To do menu, one-file backup and the other ease-of-use fixes from the plan.
+- A backup, change, restore and restart round trip was run on a computer: rooms, pet, looks and shop items came back.
+- Open: phone test, the Android file picker, sound by ear, heat. The three known old suite failures are unchanged (`test_catalog_color_regions_phase2`, `test_phase0_integration`, `test_save_runtime_phase0`).
+- Older builds do not know the new shop pieces, so rooms that use them should not be opened in 0.3.18 or earlier.

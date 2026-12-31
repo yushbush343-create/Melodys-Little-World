@@ -3,6 +3,7 @@ extends Node3D
 ## things and answers to fingers. Nothing here ever punishes: a pet left alone
 ## for a month is simply happy to see her again.
 const Pet := preload("res://play/pet.gd")
+const Trail := preload("res://play/trail.gd")
 const Pets := preload("res://play/pets_data.gd")
 const Things := preload("res://play/things.gd")
 const Board := preload("res://play/board.gd")
@@ -18,6 +19,7 @@ signal tapped
 
 var play
 var pet:Pet
+var trail:Trail
 var job:="" # wash, brush, or nothing
 var step:="" # soap, rinse
 var done:=0. # how far the job is, 0 to 1
@@ -83,14 +85,27 @@ func _bring(id:String)->void:
 	_clear()
 	if pet:pet.free()
 	pet=null
+	if trail:trail.queue_free()
+	trail=null
 	if id=="":return
 	pet=Pet.new(id)
 	add_child(pet)
 	pet.scale=Vector3.ONE*size_()
 	redress()
+	set_trail(play.store.data.trail)
 	_where=""
 	_state="stay"
 	_want_in=randf_range(25.,45.)
+
+## The little things that follow its paws.
+func set_trail(id:String)->void:
+	play.store.data.trail=id
+	play.store.dirty=true
+	if trail:trail.queue_free()
+	trail=null
+	if id!="" and pet:
+		trail=Trail.new(id,play.still())
+		add_child(trail)
 
 func redress()->void:
 	if pet==null:return
@@ -178,6 +193,7 @@ func cuddle()->void:
 
 func feed(treat:String)->void:
 	if pet==null:return
+	play.store.data.last.treat=treat
 	_finish_job(false)
 	_wake()
 	_clear()
@@ -752,6 +768,7 @@ func _process(dt:float)->void:
 			if next.is_valid():next.call()
 		return
 	_shine(dt)
+	if trail:trail.step(dt,pet.global_position,size_(),pet.visible)
 	if job!="":
 		_quiet+=dt
 		if _finger==-9:pet.look=pet.look.lerp(Vector2.ZERO,dt*3.)

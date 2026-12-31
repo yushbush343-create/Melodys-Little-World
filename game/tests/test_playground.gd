@@ -48,6 +48,12 @@ func run()->void:
 		await party()
 		await routine()
 		tunes()
+	if part in ["","e"]:
+		await shop()
+		await keepsakes()
+		await outfit_book()
+		await wheel_and_menu()
+		backup()
 	if part in ["","d"]:
 		await zoo()
 		await pet_life()
@@ -861,3 +867,311 @@ func pet_pages()->void:
 		for b in sheet.find_children("*","Button",true,false):
 			if b.accessibility_name.is_empty() and b.text.is_empty():check(false,page+" has a nameless button")
 	sheet.close()
+
+# --- v16 part 2: shop, outfit book, quick wheel, menu, backup ----------------
+const Shop := preload("res://play/shop_data.gd")
+const Backup := preload("res://play/backup.gd")
+const Atelier := preload("res://scene/atelier_actor.gd")
+
+func shop()->void:
+	var all:=Shop.all()
+	check(all.size()==150,"150 things in the shop, %d"%all.size())
+	for id in all:
+		var it:Dictionary=all[id]
+		check(ResourceLoader.exists("res://assets/play/"+it.art+".res"),"shop picture "+it.art)
+		check(it.price>0 and not it.name.is_empty(),"shop row "+id)
+		if it.group in ["keep","trail"]:check(ResourceLoader.exists("res://assets/play/"+it.art+".scn"),"shop piece "+it.art)
+	var store:=Store.new("user://test_shop/")
+	store.data=Store._clean({"hearts":100000})
+	var total:=0
+	var levels:=store.level()
+	var first:Array=store.stock(5).duplicate()
+	check(first.size()==10 and store.stock(5)==first,"the day's stock stays the day long")
+	var next:Array=store.stock(6)
+	check(next.size()==10 and next.all(func(id):return id not in first),"a new day brings new things")
+	check(store.buy(next[0]) and not store.buy(next[0]),"a thing is bought once")
+	for i in 149:
+		var got:=store.surprise()
+		check(not got.is_empty(),"a box is never empty")
+		total+=1
+	check(store.data.owned.size()==150 and store.missing().is_empty(),"149 boxes and no repeat")
+	check(store.surprise()=="" and store.data.spent==149*Shop.BOX+all[next[0]].price,"nothing left costs nothing")
+	check(store.level()==levels,"spending never takes a level")
+	check(store.stock(7).is_empty(),"an empty shop is calm")
+	var again:=Store._clean(JSON.parse_string(JSON.stringify(store.data)))
+	check(again.owned.size()==150 and again.spent==store.data.spent,"the shop is saved")
+	store.data=Store._clean({"hearts":5,"spent":99,"owned":["nope","keep:globe_cat","keep:globe_cat",7],"trail":"star","last":{"dish":3},"used":[]})
+	check(store.purse()==0 and store.data.owned==["keep:globe_cat"] and store.data.trail=="","bad shop data is dropped")
+	check(not store.buy("keep:tune_pony") and store.surprise()=="" and store.data.spent==5,"no hearts, no sale")
+	check(not store.has_wear("shared_hat","carousel") and store.has_wear("shared_hat","moon"),"only dream sets need the shop")
+	check(Shop.wear_id("hold_left","carousel")=="wear:carousel:held","either paw is one thing")
+	# Every page and item draws, bought or not.
+	var d:Dictionary=play.store.data
+	d.hearts=9000
+	d.spent=0
+	for tab in ["today","keep","pet","trail","wear"]:
+		sheet.open("shop:"+tab)
+		await frames(1)
+		check(sheet._body.get_child_count()==1,"shop page "+tab)
+	if play.pets.pet==null:play.pets.adopt("fox")
+	for mine in [false,true]:
+		for id in all.keys().filter(func(k):return not mine or hash(k)%4==0):
+			if mine and id not in d.owned:d.owned.append(id)
+			sheet.open("item:"+id.replace(":","/"))
+			await frames(1)
+			check(sheet._title.text==all[id].name,"shop item "+id)
+	d.owned=[]
+	d.spent=0
+	sheet._back=[]
+	sheet.open("box")
+	await frames(1)
+	var view=sheet._body.find_children("*","SubViewportContainer",true,false)[0]
+	for i in 3:view.tap()
+	await frames(2)
+	check(d.owned.size()==1 and d.spent==Shop.BOX,"three taps open the box")
+	view.tap()
+	check(d.owned.size()==1,"an open box stays open")
+	d.spent=d.hearts
+	sheet._show_page("box")
+	await frames(1)
+	view=sheet._body.find_children("*","SubViewportContainer",true,false)[0]
+	for i in 3:view.tap()
+	await frames(2)
+	check(d.owned.size()==1,"no hearts, no box")
+	d.spent=0
+	sheet.close()
+
+func keepsakes()->void:
+	play.toys.tidy()
+	var ids:=Things.TOYS.keys().filter(func(id):return "_" in id)
+	check(ids.size()==48,"48 keepsakes")
+	for id in ids:
+		if play.toys.bodies.size()>12:play.toys.tidy()
+		check(play.toys.add(id,Vector3(0,.6,.6)),"keepsake "+id)
+		var b:RigidBody3D=play.toys.bodies[-1]
+		var kind:String=id.get_slice("_",0)
+		var look:Node3D=b.get_meta("look")
+		if kind=="tune":check(look.find_child("Spin",true,false)!=null and play.keeps.SONGS.has(id.get_slice("_",1)),"song "+id)
+		if kind=="pop":check(play.keeps.PARTY.has(id.get_slice("_",1)),"party "+id)
+		play.keeps.tap(b)
+		play.keeps._process(.1)
+		if kind=="lamp":
+			check(b.has_meta("lit"),"lamp on "+id)
+			play.keeps.tap(b)
+			check(not b.has_meta("lit"),"lamp off "+id)
+		else:
+			check(play.keeps.acts.has(b),"acts "+id)
+			for i in 90:play.keeps._process(.1)
+			check(not play.keeps.acts.has(b) and look.scale==Vector3.ONE,"rests again "+id)
+	for id in ids.filter(func(k):return k.begins_with("lamp")).slice(0,6):
+		if play.toys.add(id,Vector3(0,.6,.6)):play.keeps.tap(play.toys.bodies[-1])
+	check(play.toys.bodies.filter(func(o):return o.has_node("Lamp")).size()<=play.keeps.LAMPS,"few real lamps")
+	var n:int=play.toys.bodies.size()
+	play.toys.tidy()
+	play.toys.bring_back()
+	await frames(2)
+	check(play.toys.bodies.size()==n and play.toys.away.is_empty(),"toys come back")
+	play.toys.tidy()
+	var Trail:=preload("res://play/trail.gd")
+	for id in Shop.TRAILS:
+		var t:=Trail.new(id,false)
+		root.add_child(t)
+		for i in 60:t.step(.05,Vector3(i*.04,0,0),1.)
+		check(t._bits.any(func(b):return b[0].visible),"trail shows "+id)
+		for i in 60:t.step(.05,Vector3(2.4,0,0),1.)
+		check(t._bits.all(func(b):return not b[0].visible),"trail ends "+id)
+		t.free()
+	play.pets.set_trail("star")
+	play.pets.send_home()
+	check(play.pets.trail==null,"the trail goes home too")
+	play.pets.bring("fox")
+	check(play.pets.trail!=null,"and comes back")
+	play.pets.set_trail("")
+
+func outfit_book()->void:
+	var book=play.outfits
+	book.looks.clear()
+	var a:String=Atelier.INDEX.data[2].id
+	var b:String=Atelier.INDEX.data[5].id
+	check(book.wear({"design":{"model":a,"shared":{"shared_hat":"moon"}},"dress":{}}),"wears a look")
+	for i in 400:
+		if main.room.get_atelier() and main.room.get_atelier().entry.id==a:break
+		await process_frame
+	check(book.now().design.get("shared",{}).get("shared_hat")=="moon","the hat came along")
+	check(book.add(Image.create(4,4,false,Image.FORMAT_RGBA8))==0 and book.picture(0)!=null,"a look with a photo")
+	check(book.wear({"design":{"model":b},"dress":{}}),"another model")
+	for i in 400:
+		if main.room.get_atelier().entry.id==b:break
+		await process_frame
+	check(book.now().design=={"model":b},"plain look")
+	check(book.wear(book.looks[0]),"one tap back")
+	for i in 400:
+		if main.room.get_atelier().entry.id==a:break
+		await process_frame
+	check(book.now().design==book.looks[0].design,"the whole look is back")
+	for i in 40:
+		check(book.surprise(),"surprise outfit")
+		var shared:Dictionary=book.now().design.get("shared",{})
+		check(shared.size()>=3,"a surprise is a real outfit")
+		for spot in shared:check(play.store.has_wear(spot,shared[spot]),"surprise uses what she owns")
+	check(book.wear(book.before),"last outfit back")
+	check(not book.wear({"design":{"model":"nobody"},"dress":{}}) and not book.wear({}),"a broken look is refused")
+	while book.looks.size()<100:book.looks.append(book.looks[0].duplicate(true))
+	check(book.add(null)==-1,"100 looks and no more")
+	check(book.save(),"book saved")
+	var other=book.get_script().new(play)
+	check(other.looks.size()==100,"book opens again")
+	for page in ["outfits","outfits:edit","outfit:0","outfit:99","outfit:500"]:
+		sheet.open(page)
+		await frames(1)
+		check(sheet._body.get_child_count()==1,"page "+page)
+	sheet.close()
+	book.remove(0)
+	check(book.looks.size()==99,"a look can go")
+	book.looks.clear()
+	book.save()
+	# The wardrobe only offers dream pieces she owns.
+	play.store.data.owned=[]
+	var asks:=func()->bool:return main.room.get_atelier().get_options().any(func(r):return r.slot=="shared_hat" and r.choices.any(func(c):return c.id=="carousel"))
+	check(asks.call(),"the piece exists")
+	check(not play.store.has_wear("shared_hat","carousel"),"and is not hers yet")
+	# The old ten looks are kept with their own wardrobe.
+	main._character_model_requested("original")
+	await frames(3)
+	check(book.wear({"design":main.room.get_character_design(),"dress":{"choices":{"hat":"berry_beret"}}}) and main.wardrobe.get_state().get("choices",{}).get("hat")=="berry_beret","an old look with a hat")
+	for i in 10:check(book.surprise(),"surprise for the old looks")
+	book.wear({"design":{"model":a},"dress":{}})
+	for i in 400:
+		if main.room.get_atelier():break
+		await process_frame
+
+func wheel_and_menu()->void:
+	var pad=main.hud.play_pad
+	var wheel=pad.wheel
+	play.store.data.pantry={"shortcake":2}
+	play.store.data.last={}
+	for tab in ["emotes","snacks","looks","pet"]:
+		wheel.tab=tab
+		wheel.page=0
+		wheel.open(Vector2(300,200))
+		await frames(2)
+		check(wheel.visible and wheel.options().size()>=1 and main.hud.is_menu_open(),"wheel "+tab)
+		for o in wheel.options():check(o[1] is Texture2D or tab=="looks","wheel picture %s %s"%[tab,o[0]])
+		check(wheel._petals.size()>=wheel.TABS.size()+1,"petals "+tab)
+	wheel.tab="emotes"
+	check(wheel.options().size()==24,"24 moves on the wheel, %d"%wheel.options().size())
+	check(main.hud.close_menu() and not wheel.visible,"back closes the wheel")
+	# Holding a finger on her opens it, a quick tap does not.
+	main._set_view("dollhouse")
+	await frames(3)
+	var at:Vector2=main.rig.unproject_position(main.room.get_character().global_position+Vector3(0,.7*main.room.get_tall(),0))
+	check(main._over_her(at) and not main._over_her(at+Vector2(4000,0)),"finds her under the finger")
+	main.touches={0:at}
+	main.gesture_cancelled=false
+	main._press(at)
+	main._holding(.2)
+	check(not wheel.visible,"not yet")
+	main._holding(.3)
+	check(wheel.visible and main.touches.is_empty(),"held long enough")
+	wheel.close()
+	main.touches={0:at}
+	main._press(at)
+	main.gesture_cancelled=true
+	main._holding(.6)
+	check(not wheel.visible,"a drag is not a hold")
+	main.touches={}
+	# The menu.
+	for page in ["hub:you","hub:make","hub:play","hub:melody","hub:home","rooms","ease","backup","pet_trail"]:
+		sheet.open(page)
+		await frames(1)
+		check(sheet._body.get_child_count()==1,"page "+page)
+	for g in ["make","play","melody","home"]:check(sheet.HUB.any(func(r):return r[3]==g),"group "+g)
+	for r in sheet.HUB:
+		check(r.size()==4 and sheet._hubs.GROUPS.has(r[3]),"menu row "+r[0])
+		check(sheet.art(r[2])!=null,"menu picture "+r[0])
+	play.store.data.used={"piano":50}
+	var hubs=sheet._hubs
+	check(hubs.search("shortcake").any(func(f):return f[1]=="recipe:shortcake"),"finds a recipe")
+	check(hubs.search("fox").any(func(f):return f[1].begins_with("pets")),"finds a pet")
+	check(hubs.search("zzzz").is_empty() and hubs.search("music box").size()>0,"search")
+	for word in ["a","e","shop","game"]:
+		for f in hubs.search(word):check(sheet.art(f[2])!=null,"search picture "+f[0])
+	play.store.data.sill[0]={"c":Things.CROPS.keys()[0],"s":0,"w":0}
+	play.store.data.sill[1]={"c":Things.CROPS.keys()[1],"s":3,"w":0}
+	var some:Array=hubs.ideas()
+	check(some.size()>=3 and "ready" in some[0][0] and "thirsty" in some[1][0],"ideas start with the garden")
+	check(play.care(false)>=1 and play.plants(false).is_empty(),"waters all")
+	check(play.care(true)>=1 and play.plants(true).is_empty(),"picks all")
+	check(play.replant()>=1 and play.replant()==0,"plants again")
+	for w in Things.WISHES:
+		hubs.wish(w[0])
+		await frames(1)
+	sheet.close()
+	check(hubs.write_copy("user://copy.zip") and FileAccess.file_exists("user://copy.zip"),"the menu writes a copy")
+	check(play.store.data.backup_day==play._today(),"and remembers the day")
+	hubs.read_copy("user://copy.zip")
+	check(FileAccess.file_exists("user://restore/ready"),"the menu reads it")
+	Backup.wipe("user://restore/")
+	hubs.read_copy("user://nothing.zip")
+	check(not FileAccess.file_exists("user://restore/ready"),"a missing file is refused")
+	DirAccess.remove_absolute("user://copy.zip")
+	for left in [false,true]:
+		for large in [false,true]:
+			play.store.data.left=left
+			play.store.data.large=large
+			main._set_view("third")
+			main.hud._layout()
+			await frames(2)
+			var area:=Rect2(Vector2.ZERO,pad.size)
+			var seen:=[]
+			for k in pad._keys:
+				var b:Control=pad._keys[k]
+				if not b.visible:continue
+				var r:=Rect2(b.position,b.size)
+				check(area.grow(1).encloses(r),"button on screen %s %s %s"%[k,left,large])
+				check(not r.grow(-6).intersects(Rect2(main.hud.stick.position,main.hud.stick.size)),"button clear of the stick %s %s %s"%[k,left,large])
+				for o in seen:check(r.get_center().distance_to(o.get_center())>(r.size.x+o.size.x)*.5-7.,"buttons apart %s %s %s"%[k,left,large])
+				seen.append(r)
+	play.store.data.left=false
+	play.store.data.large=false
+	main._set_view("dollhouse")
+
+func backup()->void:
+	var base:="user://test_backup/"
+	Backup.wipe(base)
+	for part in ["play/gallery","worlds"]:DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(base+part))
+	var put:=func(name:String,words:String):
+		var f:=FileAccess.open(base+name,FileAccess.WRITE)
+		f.store_string(words)
+		f.close()
+	put.call("play/play.json","{\"hearts\":7}")
+	put.call("play/gallery/a.png","picture")
+	put.call("play/play.json.bak","old")
+	put.call("worlds/w1.json","{\"name\":\"one\"}")
+	var bytes:=Backup.pack(base)
+	check(bytes.size()>100,"packs a copy")
+	put.call("play/play.json","{\"hearts\":1}")
+	put.call("worlds/w2.json","{}")
+	check(Backup.stage(bytes,base)=="","reads its own copy")
+	check("1" in FileAccess.get_file_as_string(base+"play/play.json"),"nothing changes before the swap")
+	check(Backup.finish(base),"swaps the copy in")
+	check("7" in FileAccess.get_file_as_string(base+"play/play.json") and FileAccess.get_file_as_string(base+"play/gallery/a.png")=="picture","everything is back")
+	check(not FileAccess.file_exists(base+"worlds/w2.json") and FileAccess.file_exists(base+"before_restore/worlds/w2.json"),"the old rooms wait beside it")
+	check(not Backup.finish(base),"only once")
+	check(Backup.stage("hello".to_utf8_buffer(),base)!="" and Backup.stage(PackedByteArray(),base)!="","other files are refused")
+	for bad in [{"../evil.json":"{}"},{"play/../../evil.json":"{}"},{"other/x.json":"{}"},{"play/play.json":"{broken"}]:
+		var zip:=ZIPPacker.new()
+		zip.open(base+"bad.zip")
+		zip.start_file("melody.json")
+		zip.write_file("{\"kind\":\"melody-backup\",\"version\":1}".to_utf8_buffer())
+		zip.close_file()
+		for name in bad:
+			zip.start_file(name)
+			zip.write_file(bad[name].to_utf8_buffer())
+			zip.close_file()
+		zip.close()
+		check(Backup.stage(FileAccess.get_file_as_bytes(base+"bad.zip"),base)!="","refuses "+str(bad.keys()))
+		check(not Backup.finish(base),"and changes nothing")
+	check(not FileAccess.file_exists("user://evil.json") and "7" in FileAccess.get_file_as_string(base+"play/play.json"),"the good rooms are safe")
+	Backup.wipe(base)
+	check(not DirAccess.dir_exists_absolute(base),"cleans up")

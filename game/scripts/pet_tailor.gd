@@ -1258,6 +1258,7 @@ func small(kind:String,id:String)->Node3D:
 	piece.name=id
 	node=piece
 	at=Transform3D(Basis.IDENTITY.scaled(Vector3.ONE*CM),V)
+	unit=CM
 	call(kind+"_"+id)
 	finish()
 	for m in piece.find_children("*","MeshInstance3D",true,false):m.layers=1

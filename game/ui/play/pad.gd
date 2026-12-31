@@ -8,12 +8,14 @@ var play
 var sheet
 var view := "dollhouse"
 var editing := false
+var wheel
 var _keys := {}
 var _card := PanelContainer.new()
 var _card_box := HFlowContainer.new()
 var _name := Label.new()
 var _left := 0.
 var _look := 0.
+var _glance := 0
 var _near := {}
 var _area := Vector2.ZERO
 var _foot := 0.
@@ -21,12 +23,14 @@ var _foot := 0.
 class Round extends Button:
 	var art:Texture2D
 	var words:=""
+	var lit:=false # the open tab
+	var dot:=false # something is waiting
 	func _draw()->void:
 		var r:=minf(size.x,size.y)*.5
 		var c:=size*.5
 		var down:=button_pressed or get_draw_mode() in [DRAW_PRESSED,DRAW_HOVER_PRESSED]
 		draw_circle(c,r,Color("#943951") if down else Color("#f5c6cf"),true,-1.,true)
-		draw_circle(c,r-3,Color("#ffd98a") if down else Color("#fff6e8"),true,-1.,true)
+		draw_circle(c,r-3,Color("#ffd98a") if down or lit else Color("#fff6e8"),true,-1.,true)
 		if disabled:draw_circle(c,r-3,Color("#efe2d8"),true,-1.,true)
 		var s:=r*1.42
 		draw_texture_rect(art,Rect2(c-Vector2(s*.5,s*.60),Vector2(s,s)),false,Color(1,1,1,.45 if disabled else 1.))
@@ -36,19 +40,15 @@ class Round extends Button:
 		style.set_corner_radius_all(8)
 		draw_style_box(style,band)
 		draw_string(preload("res://ui/type/Nunito_700Bold.ttf"),Vector2(band.position.x,size.y-3),words,HORIZONTAL_ALIGNMENT_CENTER,band.size.x,11,Color("#fff6e8"))
+		if dot:
+			draw_circle(Vector2(size.x-9,9),8,Color("#fff6e8"),true,-1.,true)
+			draw_circle(Vector2(size.x-9,9),6,Color("#e8506f"),true,-1.,true)
 		if has_focus():draw_arc(c,r+2,0,TAU,48,Color("#225e52"),3.,true)
 
 func _ready()->void:
 	mouse_filter=MOUSE_FILTER_IGNORE
-	for spec in [["hub","To do","Things to do",func():sheet.open("hub")],["light","Lights","Switch the lights",func():play.flip_lights()],["use","Use","Use what is in reach",_use],["run","Run","Run while walking",Callable()],["view","View","Switch between her eyes and following her",_swap],["bag","Snacks","Open the pantry",func():sheet.open("pantry")]]:
-		var b:=Round.new()
-		b.art=Sheet.Board.picture("dish_strawberry_milk" if spec[0]=="bag" else "icon_"+spec[0])
-		b.words=spec[1]
-		b.flat=true
-		b.tooltip_text=spec[2]
-		b.accessibility_name=spec[2]
-		b.mouse_filter=MOUSE_FILTER_STOP
-		for k in ["normal","hover","pressed","focus","disabled","hover_pressed"]:b.add_theme_stylebox_override(k,StyleBoxEmpty.new())
+	for spec in [["hub","To do","Things to do",func():sheet.open("hub")],["light","Lights","Switch the lights",func():play.flip_lights()],["use","Use","Use what is in reach",_use],["run","Run","Run while walking",Callable()],["view","View","Switch between her eyes and following her",_swap],["bag","Quick","Open the quick wheel",func():wheel.open(size*.5)]]:
+		var b:=round_button(Sheet.Board.picture("icon_routine" if spec[0]=="bag" else "icon_"+spec[0]),spec[1],spec[2])
 		if spec[3].is_valid():b.pressed.connect(spec[3])
 		add_child(b)
 		_keys[spec[0]]=b
@@ -72,6 +72,20 @@ func _ready()->void:
 	h.get_child(2).accessibility_name="Close"
 	h.get_child(2).size_flags_vertical=SIZE_SHRINK_CENTER
 	_card.hide()
+	wheel=load("res://ui/play/wheel.gd").new()
+	wheel.pad=self
+	add_child(wheel)
+
+static func round_button(art:Texture2D,words:String,tip:String)->Round:
+	var b:=Round.new()
+	b.art=art
+	b.words=words
+	b.flat=true
+	b.tooltip_text=tip
+	b.accessibility_name=tip
+	b.mouse_filter=MOUSE_FILTER_STOP
+	for k in ["normal","hover","pressed","focus","disabled","hover_pressed"]:b.add_theme_stylebox_override(k,StyleBoxEmpty.new())
+	return b
 
 func walking()->bool:return view in ["first","third"]
 
@@ -104,8 +118,14 @@ func arrange(area:Vector2,foot:float)->void:
 	var w:=area.x
 	var y:=foot-8.
 	for spec in [["hub",Vector2(12,72),58.],["light",Vector2(76,72),58.],["use",Vector2(w-92,y-80),80.],["run",Vector2(w-162,y-64),64.],["view",Vector2(w-76,y-150),64.],["bag",Vector2(w-146,y-134),64.]]:
-		_keys[spec[0]].position=spec[1]
-		_keys[spec[0]].size=Vector2.ONE*spec[2]
+		var big:=1.22 if play.store.data.large else 1.
+		var at:Vector2=spec[1]
+		if spec[0] in ["hub","light"]:at.x=12.+(at.x-12.)*big
+		else:
+			at=Vector2(w,y)+(at-Vector2(w,y))*big
+			if play.store.data.left:at.x=w-at.x-spec[2]*big
+		_keys[spec[0]].position=at
+		_keys[spec[0]].size=Vector2.ONE*spec[2]*big
 	_fit_card()
 
 func _fit_card()->void:
@@ -115,6 +135,9 @@ func _fit_card()->void:
 	_card.reset_size()
 	var left:=12. if not walking() else 160.
 	var right:=_area.x-(12. if not walking() else 174.)
+	if walking() and play.store.data.left:
+		left=174.
+		right=_area.x-160.
 	_card.position=Vector2(clampf((left+right-_card.size.x)*.5,8.,maxf(8.,_area.x-_card.size.x-8.)),maxf(66.,_foot-_card.size.y-(46. if not walking() else 42.)))
 
 func show_card(row:Dictionary)->void:
@@ -159,6 +182,13 @@ func _process(dt:float)->void:
 	_look-=dt
 	if _look>0.:return
 	_look=.2
+	_glance-=1
+	if _glance<=0:
+		_glance=10
+		var waits:bool=not play.plants(true).is_empty() or not play.plants(false).is_empty() or play.pets.pet!=null and play.pets.want!=""
+		if waits!=_keys.hub.dot:
+			_keys.hub.dot=waits
+			_keys.hub.queue_redraw()
 	var up:bool=not play.main.room.perched().is_empty()
 	if up and not _card.visible and not walking() and not editing and not play.party.on():
 		_open("Comfy")

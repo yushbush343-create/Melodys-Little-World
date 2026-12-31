@@ -1,6 +1,6 @@
 # Update plan: v16 to v21
 
-Approved as a plan by the owner on 2026-12-31. **Status: v16 started on 2026-12-31.** Each later update starts only when the owner says so (for example "start v16"). After an update ships, tick its boxes and read the next section here.
+Approved as a plan by the owner on 2026-12-31. **Status: v16 built on 2026-12-31, phone test open. Next is v17, when the owner says so.** Each later update starts only when the owner says so (for example "start v16"). After an update ships, tick its boxes and read the next section here.
 
 This plan comes after roadmap Phase 4. The owner does not want Phase 5 of [ROADMAP.md](ROADMAP.md) now.
 
@@ -34,7 +34,7 @@ Play, earn hearts and finds, unlock or make something, use it at home, a friend 
 
 ## v16: Pets and an easier game
 
-Part 1 (0.3.18) holds the first three boxes, built and tested on a computer; a phone test by the owner is still open. Part 2 holds the rest.
+Part 1 (0.3.18) holds the first three boxes, built and tested on a computer; a phone test by the owner is still open. Part 2 (0.3.19) holds the rest, also tested on a computer only.
 
 - [x] **30 pets**, each with its own shape, face, sound, mood, favorite food and one special move.
   - Fluffy (10): kitten, puppy, hamster, lamb, bunny, fox, red panda, hedgehog, squirrel, otter
@@ -42,9 +42,9 @@ Part 1 (0.3.18) holds the first three boxes, built and tested on a computer; a p
   - Magic (10): baby dragon, unicorn, cloud bunny, star fox, moon cat, jelly slime, mushroom sprite, flower fairy, candy bear, tiny ghost
 - [x] Pet care in 3D: pet, feed, wash, brush, play fetch. Pets follow Melody and nap on furniture.
 - [x] 25 tricks, 40 things to wear, 20 beds and toys, 20 treats, and fur colors to dye.
-- [ ] Heart shop: 150 items, new stock each day, surprise boxes with no repeats. Hearts have no use before this.
-- [ ] Outfit book: 100 saved looks with photos, one tap to wear, and "Surprise me".
-- [ ] 20 ease-of-use fixes, including:
+- [x] Heart shop: 150 items, new stock each day, surprise boxes with no repeats. Built as 48 keepsakes, 24 pet clothes, 24 pet trails and 54 clothing pieces.
+- [x] Outfit book: 100 saved looks with photos, one tap to wear, and "Surprise me".
+- [x] 20 ease-of-use fixes, including:
   - quick wheel: hold Melody for emotes, snacks, outfits and pets
   - To do menu in groups, with search and most used on top
   - a "what can I do now?" hint

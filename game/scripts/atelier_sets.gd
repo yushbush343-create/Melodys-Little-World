@@ -29,6 +29,9 @@ const THEMES := {
 	"rainyday":["Rainy day","#FFD95C","#F4FBFF","#4E7FB5","#7DBDEB","#E3C96B","#BFE6FF",["umbrella","duck","drop"],"drops",["Duckling tuft","tuft",.090,.20,.4],["Rain drops","#8CBFEA","#F6FCFF"],{"Umbrella a":"#7DBDEB"}],
 	"rainbowparade":["Rainbow parade","#FF9DAE","#FFFFFF","#7A6BC8","#8FD9C0","#F6C95B","#FFF0A8",["heart","balloons","kite"],"rainbow",["Pony","tall",.120,.23,.5],["Rainbow pony","#FFE3EE","#FFFFFF"],{}],
 	"fruitpicnic":["Fruit picnic","#FF8A80","#FFFBEA","#4E9A5B","#FFE14D","#E8BE5C","#FFF3A0",["cherries","lemon","melon"],"checks",["Squirrel","point",.155,.25,.95],["Watermelon","#7CCB86","#FFF1EE"],{}],
+	# Only in the heart shop (play/shop_data.gd).
+	"carousel":["Carousel","#F58FA8","#FFF6E6","#8A5FA8","#F6C85F","#E8BD62","#FFE9A0",["pony","popcorn","hotair"],"stripes",["Carousel pony","tall",.125,.25,.6],["Carousel stripe","#FFF1E4","#FFFDF8"],{}],
+	"clouddragon":["Cloud dragon","#7FD0C8","#F4FFFB","#3F7E8C","#F7A1A8","#EBC36B","#BFF6FF",["dragon","bun","lantern"],"scales",["Baby dragon","point",.170,.30,.7],["Jade dragon","#BDEBE0","#FFF8E8"],{}],
 }
 const BUILD := {
 	"shared_dress":["tiered dress","pinafore","petal gown","ball gown","sailor dress","bubble dress","winter coat","party dress"],

@@ -19,7 +19,7 @@ const TIMES := {
 	"night":[.16,"#9db2f2",.50,"#b9c2ee",1.05]
 }
 const TOUCH := 1.75
-const PARTICLES := {"star":["star","#FFD45E"],"heart":["heart","#F36F8E"],"note":["star","#A48AD0"],"sparkle":["star","#FFF0A6"],"petal":["heart","#F9A9BC"],"bubble":["s","#CDEBFA"],"drop":["s","#7CC6E8"],"steam":["s","#FFFFFF"],"crumb":["s","#D9A066"],"leaf":["heart","#8CC56F"],"feather":["heart","#FFFFFF"],"leaves":["heart","#E8894A"]}
+const PARTICLES := {"star":["star","#FFD45E"],"heart":["heart","#F36F8E"],"note":["star","#A48AD0"],"sparkle":["star","#FFF0A6"],"petal":["heart","#F9A9BC"],"bubble":["s","#CDEBFA"],"drop":["s","#7CC6E8"],"steam":["s","#FFFFFF"],"crumb":["s","#D9A066"],"leaf":["heart","#8CC56F"],"feather":["heart","#FFFFFF"],"leaves":["heart","#E8894A"],"snow":["s","#FFFFFF"],"confetti":["star","#F9A9BC"],"mint":["star","#9BD9C0"],"sky":["star","#A9C8F5"]}
 
 signal words(text:String)
 signal item_ready(row:Dictionary) # an item was tapped or reached: show its buttons
@@ -32,6 +32,8 @@ var store:Store
 var decor:=Node3D.new()
 var works:=Works.new()
 var toys:=Toys.new()
+var outfits # the outfit book
+var keeps:=preload("res://play/keepsakes.gd").new()
 var weather:=Weather.new()
 var party:=Party.new()
 var routine:=Routine.new()
@@ -57,7 +59,7 @@ func setup(owner_:Node,folder:="user://play/")->void:
 	main=owner_
 	store=Store.new(folder)
 	add_child(decor)
-	for part in [works,toys,weather,party,routine,pets]:
+	for part in [works,toys,keeps,weather,party,routine,pets]:
 		part.play=self
 		add_child(part)
 	_lamp.name="CeilingLamp"
@@ -75,6 +77,7 @@ func setup(owner_:Node,folder:="user://play/")->void:
 	set_size(store.data.size)
 	refresh()
 	pets.setup_pet()
+	outfits=preload("res://play/outfits.gd").new(self)
 
 func _today()->int:return int(Time.get_unix_time_from_system()+Time.get_time_zone_from_system().bias*60)/86400
 func now()->int:return int(Time.get_unix_time_from_system())
@@ -752,6 +755,44 @@ func pick(plot:Dictionary)->int:
 	earn(1,"harvest")
 	return n
 
+## Everything growing anywhere, in one go: drinks, or ripe crops into the basket.
+func plants(ripe:bool)->Array:
+	var out:=[]
+	for bed in store.data.worlds.values().map(func(w):return w.plots)+[store.data.sill]:
+		for k in (bed.keys() if bed is Dictionary else range(bed.size())):
+			var plot:=store.grow(bed[k],now())
+			if store.thirsty(plot) if not ripe else (not plot.is_empty() and plot.s==3):out.append([bed,k])
+	return out
+
+func care(ripe:bool)->int:
+	var list:=plants(ripe)
+	for spot in list:
+		var plot:Dictionary=spot[0][spot[1]]
+		if ripe:
+			store.add(store.data.basket,plot.c,Things.CROPS[plot.c][3])
+			earn(1,"harvest")
+			if spot[0] is Dictionary:spot[0].erase(spot[1])
+			else:spot[0][spot[1]]={}
+		else:
+			plot.w=now()
+			earn(0,"water")
+	if not list.is_empty():
+		main.sound.feedback("pet",true)
+		burst(hero().global_position+Vector3(0,tall(),0),"leaf" if ripe else "drop",16)
+	store.dirty=true
+	refresh_soon()
+	return list.size()
+
+## The same seeds again in every empty pot on the sill.
+func replant()->int:
+	var n:=0
+	for i in store.data.sill.size():
+		if store.data.sill[i].is_empty():
+			store.data.sill[i]={"c":store.data.last.get("seed",Things.CROPS.keys()[0]),"s":0,"w":now()}
+			n+=1
+	store.dirty=true
+	return n
+
 func _water_all(id:String)->void:
 	var n:=0
 	for k in world().plots:
@@ -769,6 +810,7 @@ func cooked(id:String,stars:int)->void:
 	store.add(store.data.pantry,id)
 	store.data.stars[id]=maxi(stars,int(store.data.stars.get(id,0)))
 	for need in Things.DISHES[id][4]:store.add(store.data.basket,need,-1)
+	store.data.last.dish=id
 	earn(stars,"cook")
 
 func lacking(id:String)->Array:

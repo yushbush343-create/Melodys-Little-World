@@ -3,7 +3,7 @@ extends "res://scripts/atelier_tailor_two.gd"
 ## at the origin, facing +Z. motif() scales them onto anything.
 
 # Colours a motif brings along, unless its theme repaints them.
-const PAINT := {"Eyes":"#3A2B35","Glow shine":"#FFFFFF","Blush":"#FFA9B8","Strawberry":"#F0566F","Seeds":"#FFE9A8","Leaves":"#7CC08A","Stem":"#7BB36A",
+const PAINT := {"Shiny pony":"#FFF9F2","Mane":"#F58FA8","Saddle":"#8A5FA8","Popcorn":"#FFF3CF","Popcorn box":"#F0566F","Shiny dragon":"#8EDDD0","Dragon belly":"#FFF3D6","Dragon mane":"#F7A1A8","Bun":"#FFFAF2","Bun blush":"#FFB3BE","Bamboo":"#D9A96B","Eyes":"#3A2B35","Glow shine":"#FFFFFF","Blush":"#FFA9B8","Strawberry":"#F0566F","Seeds":"#FFE9A8","Leaves":"#7CC08A","Stem":"#7BB36A",
 	"Fluff white":"#FFFFFF","Cream":"#FFF8EC","Porcelain":"#FFFDFA","Gold trim":"#EDC062","Silver trim":"#DDE6F2","Glow stars":"#FFE58A","Petals":"#FFB7D3","Petal hearts":"#F8C44E","Daisies":"#FFFFFF",
 	"Pearl beads":"#FFF6EE","Shells":"#FFC7B8","Starfish":"#FF9D7A","Shiny whale":"#7DB6E8","Fluff bunny":"#FFFFFF","Satin ears":"#FFB3C6","Honey":"#FFCB4D","Stripes":"#6A4A3F","Glass wings":"#BFD8FF","Glass honey":"#FFB938",
 	"Shiny cap":"#E9566B","Snail shell":"#D9A06B","Skin":"#F8DFC2","Acorn":"#B9793F","Acorn cap":"#7B4A2C","Porcelain ghost":"#FFFFFF","Glow face":"#FFD35C","Pumpkin":"#FF9A4D","Velvet bat":"#6F5A9C",
@@ -30,6 +30,66 @@ func _cheeks(y:float,z:float,gap:float,size:float)->void:look(Vector3(0,y,z),gap
 
 func _draw(id:String)->void:
 	match id:
+		"pony":
+			ball("Shiny pony",Vector3(-.02,-.02,0),Vector3(.52,.34,.28))
+			ball("Shiny pony",Vector3(.24,.16,0),Vector3(.20,.40,.20),10,Vector3(0,0,-28))
+			ball("Shiny pony",Vector3(.36,.30,0),Vector3(.30,.21,.20),10,Vector3(0,0,-14))
+			for k in [-1.,1.]:
+				petal("Shiny pony",X(Vector3(.27,.38,k*.06),Vector3(k*12,0,8)),.08,.13,.2,.7)
+				ball("Eyes",Vector3(.37,.34,k*.095),Vector3(.045,.065,.03),6)
+				ball("Glow shine",Vector3(.36,.36,k*.108),Vector3.ONE*.018,4)
+				ball("Blush",Vector3(.43,.27,k*.080),Vector3(.07,.05,.03),6)
+				# Prancing: front legs up, back legs stretched.
+				cord("Shiny pony",smooth([Vector3(.14,-.10,k*.08),Vector3(.28,-.18-.05*k,k*.09),Vector3(.24,-.34-.04*k,k*.09)]),[.055,.042,.036])
+				cord("Shiny pony",smooth([Vector3(-.18,-.10,k*.08),Vector3(-.26,-.22,k*.09),Vector3(-.24-.05*k,-.38,k*.09)]),[.062,.044,.036])
+				ball("Gold trim",Vector3(.24,-.37-.04*k,k*.09),Vector3(.09,.07,.09),6)
+				ball("Gold trim",Vector3(-.24-.05*k,-.41,k*.09),Vector3(.09,.07,.09),6)
+				star("Gold trim",X(Vector3(-.02,-.02,k*.150),Vector3(0,0 if k>0 else 180,0)),.13)
+			for i in 6:ball("Mane",Vector3(.26-.055*i,.40-.075*i,0),Vector3(.13,.12,.11),7)
+			for i in 5:ball("Mane",Vector3(-.28-.045*i,.04-.075*i,0),Vector3(.13,.14,.10),7)
+			ball("Saddle",Vector3(-.03,.13,0),Vector3(.26,.10,.30),8)
+			cord("Gold trim",[Vector3(-.03,-.50,0),Vector3(-.03,.56,0)],.020,false,8)
+			ball("Gold trim",Vector3(-.03,.57,0),Vector3.ONE*.075,7)
+		"popcorn":
+			sheet("Popcorn box",[-.46,-.45,.08].map(func(y):return PackedVector3Array(range(24).map(func(j):
+				var p=outline("square",24)[j]
+				var w:float=.56+.20*(y+.46)
+				return Vector3(p.x*w,y,p.y*w)))))
+			for f in 4:
+				for i in 2:petal("Porcelain",X(Vector3.ZERO,Vector3(0,f*90,0))*X(Vector3((i-.5)*.26,-.43,.272),Vector3(-6,0,0)),.10,.50,.0)
+			for i in 26:
+				var a:=i*2.4
+				var r:=.30*sqrt(fmod(i*.618,1.))
+				ball("Popcorn",Vector3(sin(a)*r,.14+.26*(1.-r/.30*.8)+.02*sin(i*3.),cos(a)*r),Vector3(.17,.15,.17),6)
+				if i%3==0:ball("Petal hearts",Vector3(sin(a)*r*1.08,.20+.26*(1.-r/.30*.8),cos(a)*r*1.08),Vector3(.08,.06,.08),5)
+			_cheeks(-.16,.305,.13,.075)
+		"dragon":
+			# A cloud-riding baby: one curling body, big head, stubby horns.
+			var line:=smooth([Vector3(-.40,.10,-.04),Vector3(-.44,-.16,0),Vector3(-.20,-.34,.02),Vector3(.10,-.30,.04),Vector3(.20,-.10,.03),Vector3(.10,.10,0)])
+			cord("Shiny dragon",line,[.05,.115,.150])
+			for i in line.size():
+				if i%3==0 and i>2:ball("Dragon mane",line[i]+Vector3(-.01,.10+.02*(i%2),-.05),Vector3(.08,.11,.06),6)
+			ball("Dragon mane",Vector3(-.40,.18,-.04),Vector3(.18,.20,.12),7)
+			ball("Shiny dragon",Vector3(.10,.22,.04),Vector3(.44,.36,.36))
+			ball("Dragon belly",Vector3(.12,.13,.18),Vector3(.26,.17,.17))
+			look(Vector3(.12,.25,.205),.11,.070)
+			for k in [-1.,1.]:
+				cord("Gold trim",smooth([Vector3(.10+k*.09,.36,.02),Vector3(.10+k*.15,.47,-.01),Vector3(.10+k*.12,.55,-.01)]),[.032,.026,.014])
+				petal("Dragon mane",X(Vector3(.10+k*.19,.27,.0),Vector3(-6,k*20,-k*66)),.12,.20,.3,.4)
+				cord("Gold trim",smooth([Vector3(.12+k*.09,.13,.25),Vector3(.12+k*.22,.10,.27),Vector3(.12+k*.27,.17,.25)]),[.012,.010,.005])
+				ball("Shiny dragon",Vector3(.10+k*.12,-.16,.13),Vector3(.10,.13,.10),7)
+			for i in 3:ball("Dragon mane",Vector3(.10,.42-.03*i,-.02-.07*i),Vector3(.12,.13,.12),7)
+			for s in [[-.24,-.42,.20],[-.04,-.46,.25],[.18,-.42,.21]]:ball("Fluff clouds",Vector3(s[0],s[1],.05),Vector3(s[2],s[2]*.7,s[2]*.9),8)
+			ball("Pearl beads",Vector3(.10,-.18,.22),Vector3.ONE*.11,8)
+		"bun":
+			for y in [-.34,-.20]:
+				turn("Bamboo",[Vector2(0,y-.06),Vector2(.42,y-.06),Vector2(.44,y),Vector2(.42,y+.06),Vector2(.36,y+.06),Vector2(.36,y+.01),Vector2(0,y+.01)],28)
+				for i in 18:ball("Crust",Vector3(sin(TAU*i/18)*.435,y,cos(TAU*i/18)*.435),Vector3(.045,.12,.045),4)
+			turn("Bun",[Vector2(0,-.18),Vector2(.27,-.18),Vector2(.34,-.06),Vector2(.31,.10),Vector2(.17,.22),Vector2(.04,.30),Vector2(0,.31)],32,10,.045)
+			ball("Bun blush",Vector3(0,.27,0),Vector3(.16,.13,.16),8)
+			_cheeks(.0,.325,.11,.075)
+			for k in [-1.,1.]:cord("Fluff white",smooth([Vector3(k*.12,.36,0),Vector3(k*.16,.44,.02),Vector3(k*.10,.52,0)]),[.020,.018,.006])
+			leaf("Leaves",X(Vector3(.10,.24,.10),Vector3(-30,30,-30)),.20)
 		"strawberry":
 			berry(X(Vector3(0,.40,0)),.92,"Strawberry","Seeds","Leaves")
 			blossom("Daisies","Petal hearts",X(Vector3(.20,.40,.22),Vector3(-20,20,0)),.34)
