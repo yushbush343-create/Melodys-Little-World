@@ -3,7 +3,7 @@ extends SceneTree
 const Things := preload("res://play/things.gd")
 const Store := preload("res://play/play_store.gd")
 const Games := preload("res://play/games.gd")
-const Kitchen := preload("res://play/kitchen.gd")
+const Hands := preload("res://play/hands.gd")
 const Houses := preload("res://play/houses.gd")
 const House := preload("res://core/cottage.gd")
 const Catalog := preload("res://scene/catalog.gd")
@@ -37,14 +37,21 @@ func run()->void:
 	check(play!=null and sheet!=null,"playground starts")
 	if play==null or sheet==null:return end()
 	play.store.data.time="day"
-	await pages()
-	await lights()
-	await furniture()
-	await garden_and_food()
-	await pictures()
-	await writing()
-	await doors()
-	await houses()
+	# "-- a" and "-- b" each run half, so both halves can run side by side.
+	var part:String=(OS.get_cmdline_user_args()+PackedStringArray([""]))[0]
+	if part!="b":
+		await hands()
+		await toys()
+		await living()
+	if part!="a":
+		await pages()
+		await lights()
+		await furniture()
+		await garden_and_food()
+		await pictures()
+		await writing()
+		await doors()
+		await houses()
 	end()
 
 func end()->void:
@@ -64,7 +71,7 @@ func data()->void:
 		for id in set_[1]:
 			check(ResourceLoader.exists(Things.DIR+set_[0]+id+".scn") and ResourceLoader.exists(Things.DIR+set_[0]+id+".res"),"art "+id)
 	for id in Things.DISHES:
-		for s in Things.DISHES[id][3]:check(Kitchen.STEP_NAMES.has(s),"step "+s)
+		for s in Things.DISHES[id][3]:check(Hands.STEP_NAMES.has(s),"step "+s)
 		for n in Things.DISHES[id][4]:check(n=="fish" or Things.CROPS.has(n),"ingredient "+n)
 	for id in Houses.PLANS:
 		var h:=Houses.plan(id)
@@ -106,11 +113,6 @@ func stores()->void:
 func boards()->void:
 	var all:={}
 	for id in Games.LIST:all[id]=Games.make(id)
-	for id in Kitchen.STEP_NAMES:all["step "+id]=Kitchen.step_for(id)
-	for k in Kitchen.Clean.LOOKS:
-		var c:=Kitchen.Clean.new()
-		c.kind=k
-		all["clean "+k]=c
 	for id in all:
 		var b=all[id]
 		b.rng.seed=7
@@ -120,13 +122,7 @@ func boards()->void:
 		var p:=Vector2(300,150)
 		for i in 9000:
 			if b.over:break
-			if id.begins_with("clean") or id=="step mix" or id=="step roll":
-				var q:=Vector2(300+sin(i*.13)*230,160+cos(i*.17)*100)
-				if id=="step mix":q=Vector2(300,160)+Vector2.from_angle(i*.3)*60
-				if i==0:b.press(q)
-				b.drag(q,q-p)
-				p=q
-			elif id=="slide":
+			if id=="slide":
 				b.tiles=[0,1,2,3,4,5,6,8,7]
 				b.press(b.at(8).get_center())
 			elif id=="maze":
@@ -136,7 +132,6 @@ func boards()->void:
 				if b.busy<=0. and b.possible():
 					var pair:Array=b.some_swap()
 					b.swap(Vector2i(pair[0]%b.COLS,pair[0]/b.COLS),Vector2i(pair[1]%b.COLS,pair[1]/b.COLS))
-			elif id=="step top":b.press(b.spots[mini(7,b.laid.size())][0])
 			else:
 				if i%7==0:
 					b.press(Vector2(b.rng.randf_range(20,580),b.rng.randf_range(20,270)))
@@ -149,17 +144,203 @@ func boards()->void:
 	swap.begin()
 	check(swap.matched().is_empty() and swap.possible(),"candy board starts fair")
 	swap.free()
-	var pond:=Kitchen.Pond.new()
-	var fish:=[]
-	pond.caught.connect(func(id):fish.append(id))
-	pond.begin()
-	for i in 12000:
-		if pond.state in ["idle","got","lost","bite"]:pond.press(Vector2.ZERO)
-		if pond.state=="reel":pond.held=pond.net<pond.spot
-		pond.tick(1./30.)
-		if fish.size()>=3:break
-	check(fish.size()>=3 and fish.all(func(f):return Things.FISH.has(f)),"fish can be caught")
-	pond.free()
+
+# A finger on a point of the 3D table, sent through the camera like a real one.
+func _finger(b,local:Vector3,kind:String)->void:
+	var where:Vector2=b.get_global_transform_with_canvas().affine_inverse()*b.cam.unproject_position(b.stage.global_position+local)
+	var e:InputEvent
+	if kind=="move":
+		e=InputEventMouseMotion.new()
+		e.button_mask=MOUSE_BUTTON_MASK_LEFT
+	else:
+		e=InputEventMouseButton.new()
+		e.button_index=MOUSE_BUTTON_LEFT
+		e.pressed=kind=="down"
+	e.position=where
+	b._gui_input(e)
+
+## Every hands-on job on the real scene, start to stars, and the room is as it was.
+func hands()->void:
+	var id:String=main.world_save.create_house("Hands",{"active":0,"rooms":[House.furnished("Kitchen",0,0)]})
+	check(main._switch_world(id),"kitchen opens")
+	await frames(4)
+	main.hud.open_play("kitchen")
+	var jobs:={}
+	for k in Hands.STEP_NAMES:jobs[k]=Hands.step_for(k)
+	for k in Hands.Clean.LOOKS:
+		jobs["clean "+k]=Hands.Clean.new()
+		jobs["clean "+k].kind=k
+	jobs.pond=Hands.Pond.new()
+	for row in play.rows():
+		if Catalog.get_def(row.catalog).height<.4:continue
+		jobs["scrub "+row.catalog]=Hands.Clean.new()
+		jobs["scrub "+row.catalog].kind="shelf"
+		jobs["scrub "+row.catalog].item=row.id
+	for name_ in jobs:
+		var b=jobs[name_]
+		var shown:Array=play.rows().filter(func(r):return play.node_of(r.id).visible).map(func(r):return r.id)
+		var got:=[0]
+		var fish:=[]
+		b.rng.seed=11
+		b.needs=["carrot"]
+		b.finished.connect(func(s,_p):got[0]=s)
+		if name_=="pond":b.caught.connect(func(f):fish.append(f))
+		sheet._stage(b,name_,Callable())
+		await frames(1)
+		check(b.cam!=null and b.cam.is_current(),name_+" has its own camera")
+		check(main.placement.footprint.grow(.4).has_point(Vector2(b.cam.global_position.x-main.room.global_position.x,b.cam.global_position.z-main.room.global_position.z)),name_+" camera stays in the room")
+		var middle:Vector2=b.cam.unproject_position(b.stage.global_position)
+		check(Rect2(Vector2.ZERO,root.get_visible_rect().size).has_point(middle),name_+" is in the picture")
+		var down:=false
+		var turn:=0.
+		for i in 7000:
+			if b.over or fish.size()>=3:break
+			if name_=="chop":
+				var next:=range(b.CUTS).filter(func(c):return c not in b.open)
+				if i%20==0:_finger(b,Vector3((next[0]-2)*.082,0,.05),"down")
+				if i%20==10:_finger(b,Vector3((next[0]-2)*.082,0,.05),"up")
+			elif name_=="mix":
+				if not b.food.is_empty():
+					if i%6==0:_finger(b,b.food[0].position*Vector3(1,0,1),"down")
+					if i%6==2:_finger(b,Vector3(0,0,.05),"move")
+					if i%6==4:_finger(b,Vector3(0,0,.05),"up")
+				else:
+					turn+=.3
+					_finger(b,Vector3(cos(turn)*.12,0,.05+sin(turn)*.12),"move" if down else "down")
+					down=true
+			elif name_=="pour":
+				if b.level>=b.line_-.02 and down:
+					_finger(b,Vector3.ZERO,"up")
+					down=false
+				elif not down:
+					_finger(b,Vector3.ZERO,"down")
+					down=true
+			elif name_=="heat":
+				if b.heat>.70:
+					_finger(b,Vector3.ZERO,"down")
+					_finger(b,Vector3.ZERO,"up")
+			elif name_=="roll":
+				_finger(b,Vector3(sin(i*.2)*.28,0,.05),"move" if down else "down")
+				down=true
+			elif name_=="top":
+				if i%12==0:
+					_finger(b,b.spots[mini(b.laid,7)][0],"down")
+					_finger(b,b.spots[mini(b.laid,7)][0],"up")
+			elif name_=="pond":
+				if b.state in ["idle","got","lost","bite"] and i%6==0:
+					_finger(b,Vector3(.1,0,.1),"up")
+					_finger(b,Vector3(.1,0,.1),"down")
+				elif b.state=="reel":b.held=not b.tug and b.strain<.8
+			elif b.sponge:
+				var left:Array=b.dirt.filter(func(d):return d[2]>0.)
+				if not left.is_empty():
+					var near:Vector3=left[0][1]-b.stage.global_position+b.cam.global_basis.x*(.03 if i%2 else -.03)
+					_finger(b,near,"move" if down else "down")
+					down=true
+			b.step(1./30.)
+		if name_=="pond":check(fish.size()>=3 and fish.all(func(f):return Things.FISH.has(f)),"fish can be caught")
+		else:check(b.over and got[0]>=2,"%s ends with stars (%d)"%[name_,got[0]])
+		if b is Hands.Clean:check(b.dirt.size()>=5,"%s finds dirt on the shape (%d)"%[name_,b.dirt.size()])
+		sheet._leave()
+		await frames(2)
+		check(play.rows().filter(func(r):return play.node_of(r.id).visible).map(func(r):return r.id)==shown,name_+" puts the furniture back")
+		check(main.rig.is_current() and main.room.perched().is_empty(),name_+" gives the room back")
+	sheet.close()
+
+## The newer furniture: water runs, screens glow, sweets drop, slides are ridden.
+func living()->void:
+	var kinds:=Catalog.get_defs().filter(func(d):return play.works.More.SPOTS.has(d.get("kind","")))
+	var seen:={}
+	for def in kinds:
+		if seen.has(def.kind):continue
+		seen[def.kind]=true
+		var room_:=House.furnished("Garden",0,0)
+		var row:Dictionary=room_.layout[0].duplicate(true)
+		row.merge({"id":"thing","catalog":def.id,"x":0.,"y":.045,"z":-1.3,"yaw":0.,"scale":1.,"variant":0,"support":"floor","group":"","state":false},true)
+		room_.layout.assign([row])
+		var id:String=main.world_save.create_house("Living "+def.kind,{"active":0,"rooms":[room_]})
+		check(not id.is_empty() and main._switch_world(id),"open a room with %s (%s)"%[def.kind,main.world_save.last_status])
+		await frames(3)
+		if play.rows().is_empty():
+			check(false,def.kind+" stands in the room")
+			continue
+		for a in play.actions(play.rows()[0]):
+			if a[2]=="open":continue
+			play.use(play.rows()[0],a)
+			var arrive:Callable=main.room._arrive
+			main.room._arrive=Callable()
+			if arrive.is_valid():arrive.call()
+			if a[2]=="pose":check(main.room.perched() in [a[3],"boing"],"%s %s"%[def.kind,a[0]])
+			await create_timer(4.2 if a[2]=="slide" and str(a[3])!="3" else .5).timeout
+			if a[2]=="slide":
+				var at:Vector3=main.room.get_character().position
+				check(at.is_finite() and at.length()<4.,"the slide ends in the room")
+			main.room.unperch()
+			play.toys.tidy()
+		await create_timer(.4).timeout
+		check(play.node_of("thing").scale.is_equal_approx(Vector3.ONE*play.node_of("thing").scale.x),def.kind+" keeps its shape")
+
+## Toys: they fall, stay in the room, can be thrown and kicked, and are kept.
+func toys()->void:
+	var t:Node3D=play.toys
+	for kind in Things.TOYS:
+		if play.world().toys.size()<Things.TOYS_MAX:check(t.add(kind,play.hero().global_position+Vector3(0,1.3,.5)),"toy "+kind)
+	while t.add("ball",play.hero().global_position+Vector3(0,1.5,0)):pass
+	check(t.bodies.size()==Things.TOYS_MAX,"the toy box has a limit")
+	for b in t.bodies:b.linear_velocity=Vector3(randf_range(-5,5),2,randf_range(-5,5))
+	await create_timer(3.).timeout
+	var foot:Rect2=main.placement.footprint.grow(.1)
+	for b in t.bodies:
+		var at:Vector3=b.global_position-main.room.global_position
+		check(foot.has_point(Vector2(at.x,at.z)) and at.y>-.1 and at.y<3.,"%s stays in the room %s"%[b.get_meta("toy")[0],at])
+	var one:RigidBody3D=t.bodies[0]
+	main.remove_child(play)
+	check(play.store.data.worlds[main.world_save.get_active_id()].toys.all(func(r):return Vector2(r[3],r[5]).length()>.02),"leaving keeps the toys where they are")
+	main.add_child(play)
+	# A real finger: down on the toy, across the glass, up again.
+	t.held=null
+	for b in t.bodies.slice(1):t.tidy(b)
+	one.global_position=play.hero().global_position+Vector3(.45,.5,.45)
+	one.linear_velocity=Vector3.ZERO
+	await physics_frame
+	var where:Vector2=main.rig.unproject_position(one.global_position)
+	var e:=InputEventScreenTouch.new()
+	e.position=where
+	e.pressed=true
+	root.push_input(e,true)
+	check(t.held==one,"a finger picks up the toy")
+	var rig_was:Transform3D=main.rig.global_transform
+	for i in 8:
+		var d:=InputEventScreenDrag.new()
+		d.position=where+Vector2(i*6,-i*6)
+		d.relative=Vector2(6,-6)
+		root.push_input(d,true)
+		await physics_frame
+	check(main.rig.global_transform.is_equal_approx(rig_was),"the camera stays still while a toy is held")
+	e=e.duplicate()
+	e.pressed=false
+	root.push_input(e,true)
+	check(t.held==null and one.linear_velocity.length()<=5.3 and one.linear_velocity.length()>.2,"letting go throws it")
+	while t.add("ball",play.hero().global_position+Vector3(0,1.5,0)):pass
+	t.paint(one,"#F6CF6B")
+	t.remember()
+	check(play.world().toys[0][1]=="#F6CF6B","colour is kept")
+	play.store.save()
+	check(Store.new().world(main.world_save.get_active_id()).toys.size()==Things.TOYS_MAX,"toys survive a save")
+	main.options.physics=false
+	t.set_physics(false)
+	check(t.bodies.all(func(b):return b.freeze),"physics off: toys rest")
+	main.options.physics=true
+	t.set_physics(true)
+	check(t.bodies.all(func(b):return not b.freeze),"physics on: toys move")
+	t.held=one
+	t._goal=play.hero().global_position+Vector3(0,1.2,.6)
+	await create_timer(.8).timeout
+	check(one.global_position.distance_to(t._goal)<.35,"a held toy follows the finger")
+	t._moved=50.
+	t.drop()
+	t.tidy()
+	check(t.bodies.is_empty() and play.world().toys.is_empty(),"toys tidied")
 
 func _solve(b)->void:
 	var goal:=Vector2i(b.COLS-1,b.ROWS-1)
@@ -179,7 +360,7 @@ func _solve(b)->void:
 func pages()->void:
 	var list:=["hub","cook:drink","cook:bake","cook:meal","cook:sweet","recipe:hot_cocoa","recipe:sushi","pantry","garden","fish","album","chores","arcade","piano","notebook","paint","gallery","photo","time","mail","houses","wishes","kept"]
 	for id in Games.LIST:list.append("game:"+id)
-	for k in Kitchen.Clean.LOOKS:list.append("clean:"+k)
+	for k in Hands.Clean.LOOKS:list.append("clean:"+k)
 	for id in list:
 		main.hud.open_play(id)
 		await frames(2)
@@ -209,14 +390,14 @@ func furniture()->void:
 		await frames(3)
 		for row in play.rows():
 			for a in play.actions(row):
-				if a[2] in ["pose","move","find","wish","water","toggle"]:
+				if a[2] in ["pose","move","find","wish","water","toggle","run","wash","treat","gift","slide","tune","stars"]:
 					play.use(row,a)
 					# Skip the walk: arrive at once.
 					var arrive:Callable=main.room._arrive
 					main.room._arrive=Callable()
 					if arrive.is_valid():arrive.call()
 					if a[2]=="pose":
-						check(main.room.perched()==a[3],"%s %s"%[row.catalog,a[0]])
+						check(main.room.perched() in [a[3],"boing"],"%s %s"%[row.catalog,a[0]])
 						var y:float=main.room._perch.get("seat",0.)
 						check(y>=-.01 and y<1.4,"%s seat height %.2f"%[row.catalog,y])
 						main.room.unperch()
@@ -328,3 +509,5 @@ func houses()->void:
 		main.move_into(id)
 		await frames(2)
 		check(main.cottage.rooms.size()==h.rooms.size(),"moved into "+id)
+		if id=="splash":
+			for i in h.rooms.size():check(main.go_to_room(i),"splash room %d opens"%i)

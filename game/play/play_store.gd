@@ -49,7 +49,7 @@ static func _clean(raw:Dictionary)->Dictionary:
 	for i in SILL:out.sill.append(_plot(_list(raw.get("sill"))[i] if i<_list(raw.get("sill")).size() else {}))
 	for id in _dict(raw.get("worlds")):
 		var w:=_dict(raw.worlds[id])
-		var mine:={"plots":{},"served":{},"hung":[],"dark":{}}
+		var mine:={"plots":{},"served":{},"hung":[],"dark":{},"on":{},"toys":[]}
 		for key in _dict(w.get("plots")):
 			if not _plot(w.plots[key]).is_empty():mine.plots[str(key)]=_plot(w.plots[key])
 		for key in _dict(w.get("served")):
@@ -59,6 +59,10 @@ static func _clean(raw:Dictionary)->Dictionary:
 			if h is Dictionary and h.get("file") is String and str(h.file).is_valid_filename() and h.get("at") is Array and h.at.size()==2 and h.at.all(func(n):return n is float or n is int):
 				mine.hung.append({"file":h.file,"room":_whole(h.get("room")),"wall":"left" if h.get("wall")=="left" else "back","at":[float(h.at[0]),float(h.at[1])],"item":str(h.get("item",""))})
 		for key in _dict(w.get("dark")):mine.dark[str(key)]=true
+		for key in _dict(w.get("on")):mine.on[str(key)]=w.on[key]==true
+		for toy in _list(w.get("toys")).slice(0,Things.TOYS_MAX):
+			# [kind, colour or nothing, room, x, y, z, turn]
+			if toy is Array and toy.size()==7 and Things.TOYS.has(toy[0]) and toy[1] is String and toy.slice(2).all(func(n):return (n is float or n is int) and is_finite(n) and absf(n)<99.):mine.toys.append(toy)
 		out.worlds[str(id)]=mine
 	return out
 
@@ -98,7 +102,7 @@ func save()->bool:
 	return not dirty and not pages_dirty
 
 func world(id:String)->Dictionary:
-	if not data.worlds.has(id):data.worlds[id]={"plots":{},"served":{},"hung":[],"dark":{}}
+	if not data.worlds.has(id):data.worlds[id]={"plots":{},"served":{},"hung":[],"dark":{},"on":{},"toys":[]}
 	return data.worlds[id]
 
 static func add(bag:Dictionary,id:String,by:=1)->void:

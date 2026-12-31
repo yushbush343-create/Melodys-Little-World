@@ -6,6 +6,8 @@ const Store := preload("res://play/play_store.gd")
 const Props := preload("res://scene/atelier_props.gd")
 const Catalog := preload("res://scene/catalog.gd")
 const House := preload("res://core/cottage.gd")
+const Works := preload("res://play/works.gd")
+const Toys := preload("res://play/toys.gd")
 # clock name: [sun strength, sun colour, room light, room tint, lamp strength]
 const TIMES := {
 	"day":[1.,"#fff3df",1.,"#ffffff",.34],
@@ -19,10 +21,14 @@ signal words(text:String)
 signal item_ready(row:Dictionary) # an item was tapped or reached: show its buttons
 signal screen(page:String,arg:String,row:Dictionary)
 signal changed
+signal toy_tapped(toy:RigidBody3D)
 
 var main:Node
 var store:Store
 var decor:=Node3D.new()
+var works:=Works.new()
+var toys:=Toys.new()
+var _ride:={}
 var seeking:={}
 var _lamp:=OmniLight3D.new()
 var _ambient_color:=Color.WHITE
@@ -43,6 +49,9 @@ func setup(owner_:Node,folder:="user://play/")->void:
 	main=owner_
 	store=Store.new(folder)
 	add_child(decor)
+	for part in [works,toys]:
+		part.play=self
+		add_child(part)
 	_lamp.name="CeilingLamp"
 	_lamp.omni_range=7.5
 	_lamp.omni_attenuation=.9
@@ -129,6 +138,8 @@ func refresh()->void:
 		if h.room==room_index():_show_painting(h,i)
 	_scatter_dust()
 	_place_chick()
+	works.refresh()
+	toys.refresh()
 	relight()
 
 func _put(n:Node3D,at:Vector3,tags:Dictionary)->void:
@@ -352,6 +363,7 @@ func tap_item(id:String)->void:
 	if not seeking.is_empty():
 		_look_in(row)
 		return
+	jiggle(id)
 	item_ready.emit(row)
 
 func actions(row:Dictionary)->Array:return Things.uses(Catalog.get_def(row.catalog))
@@ -398,6 +410,15 @@ func use(row:Dictionary,action:Array)->void:
 		"clock":screen.emit("time","",row)
 		"lights":flip_lights()
 		"seek":start_seek()
+		"run":
+			jiggle(row.id)
+			walk_to(row,works.run.bind(row.id))
+		"wash":walk_to(row,_wash.bind(row.id))
+		"treat":walk_to(row,_treat.bind(row.id))
+		"gift":walk_to(row,_gift.bind(row.id))
+		"slide":walk_to(row,_slide.bind(row.id,maxi(1,int(action[3]))))
+		"tune":walk_to(row,_tune.bind(row.id))
+		"stars":walk_to(row,_stars.bind(row.id))
 	earn(0,"use")
 
 func walk_to(row:Dictionary,then:Callable)->void:
@@ -475,9 +496,21 @@ func _sit(id:String,pose:String)->void:
 		var front:=1. if _edge(row,def,1.)<=_edge(row,def,-1.)+.15 else -1.
 		spot.z=def.size.y*.10*front
 		if front<0.:turn+=PI
+	var kind:String=def.get("kind","")
+	if pose in ["lie","hammock"] and def.size.x>def.size.y*1.4:turn+=PI*.5 # along the sofa, not across it
 	if pose=="sit_floor" and def.height<.4:spot=_clear_spot(row,def)
 	var at:=surface(row,spot,maxf(.28,minf(1.30 if pose=="swing" or def.size.x>1.6 and def.height>1.6 else .80,def.height*scale_*(.62 if pose!="lie" else .8))))
 	if pose=="sit_floor" and def.height*scale_>.5:at.y=node_of(id).global_position.y+minf(at.y-node_of(id).global_position.y,.16)
+	if kind=="bunk":at=surface(row,spot,1.6*scale_)
+	if kind=="washer":at=surface(row,Vector3.ZERO,(def.height+.1)*scale_) # on the lid
+	if pose=="shower":at.y=node_of(id).global_position.y+.11*scale_
+	if pose=="hammock":at.y=node_of(id).global_position.y+.42*scale_
+	if pose=="ride":at=node_of(id).global_transform*Vector3(0,.67,-.04)
+	if pose=="bounce" and kind=="trampoline":
+		at.y=node_of(id).global_position.y+.39*scale_
+		pose="boing"
+	if pose=="bath_balls":at.y=node_of(id).global_position.y+.24*scale_
+	if pose in ["shower","bath"]:works.water_on(id)
 	if pose=="bath":at.y=node_of(id).global_position.y+def.height*scale_*.60
 	main.room.perch(at,turn,pose)
 	if pose=="lie":
@@ -487,7 +520,132 @@ func _sit(id:String,pose:String)->void:
 	elif pose=="bath":
 		say("Bubbles up to the ears")
 		burst(at+Vector3(0,.35,0),"bubble",22)
-	elif pose=="bounce":say("Boing!")
+	elif pose in ["bounce","boing"]:say("Boing!")
+	elif pose=="shower":
+		say(["La la la, bubbles everywhere","Behind the ears too","Warm rain, but indoors"].pick_random())
+		earn(1,"clean")
+	elif pose=="hammock":say("Sway, sway. Nothing to do today")
+	elif pose=="ride":say("Giddy up, little pony!")
+	elif pose=="bath_balls":
+		say("Splash! But with balls")
+		burst(at+Vector3(0,.3,0),"heart",18)
+
+## A soft squash when furniture is touched, so nothing feels nailed down.
+func jiggle(id:String)->void:
+	var node:=node_of(id)
+	if still() or main.editing or not is_instance_valid(node) or node.has_meta("jiggle"):return
+	node.set_meta("jiggle",node.scale)
+	var base:=node.scale
+	var tween:=node.create_tween() # ends with the node
+	tween.tween_method(func(k:float):
+		if is_instance_valid(node):
+			var wave:=sin(k*TAU*2.)*exp(-k*4.)*.055
+			node.scale=base*Vector3(1.+wave*.7,1.-wave,1.+wave*.7),0.,1.,.5)
+	tween.tween_callback(func():
+		if is_instance_valid(node):
+			node.scale=base
+			node.remove_meta("jiggle"))
+
+func _wash(id:String)->void:
+	works.water_on(id)
+	main.room.play_emote("paw_groom")
+	for i in 3:get_tree().create_timer(.4+i*.7).timeout.connect(func():
+		burst(hero().global_position+Vector3(0,.5*tall(),0)+hero().global_basis.z.normalized()*.2*tall(),"bubble",9))
+	say("Squeaky clean paws")
+	earn(1,"clean")
+
+# A sweet drops out of the slot, hops to her and gets eaten on the spot.
+func _treat(id:String)->void:
+	if has_node("Treat") or not is_instance_valid(node_of(id)):return
+	var kinds:=["sweet"] if Catalog.get_def(row_of(id).catalog).get("kind","")=="candy" else ["sweet","drink","bake"]
+	var dish:String=Things.DISHES.keys().filter(func(d):return Things.DISHES[d][1] in kinds).pick_random()
+	var from:Vector3=node_of(id).global_transform*Works.More.SPOTS[Catalog.get_def(row_of(id).catalog).kind].slot
+	var d:=piece("dish_"+dish)
+	d.name="Treat"
+	add_child(d)
+	main.sound.feedback("place",true,1.4)
+	var tween:=create_tween()
+	tween.tween_method(func(k:float):
+		var to:=hero().global_position+Vector3(0,.4*tall(),0)+hero().global_basis.z.normalized()*.3*tall()
+		d.global_position=from.lerp(to,smoothstep(.35,1.,k))+Vector3(0,sin(PI*clampf((k-.35)/.65,0.,1.))*.45+absf(sin(k*18.))*.05*(1. if k<.35 else 0.),0)
+		d.scale=Vector3.ONE*minf(1.,.3+k*3.)
+		d.rotation.y=k*TAU,0.,1.,1.5)
+	tween.tween_callback(func():
+		d.queue_free()
+		_taste(dish))
+
+func _gift(id:String)->void:
+	var row:=row_of(id)
+	if row.is_empty():return
+	var kinds:=Things.TOYS.keys()
+	var at:=_middle(id,1.05)
+	for i in 3 if Catalog.get_def(row.catalog).get("kind","")=="ballpit" else 1:
+		if not toys.add("ball" if Catalog.get_def(row.catalog).get("kind","")=="ballpit" else kinds.pick_random(),at,Vector3(randf_range(-.9,.9),2.4,randf_range(.4,1.4))):return
+	main.room.play_emote("cheer")
+	say("Catch!")
+
+func _slide(id:String,times:int)->void:
+	var row:=row_of(id)
+	if row.is_empty():return
+	var node:=node_of(id)
+	main.room.perch(node.global_transform*Vector3(0,.10,-.95),deg_to_rad(float(row.yaw)),"climb")
+	_ride={"id":id,"t":0.,"times":times}
+
+const RIDE := 3.3
+## Up the steps, a moment at the top, and down the chute.
+func _ride_on(dt:float)->void:
+	if main.room.perched() not in ["climb","sit","kick"] or row_of(_ride.id).is_empty():
+		_ride={}
+		return
+	var node:=node_of(_ride.id)
+	var was:float=_ride.t
+	_ride.t+=dt
+	var t:float=_ride.t
+	var at:Vector3
+	if t<1.3:
+		var k:=t/1.3
+		at=Vector3(0,lerpf(.0,1.02,k)+(0. if still() else absf(sin(k*PI*5.))*.04),lerpf(-1.02,-.62,smoothstep(.2,1.,k)))
+	elif t<1.9:at=Vector3(0,1.04,-.55)
+	else:
+		var k:=pow(clampf((t-1.9)/(RIDE-1.9),0.,1.),1.7)
+		at=Vector3(0,.15+.88*(1.-smoothstep(0.,1.,k)),lerpf(-.42,.98,k))
+	if was<1.3 and t>=1.3:
+		main.room.perch(node.global_transform*at,deg_to_rad(float(row_of(_ride.id).yaw)),"kick")
+		say("Ready?")
+	if was<1.9 and t>=1.9:say("Wheee!")
+	main.room.perch_to(node.global_transform*at)
+	if t<RIDE:return
+	burst(hero().global_position+Vector3(0,.3,0),"star",16)
+	main.sound.feedback("pet",true,1.5)
+	_ride.times-=1
+	if _ride.times>0:
+		main.room.perch(node.global_transform*Vector3(0,.10,-1.02),deg_to_rad(float(row_of(_ride.id).yaw)),"climb")
+		_ride.t=0.
+		return
+	_ride={}
+	earn(1,"slide")
+
+func _tune(id:String)->void:
+	main.room.busy("knitting",6.)
+	say("Melody plays the one she knows")
+	var tune:=[0,0,7,7,9,9,7,-1,5,5,4,4,2,2,0]
+	for i in tune.size():
+		if tune[i]<0:continue
+		get_tree().create_timer(.3+i*.36).timeout.connect(func():
+			main.sound.note(pow(2.,tune[i]/12.))
+			if i%2==0:burst(_middle(id,1.05),"note",2))
+	earn(1,"tune")
+
+func _stars(id:String)->void:
+	if not main.room.busy("tiptoe_peek",4.):main.room.play_emote("wave")
+	var top:=_middle(id,1.)
+	var sky:=[[0,0],[.35,.22],[.62,.10],[.95,.30],[1.2,.06],[1.05,-.28],[.70,-.22]]
+	for i in sky.size():
+		get_tree().create_timer(.25*i).timeout.connect(func():
+			burst(top+Vector3(sky[i][0]-.6,.75+sky[i][1],0),"star",7)
+			main.sound.note(1.+i*.14))
+	say(["That one is the Great Teapot","Look, the Sleeping Cat","A shooting star! Quick, a wish","The Little Bow is out tonight"].pick_random())
+	earn(1,"wish")
 
 func _rummage(id:String)->void:
 	if not main.room.busy("tiptoe_peek",3.):main.room.play_emote("wave")
@@ -524,9 +682,28 @@ func tend(id:String)->void:
 		burst(at,"leaf",12)
 	elif store.thirsty(plot):
 		water(plot)
-		burst(at,"drop",12)
+		_can(at)
 	else:say("%s is growing. %d seconds"%[Things.CROPS[plot.c][0],maxi(1,Things.CROPS[plot.c][2]-(now()-plot.w))])
 	refresh_soon()
+
+## A real watering can floats in, tips over the plant and leaves.
+func _can(at:Vector3)->void:
+	if has_node("Can"):return
+	var can:=piece("tool_can")
+	can.name="Can"
+	add_child(can)
+	can.scale=Vector3.ONE*1.5
+	var side:=main.rig.global_basis.x*.34 as Vector3
+	can.rotation.y=main.rig.global_rotation.y
+	main.sound.water(.5)
+	var tween:=can.create_tween()
+	tween.tween_method(func(k:float):
+		var in_:=smoothstep(0.,.2,k)*(1.-smoothstep(.85,1.,k))
+		can.global_position=at+side+Vector3(0,.30+(1.-in_)*.5,0)
+		can.scale=Vector3.ONE*maxf(.01,1.5*in_)
+		can.rotation.z=.75*smoothstep(.2,.35,k)*(1.-smoothstep(.75,.85,k))
+		if k>.3 and k<.8 and randf()<.45:burst(at+Vector3(0,.12,0),"drop",2),0.,1.,2.)
+	tween.tween_callback(can.queue_free)
 
 func water(plot:Dictionary)->void:
 	plot.w=now()
@@ -720,6 +897,7 @@ func burst(at:Vector3,kind:String,amount:int)->void:
 func _process(dt:float)->void:
 	_clock+=dt
 	_door_wait=maxf(0.,_door_wait-dt)
+	if not _ride.is_empty():_ride_on(dt)
 	if is_instance_valid(_held):
 		_held_left-=dt
 		if _held_left<=0.:_held.queue_free()
@@ -749,9 +927,11 @@ func _process(dt:float)->void:
 	_save_in-=dt
 	if _save_in<=0.:
 		_save_in=4.
+		toys.remember()
 		store.save()
 
 func _exit_tree()->void:
+	toys.remember()
 	if store:store.save()
 
 ## In the walking views, pushing on through an open door goes to the next room.

@@ -26,6 +26,18 @@ const FACE := "Single_U_embroidered_smile"
 # options: osc {field: [amount, whole swings per clip]}, prop, hand (R, L, or
 # 2 for both paws), tilt {time: degrees} for the prop, fx [shape, colour, style].
 const EMOTES := {
+	"jumping_jacks":["Star jumps","Four big star jumps, paws and feet wide.",3.2,[[.3,{"s":Vector3(0,-.04,0),"L":HIP,"R":HIP}],[.65,{"air":.10,"L":UP,"R":UP,"fL":Vector3(.05,.02,0),"fR":Vector3(.05,.02,0),"h":Vector3(-8,0,0),"m":1.}],[1.0,{"s":Vector3(0,-.04,0),"L":HIP,"R":HIP,"m":1.}],[1.35,{"air":.10,"L":UP,"R":UP,"fL":Vector3(.05,.02,0),"fR":Vector3(.05,.02,0),"h":Vector3(-8,0,0),"m":1.}],[1.7,{"s":Vector3(0,-.04,0),"L":HIP,"R":HIP,"m":1.}],[2.05,{"air":.12,"L":UP,"R":UP,"fL":Vector3(.05,.02,0),"fR":Vector3(.05,.02,0),"h":Vector3(-10,0,0),"m":1.}],[2.4,{"s":Vector3(0,-.045,0),"L":HIP,"R":HIP,"m":1.}],[2.8,{"L":OUT,"R":OUT,"m":1.}]],{"fx":["a","#F6CF6B","pop"]}],
+	"happy_feet":["Happy feet","Tippy-taps so fast her ears flap.",2.8,[[.3,{"s":Vector3(0,-.02,0),"L":BELLY,"R":BELLY,"m":1.}],[1.3,{"s":Vector3(0,-.02,0),"L":CHEEK,"R":CHEEK,"h":Vector3(-6,0,8),"m":1.,"eyes":1.}],[2.3,{"s":Vector3(0,-.02,0),"L":CHEEK,"R":CHEEK,"h":Vector3(-6,0,-8),"m":1.,"eyes":1.}]],{"osc":{"fL":[Vector3(0,.032,0),14],"fR":[Vector3(0,-.032,0),14],"b":[Vector3(0,0,3.5),14]},"fx":["h","#EF8FA8","pop"]}],
+	"wiggle":["Bottom wiggle","A silly wiggle from hips to ears.",2.6,[[.3,{"s":Vector3(0,-.035,0),"b":Vector3(9,0,0),"L":HIP,"R":HIP,"m":1.}],[1.2,{"s":Vector3(0,-.035,0),"b":Vector3(9,0,0),"L":HIP,"R":HIP,"h":Vector3(-9,14,0),"m":1.,"kL":1.}],[2.1,{"s":Vector3(0,-.02,0),"b":Vector3(5,0,0),"L":HIP,"R":HIP,"h":Vector3(-9,-14,0),"m":1.,"kR":1.}]],{"osc":{"b":[Vector3(0,7,6),7],"s":[Vector3(.014,0,0),7]}}],
+	"spin_jump":["Spin jump","Winds up, spins in the air and sticks the landing.",2.4,[[.45,{"s":Vector3(0,-.05,0),"b":Vector3(4,-30,0),"L":HIP,"R":HIP,"eyes":.5}],[.95,{"air":.17,"b":Vector3(0,190,0),"L":UP,"R":UP,"h":Vector3(-8,0,0),"m":1.}],[1.35,{"s":Vector3(0,-.05,0),"b":Vector3(5,360,0),"L":OUT,"R":OUT,"m":1.}],[1.8,{"b":Vector3(0,360,0),"L":UP,"R":UP,"h":Vector3(-9,0,0),"m":1.}]],{"fx":["a","#F6CF6B","late"]}],
+	"disco":["Disco point","Points to the ceiling, points to the floor.",3.6,[[.35,{"R":UP,"L":HIP,"b":Vector3(0,-12,5),"h":Vector3(-9,-10,0),"m":1.}],[.8,{"R":Vector3(.02,-.02,.20),"L":HIP,"b":Vector3(5,16,-5),"h":Vector3(9,10,0),"m":1.}],[1.25,{"R":UP,"L":HIP,"b":Vector3(0,-12,5),"h":Vector3(-9,-10,0),"m":1.}],[1.7,{"L":UP,"R":HIP,"b":Vector3(0,12,-5),"h":Vector3(-9,10,0),"m":1.}],[2.15,{"L":Vector3(.02,-.02,.20),"R":HIP,"b":Vector3(5,-16,5),"h":Vector3(9,-10,0),"m":1.}],[2.6,{"L":UP,"R":HIP,"b":Vector3(0,12,-5),"h":Vector3(-9,10,0),"m":1.}],[3.1,{"L":UP,"R":UP,"m":1.,"kL":1.}]],{"osc":{"s":[Vector3(0,-.012,0),8]},"fx":["s","#B79BD9","rise"]}],
+	"swim":["Air swim","Paddles through the room like it is a pond.",3.0,[[.3,{"b":Vector3(8,0,0),"L":HEART,"R":HEART}],[.7,{"b":Vector3(8,0,0),"L":OUT,"R":OUT,"h":Vector3(-9,0,0),"m":.8}],[1.1,{"b":Vector3(8,0,0),"L":FWD,"R":FWD,"eyes":1.}],[1.5,{"b":Vector3(8,0,0),"L":OUT,"R":OUT,"h":Vector3(-9,0,0),"m":.8}],[1.9,{"b":Vector3(8,0,0),"L":FWD,"R":FWD,"eyes":1.}],[2.4,{"L":OUT,"R":OUT,"h":Vector3(-9,0,5),"m":1.}]],{"osc":{"b":[Vector3(0,0,4),5]},"fx":["b","#CDEBFA","rise"]}],
+	"sneeze":["Tiny sneeze","Ah... ah... tchoo! It surprises her every time.",2.8,[[.5,{"h":Vector3(-9,0,3),"eyes":.6,"R":MOUTH}],[.9,{"h":Vector3(-14,0,3),"eyes":.8,"R":MOUTH,"s":Vector3(0,.0,-.006)}],[1.15,{"h":Vector3(20,0,0),"b":Vector3(9,0,0),"s":Vector3(0,-.035,0),"eyes":1.,"L":MOUTH,"R":MOUTH,"e":Vector3(-14,0,-10)}],[1.6,{"eyes":-1.,"L":BELLY,"R":BELLY,"h":Vector3(-3,0,0)}],[2.2,{"h":Vector3(3,0,8),"R":CHEEK,"m":.7}]],{}],
+	"zoomies":["Got the wiggles","So much energy that she runs on the spot.",3.0,[[.25,{"b":Vector3(9,0,0),"s":Vector3(0,-.02,0),"L":FWD,"R":FWD,"m":1.}],[2.3,{"b":Vector3(11,0,0),"s":Vector3(0,-.02,0),"L":FWD,"R":FWD,"h":Vector3(-9,0,0),"m":1.}],[2.6,{"b":Vector3(-4,0,0),"L":OUT,"R":OUT,"m":1.}]],{"osc":{"fL":[Vector3(0,.05,-.03),13],"fR":[Vector3(0,-.05,.03),13],"L":[Vector3(0,.04,.03),13],"R":[Vector3(0,-.04,-.03),13]},"fx":["s","#FFFFFF","fall"]}],
+	"belly_laugh":["Belly laugh","Laughs so hard she has to hold her tummy.",3.4,[[.35,{"L":BELLY,"R":BELLY,"h":Vector3(-14,0,0),"b":Vector3(-4,0,0),"eyes":1.,"m":1.2}],[1.4,{"L":BELLY,"R":BELLY,"h":Vector3(12,0,6),"b":Vector3(8,0,0),"s":Vector3(0,-.02,0),"eyes":1.,"m":1.2}],[2.4,{"L":BELLY,"R":CHEEK,"h":Vector3(-10,0,-6),"eyes":1.,"m":1.2}],[2.9,{"L":BELLY,"R":CHEEK,"h":Vector3(2,0,4),"m":.8}]],{"osc":{"s":[Vector3(0,-.010,0),12],"e":[Vector3(5,0,5),12]}}],
+	"victory":["Victory hop","Punches the air, hops, punches it again.",2.6,[[.3,{"s":Vector3(0,-.045,0),"L":HIP,"R":HIP,"h":Vector3(8,0,0)}],[.65,{"air":.13,"R":UP,"L":HIP,"fL":Vector3(0,.03,-.03),"h":Vector3(-10,0,6),"m":1.}],[1.0,{"s":Vector3(0,-.04,0),"R":HIP,"L":HIP,"m":1.}],[1.35,{"air":.13,"L":UP,"R":HIP,"fR":Vector3(0,.03,-.03),"h":Vector3(-10,0,-6),"m":1.}],[1.7,{"s":Vector3(0,-.04,0),"L":HIP,"R":HIP,"m":1.}],[2.1,{"L":UP,"R":UP,"h":Vector3(-8,0,0),"m":1.}]],{"fx":["a","#F6CF6B","pop"]}],
+	"robot":["Robot Melody","Beep. Boop. Every joint clicks.",3.4,[[.3,{"L":FWD,"R":HIP,"h":Vector3(0,-20,0)}],[.8,{"L":HIP,"R":FWD,"h":Vector3(0,20,0),"b":Vector3(0,10,0)}],[1.3,{"L":OUT,"R":FWD,"h":Vector3(0,0,14),"b":Vector3(0,-10,0)}],[1.8,{"L":FWD,"R":OUT,"h":Vector3(0,0,-14),"kL":1.}],[2.3,{"L":UP,"R":HIP,"h":Vector3(12,0,0)}],[2.8,{"L":HIP,"R":UP,"h":Vector3(-8,0,0),"m":1.}]],{}],
+	"group_hug":["Come here, you","Bounces with open arms until she gets a hug.",3.0,[[.3,{"L":OUT,"R":OUT,"s":Vector3(0,-.02,0),"m":1.}],[1.2,{"L":OUT+Vector3(0,.05,.05),"R":OUT+Vector3(0,.05,.05),"h":Vector3(-7,0,8),"m":1.}],[1.7,{"L":HEART,"R":HEART,"b":Vector3(5,0,0),"h":Vector3(8,0,-6),"eyes":1.,"m":1.}],[2.5,{"L":HEART,"R":HEART,"b":Vector3(3,0,0),"h":Vector3(8,0,6),"eyes":1.,"m":1.}]],{"osc":{"s":[Vector3(0,-.012,0),7]},"fx":["h","#EF8FA8","late"]}],
 	"cheer":["Little hooray","Two joyful bounces with both paws up.",2.6,[[.35,{"s":Vector3(0,-.03,0),"L":HIP,"R":HIP}],[.7,{"air":.09,"L":UP,"R":UP,"h":Vector3(-9,0,0),"e":Vector3(0,0,10),"m":1.}],[1.05,{"s":Vector3(0,-.03,0),"L":UP,"R":UP,"m":1.}],[1.4,{"air":.09,"L":UP,"R":UP,"h":Vector3(-9,0,0),"e":Vector3(0,0,10),"m":1.}],[1.75,{"s":Vector3(0,-.025,0),"L":UP,"R":UP,"m":1.}],[2.1,{"L":UP,"R":UP,"m":1.}]],{"fx":["a","#F6CF6B","pop"]}],
 	"twirl":["Happy twirl","Turns once on her toes with her paws out.",2.6,[[.35,{"s":Vector3(0,-.02,0),"b":Vector3(0,-22,0),"L":OUT,"R":OUT}],[2.0,{"s":Vector3(0,-.012,0),"b":Vector3(0,372,0),"L":OUT,"R":OUT,"h":Vector3(-5,0,4),"e":Vector3(-6,0,14),"m":.8}],[2.25,{"b":Vector3(0,360,0),"m":.8}]],{}],
 	"giggle":["Giggle","A little shoulder laugh behind one paw.",2.5,[[.3,{"R":MOUTH,"L":BELLY,"h":Vector3(9,0,5),"eyes":1.,"m":.8}],[2.1,{"R":MOUTH,"L":BELLY,"h":Vector3(9,0,-5),"eyes":1.,"m":.8}]],{"osc":{"s":[Vector3(0,-.009,0),7],"h":[Vector3(3,0,0),7]}}],
@@ -120,8 +132,17 @@ const SEATS := {
 	"seat_lie":["Napping","",5.0,[[0.,{"eyes":1.,"L":BELLY,"R":BELLY,"h":Vector3(6,0,5),"e":Vector3(0,0,10)}],[2.5,{"eyes":1.,"L":BELLY,"R":BELLY,"h":Vector3(8,0,7),"e":Vector3(0,0,14),"m":.4}]],{}],
 	"seat_bounce":["Bouncing","",.9,[[0.,{"s":Vector3(0,-.035,0),"L":HIP,"R":HIP}],[.45,{"air":.20,"L":UP,"R":UP,"h":Vector3(-8,0,0),"e":Vector3(0,0,16),"m":1.}]],{}],
 	"seat_bath":["Bubble bath","",4.0,[[0.,{"fL":Vector3(.01,.12,.15),"fR":Vector3(.01,.12,.15),"L":FWD,"R":OUT,"m":.8}],[1.3,{"fL":Vector3(.01,.12,.15),"fR":Vector3(.01,.12,.15),"L":CHEEK,"R":FWD,"eyes":1.,"h":Vector3(4,0,6),"m":1.}],[2.6,{"fL":Vector3(.01,.12,.15),"fR":Vector3(.01,.12,.15),"L":OUT,"R":CHEEK,"h":Vector3(-4,0,-6),"m":1.}]],{"fx":["b","#EAF6FF","rise"]}],
+	"seat_bath_balls":["In the ball pit","",2.6,[[0.,{"fL":Vector3(.01,.12,.15),"fR":Vector3(.01,.12,.15),"L":UP,"R":OUT,"h":Vector3(-5,0,8),"m":1.}],[1.3,{"fL":Vector3(.01,.12,.15),"fR":Vector3(.01,.12,.15),"L":OUT,"R":UP,"h":Vector3(-5,0,-8),"m":1.}]],{"osc":{"e":[Vector3(0,0,8),2]}}],
+	"seat_shower":["Showering","",4.2,[[0.,{"L":CHEEK,"R":BELLY,"h":Vector3(-7,0,7),"eyes":1.,"m":.9,"b":Vector3(0,-8,3)}],[1.,{"L":UP,"R":CHEEK,"h":Vector3(4,8,-6),"eyes":1.,"m":1.,"b":Vector3(0,8,-3)}],[2.1,{"L":CHEEK,"R":UP,"h":Vector3(-10,0,0),"eyes":1.,"m":1.,"b":Vector3(0,8,3)}],[3.2,{"L":BELLY,"R":CHEEK,"h":Vector3(5,-8,6),"eyes":1.,"m":.8,"b":Vector3(0,-8,-3)}]],{"osc":{"L":[Vector3(.015,.02,0),9],"R":[Vector3(.015,-.02,0),9],"s":[Vector3(.008,0,0),4]},"fx":["b","#F4FBFF","rise"]}],
+	"seat_climb":["Climbing","",.62,[[0.,{"fL":Vector3(0,.09,.08),"L":UP,"R":FWD,"h":Vector3(-8,0,5)}],[.31,{"fR":Vector3(0,.09,.08),"L":FWD,"R":UP,"h":Vector3(-8,0,-5)}]],{}],
+	"seat_boing":["Big bounce","",1.05,[[0.,{"s":Vector3(0,-.05,0),"L":HIP,"R":HIP,"h":Vector3(5,0,0)}],[.52,{"air":.55,"L":UP,"R":UP,"fL":Vector3(.07,.04,.02),"fR":Vector3(.07,.04,.02),"h":Vector3(-10,0,0),"e":Vector3(0,0,24),"m":1.2}]],{}],
+	"seat_ride":["Riding","",1.5,[[0.,{"fL":Vector3(.05,.08,.06),"fR":Vector3(.05,.08,.06),"L":FWD,"R":FWD,"h":Vector3(-5,0,4),"m":1.}],[.75,{"fL":Vector3(.05,.10,.03),"fR":Vector3(.05,.10,.03),"L":FWD,"R":UP,"h":Vector3(5,0,-4),"e":Vector3(0,0,12),"m":1.}]],{}],
+	"seat_hammock":["Swaying","",5.0,[[0.,{"eyes":.8,"L":CHEEK,"R":CHEEK,"h":Vector3(6,0,5),"m":.8}],[2.5,{"eyes":1.,"L":CHEEK,"R":CHEEK,"h":Vector3(9,0,-5),"e":Vector3(0,0,12),"m":.8}]],{}],
+	"seat_work":["Busy paws","",2.2,[[0.,{"L":FWD,"R":FWD,"h":Vector3(9,6,4),"m":.8,"b":Vector3(5,0,2)}],[1.1,{"L":FWD+Vector3(.02,.03,0),"R":FWD+Vector3(.02,-.02,0),"h":Vector3(9,-6,-4),"m":1.,"b":Vector3(5,0,-2)}]],{"osc":{"e":[Vector3(2,0,5),2]}}],
 	"seat_swing":["Swinging","",3.3,[[0.,{"fL":Vector3(.01,.09,.10),"fR":Vector3(.01,.09,.10),"m":.8}],[1.65,{"fL":Vector3(.01,.16,.17),"fR":Vector3(.01,.16,.17),"h":Vector3(-7,0,0),"e":Vector3(6,0,8),"m":1.}]],{}]
 }
+
+const BIG := {"h":1.3,"s":1.25,"air":1.55}
 
 var nodes:Dictionary={}
 var rest:Dictionary={}
@@ -151,7 +172,16 @@ static func pose(clip:String,time:float)->Dictionary:
 		# A finished full turn settles forward instead of unwinding.
 		a=[a[0],a[1].duplicate()]
 		a[1].b.y=wrapf(a[1].b.y,-180.,180.)
-	var out:=blend(a[1],b[1],smoothstep(a[0],b[0],time))
+	var spin:bool=absf(a[1].get("b",Vector3.ZERO).y-b[1].get("b",Vector3.ZERO).y)>60.
+	var out:=blend(a[1],b[1],smoothstep(a[0],b[0],time) if loops or spin else spring(a[0],b[0],time))
+	if not loops:
+		# Authored gently; played big enough to read from across the room.
+		for field in BIG:
+			if out.has(field):out[field]*=BIG[field]
+		if out.has("b"):out.b*=Vector3(1.35,1.,1.45)
+	out["air"]=maxf(0.,out.get("air",0.))
+	for foot in ["fL","fR"]:
+		if out.has(foot):out[foot].y=maxf(0.,out[foot].y)
 	var fade:=1. if loops else smoothstep(0.,.25,time)*smoothstep(0.,.3,length-time)
 	var osc:Dictionary=move[4].get("osc",{})
 	for field in osc:
@@ -159,6 +189,11 @@ static func pose(clip:String,time:float)->Dictionary:
 		out[field]=out.get(field,Vector3.ZERO)+osc[field][0]*sin(TAU*osc[field][1]*time/length)*fade
 		if field in ["fL","fR"]:out[field].y=maxf(0.,out[field].y)
 	return out
+
+## A tiny wind-up, a quick move, a little past the mark and back: never a slide.
+static func spring(from:float,to:float,time:float)->float:
+	var x:=clampf((time-from)/minf(to-from,.8),0.,1.)
+	return smoothstep(0.,1.,x)+pow(sin(PI*x),2.)*(x-.35)*.95
 
 # A paw named in only one of the two poses fades between its target and rest.
 static func blend(a:Dictionary,b:Dictionary,k:float)->Dictionary:
@@ -169,7 +204,7 @@ static func blend(a:Dictionary,b:Dictionary,k:float)->Dictionary:
 			if field in ["L","R","wL","wR"]:
 				if a.has(field) and b.has(field):out[field]=a[field].lerp(b[field],k) if a[field] is Vector3 else lerpf(a[field],b[field],k)
 				else:out[field]=from[field]
-				if field in ["L","R"]:out["w"+field]=lerpf(a.get("w"+field,1.) if a.has(field) else 0.,b.get("w"+field,1.) if b.has(field) else 0.,k)
+				if field in ["L","R"]:out["w"+field]=lerpf(a.get("w"+field,1.) if a.has(field) else 0.,b.get("w"+field,1.) if b.has(field) else 0.,clampf(k,0.,1.))
 				continue
 			var zero:Variant=Vector3.ZERO if from[field] is Vector3 else 0.
 			out[field]=lerp(a.get(field,zero),b.get(field,zero),k)
@@ -195,13 +230,34 @@ func solve(p:Dictionary)->void:
 		nodes["Shin_"+s].quaternion=q[1]
 		nodes["Foot_"+s].quaternion=(body.basis.get_rotation_quaternion()*q[0]*q[1]).inverse()*turn.get_rotation_quaternion()*Quaternion(Vector3.RIGHT,move.y*4.)
 
+## Mixing two poses can swing a foot through the floor on the way.
+func keep_off_floor(sole:float)->void:
+	var low:=INF
+	for s in ["L","R"]:low=minf(low,(nodes.Body.transform*nodes["Leg_"+s].transform*nodes["Shin_"+s].transform*nodes["Foot_"+s].transform).origin.y)
+	nodes.Body.position.y+=maxf(0.,sole-low)
+
+## Tips and shifts the hips on top of any clip while both feet stay where they are.
+func sway_body(degrees:Vector3,shift:Vector3)->void:
+	var body:Transform3D=nodes.Body.transform
+	var feet:={}
+	for s in ["L","R"]:feet[s]=body*nodes["Leg_"+s].transform*nodes["Shin_"+s].transform*nodes["Foot_"+s].transform
+	body.basis=body.basis*Basis.from_euler(degrees*PI/180.)
+	body.origin+=shift
+	nodes.Body.transform=body
+	for s in ["L","R"]:
+		var hip:Vector3=body.affine_inverse()*feet[s].origin-rest["Leg_"+s].origin
+		var q:=_reach(rest["Shin_"+s].origin,rest["Foot_"+s].origin,hip,Vector3.BACK)
+		nodes["Leg_"+s].quaternion=q[0]
+		nodes["Shin_"+s].quaternion=q[1]
+		nodes["Foot_"+s].quaternion=(body.basis.get_rotation_quaternion()*q[0]*q[1]).inverse()*feet[s].basis.get_rotation_quaternion()
+
 ## Adds head, ears, eyes and mouth on top of the pose the nodes already hold.
 func face(p:Dictionary)->void:
-	_turn("Head",p.get("h",Vector3.ZERO))
+	turn("Head",p.get("h",Vector3.ZERO))
 	for s in ["L","R"]:
 		var ear:Vector3=p.get("e",Vector3.ZERO)+p.get("e"+s,Vector3.ZERO)
 		if s=="R":ear.z*=-1.
-		_turn("Ear_"+s,ear*Vector3(-1,1,1))
+		turn("Ear_"+s,ear*Vector3(-1,1,1))
 		var shut:float=maxf(p.get("eyes",0.),p.get("k"+s,0.))
 		nodes["Eye_"+s].scale.y*=1.-.91*shut if shut>=0. else 1.-.16*shut
 	nodes.Smile.transform=rest.Smile
@@ -213,7 +269,7 @@ func face(p:Dictionary)->void:
 		var shape:=Basis(Vector3.BACK,PI if m<-.5 else 0.)*Basis.from_scale(grow)
 		mesh.transform=mesh.transform*Transform3D(shape,middle-shape*middle)
 
-func _turn(label:String,degrees:Vector3)->void:
+func turn(label:String,degrees:Vector3)->void:
 	nodes[label].quaternion*=Quaternion.from_euler(degrees*PI/180.)
 
 ## Moves one paw toward a spot, blending from the arm's current pose.

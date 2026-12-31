@@ -15,7 +15,9 @@ func run()->void:
 	for id in Things.CROPS:jobs.append(["crop",id])
 	for stage in 3:jobs.append(["sprout",str(stage)])
 	for id in ["switch","planter","dust","chick"]:jobs.append(["thing",id])
-	for id in ["hub","light","view","run","use","notebook","paint","piano","clean","house","mail","games","photo","seek","garden"]:jobs.append(["icon",id])
+	for id in Things.TOYS:jobs.append(["toy",id])
+	for id in Things.TOOLS:jobs.append(["tool",id])
+	for id in ["hub","light","view","run","use","notebook","paint","piano","clean","house","mail","games","photo","seek","garden","toys","physics"]:jobs.append(["icon",id])
 	var view:=SubViewport.new()
 	view.size=Vector2i(512,512)
 	view.transparent_bg=true

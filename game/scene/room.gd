@@ -220,7 +220,7 @@ func set_character_size(id:String)->bool:
 
 func _mark_size()->void:
 	_character.set_meta("tall",get_tall())
-	_character.set_meta("lift",0. if _perch.is_empty() else maxf(0.,_perch_transform().origin.y-(.45 if _perch.clip=="lie" else 0.)))
+	_character.set_meta("lift",0. if _perch.is_empty() else maxf(0.,_perch_transform().origin.y-(.45 if _perch.clip in ["lie","hammock"] else 0.)))
 
 func perched()->String:return _perch.get("clip","")
 
@@ -247,13 +247,24 @@ func unperch()->void:
 	_perch={}
 	_mark_size()
 
+## Moves her while she stays in the same pose: down a slide, up its steps.
+func perch_to(at:Vector3)->void:
+	if _perch.is_empty():return
+	var local:=to_local(at)
+	_perch.seat=at.y
+	_character.position=Vector3(local.x,FLOOR_Y,local.z)
+	_mark_size()
+
 func _perch_transform()->Transform3D:
 	if _perch.is_empty():return Transform3D.IDENTITY
 	var tall:=get_tall()
 	var up:float=_perch.seat-FLOOR_Y
 	if _perch.clip=="lie":return Transform3D(Basis(Vector3.RIGHT,-PI*.5),Vector3(0,up+.17*tall,.62*tall))
-	if _perch.clip=="bounce":return Transform3D(Basis.IDENTITY,Vector3(0,up,0))
-	var rock:=0. if _reduced_motion or _perch.clip!="swing" else sin(_clock*1.9)*.10
+	if _perch.clip=="hammock":
+		var sway:=0. if _reduced_motion else sin(_clock*1.5)*.13
+		return Transform3D(Basis(Vector3.BACK,sway)*Basis(Vector3.RIGHT,-PI*.5),Vector3(-sway*.5,up+.17*tall,.58*tall))
+	if _perch.clip in ["bounce","boing","shower","climb","work"]:return Transform3D(Basis.IDENTITY,Vector3(0,up,0))
+	var rock:=0. if _reduced_motion else ({"swing":sin(_clock*1.9)*.10,"ride":sin(_clock*4.2)*.16}.get(_perch.clip,0.) as float)
 	return Transform3D(Basis(Vector3.RIGHT,rock),Vector3(0,up-(.185*tall if _atelier else 0.),rock*.5))
 
 ## Puts her down at a free spot, or leaves her where she is.

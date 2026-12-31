@@ -62,6 +62,7 @@ func apply(options: Dictionary) -> Dictionary:
 	for key in BOOL_KEYS:
 		if options.has(key) and typeof(options[key]) == TYPE_BOOL:
 			normalized[key] = options[key]
+	if options.get("physics") is bool:normalized["physics"]=options.physics
 	if options.get("msaa") is bool and options.msaa and normalized.scale==1.0:
 		normalized["msaa"]=true
 	_options = normalized

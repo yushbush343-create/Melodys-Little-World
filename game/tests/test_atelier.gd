@@ -60,13 +60,13 @@ func check_moves(actor:Atelier,smooth:bool)->void:
 		for i in steps+1:
 			actor.animate(clip,length/steps,0.,0.,length*i/steps)
 			var now:=[actor._moves.paw("L"),actor._moves.paw("R"),actor._moves.nodes.Head.quaternion*Vector3(0,0,.3),actor._moves.nodes.Body.quaternion*Vector3(0,0,.2)]
-			for foot in feet:bad+=int(actor.to_local(foot.global_position).y/Atelier.HEIGHT_SCALE<actor.Gaits.FOOT_Y-.004)
+			for foot in feet:bad+=int(actor._model.to_local(foot.global_position).y<actor.Gaits.FOOT_Y-.004)
 			for at in now:bad+=int(not at.is_finite())
 			if i>12:
 				for k in now.size():jump=maxf(jump,now[k].distance_to(last[k]))
 			last=now
 		ok(bad==0,"%s %s keeps her above the floor"%[id,clip])
-		if smooth:ok(jump<.03,"%s %s moves smoothly (%.3f m in a frame)"%[id,clip,jump])
+		if smooth:ok(jump<.05,"%s %s moves smoothly (%.3f m in a frame)"%[id,clip,jump])
 	for mood in actor.Moves.MOODS:
 		for clip in ["idle","walk","idle_reading"]:
 			for i in 3:actor.animate(clip,.1,.3,0.,i*.1,mood)

@@ -82,10 +82,42 @@ const FISH := {
 	"rainbow_trout":["Rainbow queen","fancy","#FF9CB8","#9AE0E8",4,"Every scale is a different day."]
 }
 
+# Toys to throw about: [name, main colour, solid shape, radius in metres, bounce, kilos, gravity].
+const TOYS := {
+	"ball":["Beach ball","#F28BA6","ball",.13,.82,.30,.75],"star":["Star cushion","#F6CF6B","box",.12,.35,.40,1.],"duck":["Rubber duck","#FFD75E","ball",.10,.55,.35,1.],
+	"jelly":["Wobbly jelly","#F79AA8","ball",.10,.90,.50,1.],"balloon":["Balloon","#F28BA6","ball",.14,.50,.06,-.035],"marshmallow":["Marshmallow","#FFFDF8","box",.09,.65,.25,1.],
+	"block":["Toy block","#9BD9C0","box",.075,.25,.50,1.],"bear":["Tiny teddy","#C99A6E","ball",.11,.30,.45,1.],"donut":["Donut cushion","#F28BA6","box",.10,.40,.40,1.],
+	"cloud":["Little cloud","#DCEBFA","ball",.10,.45,.10,.16],"mushroom":["Mushroom","#EE5F6E","ball",.10,.60,.40,1.],"drop":["Water drop","#8CCBEF","ball",.095,.88,.40,1.]
+}
+const TOYS_MAX := 16
+const TOOLS := ["table","board","knife","bowl","spoon","jug","glass","pan","stove","pin","can","sponge","rod","bobber","tub","tray"]
+
 # What each kind of furniture lets her do: [id, button, what it is, argument].
 # pose: she goes and does it until told to move. move: one emote, a burst and a
 # line. open: a screen. toggle: the item's own moving part.
 const USES := {
+	"shower":[["shower","Take a shower","pose","shower"],["run","Water on or off","run",""],["scrub","Scrub the tiles","open","clean:tub"]],
+	"toilet":[["sit","Sit down","pose","sit"],["flush","Flush","run",""],["scrub","Scrub it","open","clean:tub"]],
+	"basin":[["run","Water on or off","run",""],["hands","Wash her paws","wash",""],["shine","Wipe it clean","open","clean:mirror"]],
+	"washer":[["run","Start or stop","run",""],["fold","Fold the laundry","move",["folding","sparkle","Warm, and only one sock short."]],["ride","Sit on the spin","pose","kick"]],
+	"bunk":[["nap","Nap on top","pose","lie"],["bounce","Bounce!","pose","bounce"],["story","Bedtime story","move",["reading","star","The moon came down to borrow a blanket."]]],
+	"vending":[["treat","Get a treat","treat",""],["snack","See the food","open","pantry"],["toy","Get a toy","gift",""]],
+	"hammock":[["swing","Lie and swing","pose","hammock"],["read","Read a book","move",["reading","petal","Page one. Zzz."]]],
+	"sofa":[["sit","Sit down","pose","sit"],["toes","Kick her feet","pose","kick"],["nap","Nap on it","pose","lie"],["fight","Pillow fight","move",["play_ball","feather","Direct hit! Fluff everywhere."]]],
+	"beanbag":[["sit","Flop down","pose","sit"],["bounce","Bounce!","pose","bounce"]],
+	"tv":[["run","TV on or off","run",""],["dance","Dance along","move",["disco","note","This is her favourite show."]],["play","Play a game","open","arcade"]],
+	"gramophone":[["run","Music on or off","run",""],["dance","Dance to it","move",["dance","note","One, two, three, one, two, three."]]],
+	"fireplace":[["run","Light the fire","run",""],["warm","Warm her paws","move",["cuddle","heart","Toasty from ears to toes."]],["toast","Toast a marshmallow","open","cook:sweet"]],
+	"aquarium":[["feed","Feed the fish","run",""],["look","Look closer","move",["tiptoe_peek","bubble","One of them blinked. Fish do not blink."]],["shine","Clean the glass","open","clean:mirror"]],
+	"piano":[["play","Play the piano","open","piano"],["tune","Let her play","tune",""]],
+	"arcade":[["play","Play a game","open","arcade"],["run","Screen on or off","run",""]],
+	"slide":[["ride","Down the slide!","slide",""],["again","Three times!","slide","3"]],
+	"trampoline":[["bounce","Bounce!","pose","bounce"],["drop","Drop a toy on it","gift",""]],
+	"pony":[["ride","Ride the pony","pose","ride"],["pat","Pat its nose","move",["nose_boop","heart","The pony likes you."]]],
+	"tent":[["hide","Sit inside","pose","sit_floor"],["story","Ghost story","move",["reading","star","And the ghost said: boo-hoo, I lost my tea."]],["peek","Peekaboo","move",["peekaboo","heart","Peek... a... boo!"]]],
+	"ballpit":[["dive","Jump in","pose","bath_balls"],["throw","Throw the balls","gift",""]],
+	"candy":[["turn","Turn the knob","treat",""],["guess","Play Shell shuffle","open","game:shells"]],
+	"telescope":[["look","Look at the stars","stars",""],["point","Point at one","move",["salute","star","That one is hers. She named it Pudding."]]],
 	"bed":[["nap","Take a nap","pose","lie"],["bounce","Bounce!","pose","bounce"],["story","Bedtime story","move",["reading","star","Once upon a time, a teapot learned to fly."]]],
 	"crib":[["rock","Rock it gently","move",["gentle_sway","note","Hush now, little teddy."]],["tuck","Tuck teddy in","move",["hug_teddy","heart","Good night, teddy."]]],
 	"wardrobe":[["dress","Change clothes","open","dress"],["toggle","Open or close","toggle",""],["hide","Hide inside","move",["peekaboo","star","Where did she go? There she is!"]]],
@@ -97,7 +129,7 @@ const USES := {
 	"swing":[["swing","Swing","pose","swing"],["sit","Sit quietly","pose","sit"]],
 	"fridge":[["snack","Pick a snack","open","pantry"],["drink","Make a drink","open","cook:drink"],["toggle","Open or close","toggle",""]],
 	"oven":[["bake","Bake something","open","cook:bake"],["cook","Cook a meal","open","cook:meal"],["toggle","Open or close","toggle",""]],
-	"sink":[["wash","Wash the dishes","open","clean:dishes"],["splash","Splash about","move",["giggle","drop","Splish! Everyone is wet."]],["hands","Wash her paws","move",["paw_groom","bubble","Squeaky clean paws."]]],
+	"sink":[["run","Water on or off","run",""],["wash","Wash the dishes","open","clean:dishes"],["splash","Splash about","move",["giggle","drop","Splish! Everyone is wet."]],["hands","Wash her paws","wash",""]],
 	"table":[["eat","Set the table","open","pantry"],["write","Write in the notebook","open","notebook"],["play","Play a table game","open","arcade"]],
 	"desk":[["draw","Paint a picture","open","paint"],["write","Write in the notebook","open","notebook"],["craft","Make something","move",["crafting","star","A paper crown. Fits perfectly."]]],
 	"shelf":[["read","Read a book","move",["reading","star","Chapter one: the brave little button."]],["dust","Dust the shelf","open","clean:shelf"],["quiz","Play Sweet pairs","open","game:pairs"]],
@@ -107,7 +139,7 @@ const USES := {
 	"cup":[["sip","Take a sip","move",["sip_tea","steam","Just the right warm."]],["brew","Make a new drink","open","cook:drink"]],
 	"plate":[["eat","Fill it up","open","pantry"],["spin","Spin the plate","move",["ta_da","star","Not one crumb dropped."]]],
 	"cake":[["slice","Eat a slice","move",["berry_bite","crumb","Just a small slice. Another small slice."]],["bake","Bake a cake","open","cook:bake"],["tower","Play Cake tower","open","game:tower"]],
-	"tub":[["bath","Bubble bath","pose","bath"],["pop","Play Bubble pop","open","game:bubbles"],["scrub","Scrub the tub","open","clean:tub"]],
+	"tub":[["bath","Bubble bath","pose","bath"],["run","Water on or off","run",""],["pop","Play Bubble pop","open","game:bubbles"],["scrub","Scrub the tub","open","clean:tub"]],
 	"basket":[["rummage","Rummage inside","find",""],["toggle","Open or close","toggle",""],["laundry","Fold the laundry","move",["folding","sparkle","Warm from the sun."]]],
 	"ladder":[["towel","Hug a warm towel","move",["cuddle","heart","Warm as toast."]],["climb","Peek from the top","move",["tiptoe_peek","star","The air is different up here."]]],
 	"bottle":[["spritz","Spritz!","move",["smell_flower","petal","Tiny cloud of roses."]],["bubbles","Blow bubbles","move",["blow_bubbles","bubble","That one looks like a whale."]]],
@@ -121,7 +153,7 @@ const USES := {
 	"book":[["write","Write in it","open","notebook"],["read","Read a page","move",["read_letter","star","A pressed flower fell out."]]],
 	"sign":[["note","Write a note","open","notebook"],["point","Point the way","move",["salute","star","This way to the biscuits."]]],
 	"gazebo":[["dance","Dance inside","move",["twirl","petal","The petals dance too."]],["picnic","Have a picnic","open","pantry"],["sit","Sit in the shade","pose","sit_floor"]],
-	"fountain":[["wish","Make a wish","wish",""],["splash","Splash about","move",["giggle","drop","Cold! Good, but cold."]],["fish","Try fishing","open","fish"]],
+	"fountain":[["run","Water on or off","run",""],["wish","Make a wish","wish",""],["splash","Splash about","move",["giggle","drop","Cold! Good, but cold."]],["fish","Try fishing","open","fish"]],
 	"bridge":[["fish","Fish from the bridge","open","fish"],["look","Look over the edge","move",["tiptoe_peek","drop","A fish looked back."]]],
 	"arch":[["photo","Take a photo","photo",""],["smell","Smell the roses","move",["smell_flower","petal","Every rose is a bit different."]]],
 	"fence":[["lean","Lean and watch","move",["daydream","petal","A butterfly went past."]],["paint","Fix the paint","open","clean:fence"]],

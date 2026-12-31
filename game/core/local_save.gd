@@ -91,6 +91,9 @@ func _validated(data: Dictionary) -> Dictionary:
 	if not _number(volume) or volume < 0.0 or volume > 1.0:
 		return {}
 	var canonical := {"preset":preset,"fps":int(fps),"scale":float(scale_factor),"volume":float(volume)}
+	if settings.has("physics"):
+		if not settings.physics is bool:return {}
+		canonical["physics"]=settings.physics
 	if settings.has("msaa"):
 		if not settings.msaa is bool:return {}
 		if settings.msaa and scale_factor==1.0:canonical["msaa"]=true

@@ -206,6 +206,7 @@ func _apply_options(value:Dictionary,mark_dirty:=true)->void:
 	if play:
 		play.relight()
 		play.refresh_soon()
+		play.toys.set_physics(bool(options.get("physics",true)))
 	if mark_dirty: _mark_dirty()
 
 # First draw of a new shader stalls for up to seconds; pay that behind the
@@ -1105,8 +1106,21 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and _dirty:
 		_save_room(false)
 
+## A finger that holds a toy belongs to the toy until it lets go.
+func _toy_event(event:InputEvent)->bool:
+	if play==null or play.toys.held==null:return false
+	var toys:Node3D=play.toys
+	if event is InputEventScreenDrag and event.index==toys._finger or event is InputEventMouseMotion and toys._finger==-2:
+		toys.drag(rig,event.position,event.relative)
+	elif event is InputEventScreenTouch and event.index==toys._finger and not event.pressed or event is InputEventMouseButton and toys._finger==-2 and event.button_index==MOUSE_BUTTON_LEFT and not event.pressed:
+		toys.drop()
+	else:return false
+	get_viewport().set_input_as_handled()
+	return true
+
 func _input(event: InputEvent) -> void:
 	if house_view:return
+	if _toy_event(event):return
 	if cottage_panel and cottage_panel.visible:return
 	# A second pointer can open the notebook during a world gesture. Never let
 	# its remaining captured drag/release rotate or move behind the modal.
@@ -1150,6 +1164,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if is_instance_valid(hud) and hud.call("is_menu_open"):
 		return
+	if play and not editing and rig.view_name!="free" and touches.is_empty() and (event is InputEventScreenTouch and event.pressed or event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT and not mouse_active):
+		if play.toys.grab(rig,event.position,event.index if event is InputEventScreenTouch else -2):
+			get_viewport().set_input_as_handled()
+			return
 	if event is InputEventScreenTouch:
 		if event.pressed:
 			if touches.is_empty():

@@ -14,7 +14,7 @@ func make(kind:String,id:String)->Node3D:
 		"fish":fish(Things.FISH[id])
 		"crop":crop(id)
 		"sprout":sprout(int(id))
-		"thing","icon":call(kind+"_"+id)
+		"thing","icon","toy","tool":call(kind+"_"+id)
 	finish()
 	for m in piece.find_children("*","MeshInstance3D",true,false):m.layers=1
 	return piece
@@ -796,6 +796,200 @@ func thing_chick()->void:
 	for k in [-1.,1.]:
 		blob("#5A3440",Vector3(k*.020,.070,.045),Vector3(.010,.013,.008),"Shiny")
 		blob("#F79AA8",Vector3(k*.032,.058,.042),Vector3(.014,.009,.006))
+
+# --- toys: made to be thrown, standing on y=0 --------------------------------
+func toy_ball()->void:
+	for i in 6:
+		var a:=TAU*i/6.
+		var rows:=[]
+		for j in 11:
+			var t:=PI*j/10.
+			var line:=[]
+			for k in 7:
+				var b:=a+TAU/6.*k/6.
+				line.append(Vector3(sin(t)*sin(b)*.13,.13+cos(t)*.13,sin(t)*cos(b)*.13))
+			rows.append(line)
+		sheet(c("#F28BA6" if i%2 else "#FFF7E8","Shiny"),rows,false)
+	star(c("#F6CF6B","Shiny"),X(Vector3(0,.258,0),Vector3(-90,0,0)),.036)
+	star(c("#F6CF6B","Shiny"),X(Vector3(0,.002,0),Vector3(90,0,0)),.036)
+func toy_star()->void:
+	pad(c("#F6CF6B","Fluff"),"star",X(Vector3(0,.13,0),V),Vector2(.27,.27),.055,36,true)
+	smile(Vector3(0,.128,.052),.085)
+	bow(c("#F28BA6"),X(Vector3(.050,.205,.030),Vector3(0,0,-20)),.030)
+func toy_duck()->void:
+	blob("#FFD75E",Vector3(0,.062,0),Vector3(.150,.115,.190),"Shiny")
+	blob("#FFD75E",Vector3(0,.150,.040),Vector3(.115,.110,.112),"Shiny")
+	petal(c("#FFD75E","Shiny"),X(Vector3(0,.090,-.085),Vector3(-50,0,0)),.050,.055,.3)
+	for k in [-1.,1.]:
+		petal(c("#FFC63F","Shiny"),X(Vector3(k*.070,.085,.005),Vector3(0,k*80,200)),.060,.070,.35)
+		blob("#5A3440",Vector3(k*.030,.168,.088),Vector3(.014,.020,.010),"Shiny")
+		blob("#FFFFFF",Vector3(k*.030+.003,.174,.093),Vector3(.005,.006,.004))
+		blob("#F79AA8",Vector3(k*.044,.146,.080),Vector3(.020,.013,.012))
+	blob("#F2944D",Vector3(0,.146,.104),Vector3(.046,.018,.040),"Shiny")
+	bow(c("#7CC6E8"),X(Vector3(0,.104,.084),V),.030)
+	for i in 3:petal(c("#FFD75E","Shiny"),X(Vector3(0,.200,.035),Vector3(-15,0,-24+24*i)),.012,.030,.3)
+func toy_jelly()->void:
+	lathe("#F79AA8",[0,0,.105,0,.112,.012,.100,.060,.086,.110,.066,.128,0,.134],"Glass",8,.05)
+	lathe("#FFF7E8",[0,.130,.040,.133,.048,.128,.046,.142,.020,.156,0,.160])
+	straw_berry(Vector3(0,.150,0),.030)
+	smile(Vector3(0,.062,.100),.075)
+func toy_balloon()->void:
+	lathe("#F28BA6",[0,0,.012,.004,.010,.018,.030,.040,.090,.105,.118,.180,.112,.240,.070,.292,0,.308],"Shiny")
+	blob("#FFFFFF",Vector3(-.050,.235,.078),Vector3(.028,.050,.014),"Soft",Vector3(0,-30,24))
+	smile(Vector3(0,.175,.114),.085)
+	var line:=[]
+	for i in 12:line.append(Vector3(sin(i*.9)*.012,-.02*i,cos(i*.7)*.008))
+	cord(c("#FFF7E8"),line,.0022)
+	bow(c("#F6CF6B"),X(Vector3(0,.004,.010),V),.026)
+func toy_marshmallow()->void:
+	lathe("#FFFDF8",[0,0,.075,0,.092,.012,.096,.060,.092,.110,.075,.122,0,.122],"Fluff")
+	lathe("#F9C4CF",[.0925,.048,.0985,.052,.0985,.070,.0925,.074],"Fluff")
+	smile(Vector3(0,.088,.092),.060)
+	for k in [-1.,1.]:blob("#FFFDF8",Vector3(k*.040,.142,0),Vector3(.034,.060,.030),"Fluff",Vector3(0,0,-k*14))
+func toy_block()->void:
+	for f in 6:
+		var t:=X(Vector3(0,.075,0),[V,Vector3(0,90,0),Vector3(0,180,0),Vector3(0,270,0),Vector3(-90,0,0),Vector3(90,0,0)][f])
+		pad(c(["#9BD9C0","#FFF7E8"][f%2]),"square",t*X(Vector3(0,0,.066),V),Vector2(.142,.142),.010)
+		var spot:=t*X(Vector3(0,0,.080),V)
+		match f%3:
+			0:pad(c("#F28BA6"),"heart",spot,Vector2(.070,.070),.010)
+			1:star(c("#F6CF6B"),spot,.036)
+			2:daisy(c("#FFFFFF"),c("#F6CF6B"),spot,.036)
+	blob("#9BD9C0",Vector3(0,.075,0),Vector3(.146,.146,.146))
+func toy_bear()->void:
+	blob("#C99A6E",Vector3(0,.070,0),Vector3(.130,.140,.110),"Fluff")
+	blob("#F3DDC0",Vector3(0,.066,.040),Vector3(.080,.090,.050),"Fluff")
+	blob("#C99A6E",Vector3(0,.178,.006),Vector3(.140,.122,.120),"Fluff")
+	for k in [-1.,1.]:
+		blob("#C99A6E",Vector3(k*.054,.232,0),Vector3(.050,.050,.030),"Fluff")
+		blob("#F79AA8",Vector3(k*.054,.232,.012),Vector3(.026,.026,.014))
+		blob("#C99A6E",Vector3(k*.070,.092,.028),Vector3(.046,.078,.046),"Fluff",Vector3(-30,0,k*36))
+		blob("#C99A6E",Vector3(k*.046,.024,.050),Vector3(.056,.048,.080),"Fluff")
+		pad(c("#F79AA8"),"heart",X(Vector3(k*.046,.026,.090),V),Vector2(.026,.026),.004)
+	blob("#F3DDC0",Vector3(0,.160,.056),Vector3(.056,.042,.036),"Fluff")
+	smile(Vector3(0,.184,.062),.074)
+	bow(c("#F28BA6"),X(Vector3(0,.120,.058),V),.036)
+func toy_donut()->void:
+	lathe("#E9B777",[.045,.030,.062,.006,.095,0,.130,.012,.145,.045,.128,.074,.095,.082,.062,.072,.045,.048,.045,.030])
+	lathe("#F28BA6",[.050,.056,.064,.078,.095,.092,.126,.082,.144,.054,.136,.050,.095,.070,.056,.052],"Shiny",9,.05)
+	for i in 26:
+		var a:=i*2.4
+		var r:=.075+.040*fmod(i*.618,1.)
+		blob(["#FFF7E8","#9BD9C0","#F6CF6B","#A9C8F5"][i%4],Vector3(sin(a)*r,.092-.35*absf(r-.095),cos(a)*r),Vector3(.018,.007,.007),"Shiny",Vector3(0,a*90.,0))
+func toy_cloud()->void:
+	for s in [[-.070,.052,.105],[0,.068,.135],[.072,.050,.100],[-.030,.100,.095],[.038,.096,.090]]:blob("#DCEBFA",Vector3(s[0],s[1],0),Vector3(s[2],s[2]*.92,s[2]*.86),"Fluff")
+	smile(Vector3(0,.060,.060),.070)
+	for i in 3:blob("#7CC6E8",Vector3((i-1)*.045,.0,.0),Vector3(.012,.018,.012),"Shiny")
+func toy_mushroom()->void:
+	lathe("#FFF1DC",[0,0,.050,0,.056,.020,.044,.060,.046,.085,0,.085])
+	lathe("#EE5F6E",[0,.078,.080,.074,.108,.086,.100,.128,.064,.166,0,.180],"Shiny")
+	for i in 7:
+		var a:=TAU*i/7.
+		var q:=.052 if i%2 else .086
+		blob("#FFFDF8",Vector3(sin(a)*q,.160 if i%2 else .128,cos(a)*q),Vector3(.030,.016,.030),"Soft",Vector3(cos(a)*40,0,-sin(a)*40))
+	smile(Vector3(0,.040,.048),.056)
+func toy_drop()->void:
+	lathe("#8CCBEF",[0,0,.050,.004,.086,.030,.096,.070,.080,.112,.042,.156,.014,.190,0,.200],"Glass")
+	blob("#FFFFFF",Vector3(-.036,.100,.070),Vector3(.018,.034,.010),"Soft",Vector3(0,-24,20))
+	smile(Vector3(0,.068,.090),.070)
+
+# --- tools for work done by hand ---------------------------------------------
+func tool_table()->void:
+	lathe("#F7D9BE",[0,.306,.43,.306,.450,.316,.450,.332,.436,.340,0,.340])
+	lathe("#F9C4CF",[.452,.312,.462,.316,.462,.332,.452,.336])
+	var hem:=[]
+	for j in 5:
+		var line:=[]
+		for i in 72:
+			var a:=TAU*i/72.
+			var r:=.452+.012*j+.010*j*.5*sin(a*18.)
+			line.append(Vector3(sin(a)*r,.330-.026*j-(.010*sin(a*18.) if j==4 else 0.),cos(a)*r))
+		hem.append(line)
+	sheet(c("#FFF7E8"),hem)
+	for i in 18:
+		var a:=TAU*(i+.25)/18.
+		pad(c("#F28BA6"),"heart",X(Vector3(sin(a)*.486,.270,cos(a)*.486),Vector3(0,rad_to_deg(a),0)),Vector2(.036,.034),.005)
+	lathe("#E9B777",[0,0,.190,0,.200,.016,.120,.030,.046,.052,.040,.160,.060,.290,.110,.306,0,.306])
+func tool_board()->void:
+	pad(c("#D9A066"),"square",up(Vector3(0,.012,0)),Vector2(.42,.24),.012)
+	blob("#D9A066",Vector3(0,.012,0),Vector3(.44,.022,.25))
+	for i in 5:cord(c("#C48A52"),[Vector3(-.19,.0245,-.09+i*.045),Vector3(0,.0255,-.085+i*.045),Vector3(.19,.0245,-.092+i*.045)],.0014)
+func tool_knife()->void:
+	pad(c("#E7EDF4","Shiny"),"square",X(Vector3(0,.055,0),V),Vector2(.018,.10),.004,36,true)
+	blob("#E7EDF4",Vector3(0,.050,0),Vector3(.010,.100,.060),"Shiny")
+	blob("#F28BA6",Vector3(0,.145,-.004),Vector3(.030,.105,.036),"Shiny")
+	pad(c("#FFF7E8"),"heart",X(Vector3(.015,.148,-.004),Vector3(0,90,0)),Vector2(.026,.026),.004)
+func tool_bowl()->void:
+	lathe("#A9D8E8",[0,0,.070,0,.076,.010,.130,.060,.158,.130,.166,.134,.160,.140,.146,.132,.120,.066,.066,.020,0,.018],"Shiny")
+	for i in 12:
+		var a:=TAU*i/12.
+		blob("#FFFDF8",Vector3(sin(a)*.137,.078,cos(a)*.137),Vector3(.026,.026,.010),"Shiny",Vector3(-20,rad_to_deg(a),0))
+func tool_spoon()->void:
+	blob("#DDA66F",Vector3(0,.030,0),Vector3(.052,.070,.022))
+	cord(c("#DDA66F"),[Vector3(0,.060,0),Vector3(0,.180,-.004),Vector3(0,.290,-.012)],.0095)
+	pad(c("#F28BA6"),"heart",X(Vector3(0,.300,-.012),V),Vector2(.044,.042),.009,36,true)
+func tool_jug()->void:
+	lathe("#FFF7E8",[0,0,.058,0,.066,.012,.072,.060,.058,.110,.050,.140,.060,.168,.054,.168,.044,.140,.050,.110,.062,.060,.056,.014,0,.012],"Shiny")
+	petal(c("#FFF7E8","Shiny"),X(Vector3(-.052,.150,0),Vector3(0,-90,-12)),.040,.034,.5)
+	cord(c("#F28BA6","Shiny"),[Vector3(.056,.145,0),Vector3(.100,.130,0),Vector3(.104,.080,0),Vector3(.068,.050,0)],.009)
+	smile(Vector3(0,.066,.068),.050)
+func tool_glass()->void:
+	lathe("#EAF6FC",[0,0,.044,0,.048,.008,.056,.170,.060,.174,.056,.176,.052,.170,.044,.012,0,.010],"Glass")
+func tool_pan()->void:
+	lathe("#7B6A86",[0,0,.120,0,.140,.034,.146,.036,.140,.040,.132,.034,.114,.008,0,.007],"Shiny")
+	cord(c("#F28BA6","Shiny"),[Vector3(.136,.030,0),Vector3(.200,.046,0),Vector3(.290,.056,0)],.015)
+	blob("#FFF7E8",Vector3(.290,.056,0),Vector3(.034,.030,.034),"Shiny")
+func tool_stove()->void:
+	lathe("#FFF7E8",[0,0,.150,0,.164,.012,.160,.046,.146,.054,0,.054],"Shiny")
+	lathe("#7B6A86",[.060,.054,.112,.054,.118,.060,.112,.066,.060,.066,.054,.060,.060,.054],"Shiny")
+	smile(Vector3(0,.030,.158),.046)
+func tool_pin()->void:
+	blob("#E9B777",V+Vector3(0,.030,0),Vector3(.250,.058,.058))
+	for k in [-1.,1.]:
+		blob("#F28BA6",Vector3(k*.150,.030,0),Vector3(.060,.028,.028),"Shiny")
+		blob("#FFF7E8",Vector3(k*.182,.030,0),Vector3(.022,.034,.034),"Shiny")
+func tool_can()->void:
+	lathe("#9BD9C0",[0,0,.074,0,.082,.010,.078,.100,.062,.122,.054,.118,.066,.096,.070,.014,0,.012],"Shiny")
+	cord(c("#9BD9C0","Shiny"),[Vector3(-.070,.035,0),Vector3(-.120,.070,0),Vector3(-.165,.135,0)],[.018,.013,.011])
+	lathe("#F6CF6B",[0,0,.010,0],"Shiny")
+	put(X(Vector3(-.172,.146,0),Vector3(0,0,40)),func():lathe("#F6CF6B",[0,.020,.030,.018,.036,.010,.012,-.012,0,-.012],"Shiny"))
+	cord(c("#F28BA6","Shiny"),[Vector3(.072,.030,0),Vector3(.130,.060,0),Vector3(.120,.130,0),Vector3(.040,.165,0),Vector3(-.040,.120,0)],.009)
+	smile(Vector3(0,.054,.078),.054)
+	daisy(c("#FFFFFF"),c("#F6CF6B"),X(Vector3(.040,.092,.062),Vector3(0,30,0)),.018)
+func tool_sponge()->void:
+	blob("#FFD98A",Vector3(0,.024,0),Vector3(.130,.050,.086),"Fluff")
+	blob("#9BD9C0",Vector3(0,.004,0),Vector3(.126,.020,.082),"Fluff")
+	smile(Vector3(0,.030,.040),.046)
+	for i in 9:
+		var a:=i*2.4
+		blob("#FFFFFF",Vector3(sin(a)*.050,.050,cos(a)*.030),Vector3.ONE*(.014+.006*(i%3)),"Shiny")
+func tool_rod()->void:
+	cord(c("#DDA66F"),[V,Vector3(0,.25,.06),Vector3(0,.50,.18),Vector3(0,.68,.34)],[.012,.010,.007,.004])
+	blob("#F28BA6",Vector3(0,.030,.004),Vector3(.034,.110,.034),"Shiny")
+	blob("#7CC6E8",Vector3(.022,.110,.018),Vector3(.030,.044,.044),"Shiny")
+	blob("#F6CF6B",Vector3(.044,.118,.018),Vector3(.014,.014,.014),"Shiny")
+func tool_bobber()->void:
+	blob("#EE5F6E",Vector3(0,.012,0),Vector3(.044,.044,.044),"Shiny")
+	blob("#FFFDF8",Vector3(0,-.002,0),Vector3(.046,.030,.046),"Shiny")
+	cord(c("#F6CF6B","Shiny"),[Vector3(0,.030,0),Vector3(0,.060,0)],.004)
+	petal(c("#FFFDF8"),X(Vector3(0,.052,0),Vector3(0,0,30)),.012,.030,.2)
+func tool_tub()->void:
+	lathe("#E9B777",[0,0,.46,0,.480,.020,.500,.150,.520,.160,.520,.176,.480,.176,.470,.150,.450,.030,0,.026])
+	for i in 28:
+		var a:=TAU*i/28.
+		cord(c("#C98F58"),[Vector3(sin(a)*.480,.018,cos(a)*.480),Vector3(sin(a)*.502,.150,cos(a)*.502)],.004)
+	for y in [.050,.120]:cord(c("#F28BA6","Shiny"),range(48).map(func(i):return Vector3(sin(TAU*i/48.)*(.480+y*.16),y,cos(TAU*i/48.)*(.480+y*.16))),.009,true)
+	for i in 5:
+		var a:=.7+i*1.1
+		leaf(c("#8CC56F"),X(Vector3(sin(a)*.500,.180,cos(a)*.500),Vector3(-70,rad_to_deg(a),0)),.060)
+		blossom(c("#F9A9BC"),c("#F6CF6B"),X(Vector3(sin(a+.16)*.500,.190,cos(a+.16)*.500),Vector3(-70,rad_to_deg(a),0)),.034)
+func tool_tray()->void:
+	lathe("#FFE3EA",[0,0,.100,0,.180,.016,.186,.024,.178,.026,.098,.010,0,.010],"Shiny",16,.03)
+
+func icon_toys()->void:
+	toy_ball()
+func icon_physics()->void:
+	toy_jelly()
 
 # --- menu pictures ---------------------------------------------------------
 func icon_hub()->void:

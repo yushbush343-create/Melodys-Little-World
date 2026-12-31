@@ -160,3 +160,11 @@ All 460 catalog pieces now have at least one action. Added: 45 dishes and drinks
 In first and third person there are Use, Run, View and Snacks buttons, she walks through doors into the next room, and the lamp and sky are brighter indoors because the roof blocks the sun.
 
 Play data lives in `user://play/`, apart from the world saves, with a backup copy. World saves keep version 6. Pictures were checked by eye for the screens, seats and views, on a computer only. Not checked: a real phone, live motion, touch feel.
+
+## 2026-12-31: 3D jobs, bathroom, toys and livelier motion (0.3.16-qa22b)
+
+Owner asked for interactions in 3D instead of on a screen, livelier animation on all models, more furniture that can be customized and used, optional physics, and a bathroom with shower and sink water.
+
+Cooking, cleaning and fishing now happen on a 3D table with fingers on the objects (`play/hands.gd`). 88 catalog pieces in 22 families were added (`scene/cottage_more.gd`), each with dyeable parts and an action, so the catalog has 548 pieces. Water, fire, television, arcade, aquarium, gramophone, washer and toilet run (`play/works.gd`). Twelve toys can be grabbed, thrown and painted (`play/toys.gd`); "Toy physics" in settings turns that off. All 60 models share softer easing, breathing and follow-through (`scene/atelier_life.gd`) and 12 more emotes. A ninth house, Splash and play, shows the new pieces.
+
+Rooms with the new furniture do not open in earlier builds. Checked on a computer with still pictures only. Not checked: a real phone, live motion, heat, the water sound.

@@ -60,12 +60,21 @@ const ADDITIONS={
 	"Textiles":[["Pleated curtain","curtain",140,22,135],["Privacy screen","partition",136,32,161]]
 }
 
+const More=preload("res://scene/cottage_more.gd")
+
 static func entries()->Dictionary:
 	var result={}
 	var groups=FAMILIES.duplicate(true)
 	for category in ADDITIONS:groups[category].append_array(ADDITIONS[category])
+	var order=[]
 	for category in groups:
-		for row in groups[category]:
+		for row in groups[category]:order.append([category,row])
+	# Newer families go last: a piece's colours follow from its place in line.
+	for category in More.ROWS:
+		for row in More.ROWS[category]:order.append([category,row])
+	for pair in order:
+			var category:String=pair[0]
+			var row:Array=pair[1]
 			for shape in 4:
 				var id:String="home_"+row[0].to_snake_case()+"_"+str(shape)
 				var theme:int=(result.size()*7)%THEMES.size()
@@ -74,7 +83,7 @@ static func entries()->Dictionary:
 				var d:float=row[3]*.01
 				var h:float=row[4]*.01
 				var mount="wall" if category=="Wall decorations" or kind=="curtain" else ("table" if h<.5 and w<.5 else "floor")
-				var flat=kind in ["round","table","chest","book","shelf","cart","seat","plate","path","rug","circle","fridge","cabinet"]
+				var flat=kind in ["washer","round","table","chest","book","shelf","cart","seat","plate","path","rug","circle","fridge","cabinet"]
 				var action="drawer" if kind in ["fridge","cabinet","oven","chest","basket"] else ("lamp" if category=="Lighting" else "none")
 				if kind in ["blind","curtain","window","fold"]:action=kind
 				var travel=.19 if action=="drawer" else 0.0
@@ -425,13 +434,14 @@ func bake(def:Dictionary,b,m,l,source:Callable,palette:Array):
 			part(0,.94,0,.22,.12,.22,3,"ball")
 
 
-	if not original:preload("res://scene/cottage_stitch.gd").new().garnishes(def,self)
+	if More.new().has_method(k):More.new().build(def,self)
+	elif not original:preload("res://scene/cottage_stitch.gd").new().garnishes(def,self)
 
 static func material_family(kind:String)->String:
-	if kind in ["bed","canopy","pillow","rug","circle","curtain","bear","seat"]:return "Fabric"
-	if kind in ["lamp","lantern","fridge","oven","fold","cart"]:return "Metal"
-	if kind in ["mirror","frame","window","bottle","jar"]:return "Glass"
-	if kind in ["cup","pot","plate","sink","tub","fountain"]:return "Ceramic"
+	if kind in ["bed","canopy","pillow","rug","circle","curtain","bear","seat","bunk","sofa","beanbag","tent","hammock"]:return "Fabric"
+	if kind in ["lamp","lantern","fridge","oven","fold","cart","washer","vending","gramophone","arcade","candy"]:return "Metal"
+	if kind in ["mirror","frame","window","bottle","jar","aquarium"]:return "Glass"
+	if kind in ["cup","pot","plate","sink","tub","fountain","shower","toilet","basin"]:return "Ceramic"
 	if kind in ["pond","path","plant","hedge"]:return "Garden stone"
-	if kind in ["cake","book","tower"]:return "Mixed"
+	if kind in ["cake","book","tower","tv","trampoline","slide","ballpit"]:return "Mixed"
 	return "Wood"

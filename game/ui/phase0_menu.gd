@@ -259,8 +259,8 @@ func _render() -> void:
 		else:
 			_row([_toggle_button("reduced_motion", "Toggle reduced motion"), _toggle_button("audio", "Toggle audio")], 2)
 			_row([_toggle_button("haptics", "Toggle haptics"), _button("volume", "", "Cycle audio volume", _cycle_volume)], 3)
-			_status = _label("Sound and vibration are optional.")
-			_row([_status], 4)
+			_status = _label("Toys bounce and roll")
+			_row([_toggle_button("physics", "Toggle toy physics"), _status], 4)
 	_refresh()
 	_relayout()
 
@@ -325,6 +325,7 @@ func _refresh() -> void:
 	else:
 		_toggle_caption("reduced_motion", "Less motion")
 		_toggle_caption("audio", "Audio")
+		_toggle_caption("physics", "Toy physics")
 		_toggle_caption("haptics", "Haptics")
 		_buttons["volume"].text = "%d%% volume" % roundi(float(_settings.get("volume",0.7)) * 100)
 

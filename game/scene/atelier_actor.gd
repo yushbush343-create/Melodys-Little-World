@@ -1,6 +1,7 @@
 extends Node3D
 ## One of the sixty standing Collector models, shown in place of the seated
 ## hero. Clothing slots, dyes and motion clips all come from the model's GLB.
+const Life := preload("res://scene/atelier_life.gd")
 const DIR := "res://assets/atelier/"
 const INDEX := preload("res://assets/atelier/index.json")
 const Gaits := preload("res://scene/atelier_gaits.gd")
@@ -103,6 +104,8 @@ var _moves:=Moves.new()
 var _clip:=""
 var _time:=0.
 var _clock:=0.
+var _life:=Life.new()
+var _pure:={} # the pose before the springs, which the next move blends from
 var _mood:=""
 var _from:Dictionary={}
 var _blend:=1.
@@ -646,8 +649,9 @@ func animate(clip:String,dt:float,speed:float,eyes_closed:float,time:=0.,mood:="
 	if again or mood!=_mood:
 		if not _clip.is_empty() and not still:
 			_from={}
-			for label in _moves.nodes:_from[label]=_moves.nodes[label].transform
+			for label in _moves.nodes:_from[label]=_pure.get(label,_moves.nodes[label].transform)
 			_blend=0.
+			if again:_life.pop(1.3 if not clip.begins_with("idle") else .5)
 		_mood=mood
 	_clip=clip
 	_time=time
@@ -657,9 +661,15 @@ func animate(clip:String,dt:float,speed:float,eyes_closed:float,time:=0.,mood:="
 	else:
 		if still:time=0. if clip.begins_with("idle_") else move[3][move[3].size()/2][0]
 		p=Moves.pose(clip,time)
+		if not still:
+			# The head follows the body, and the ears follow the head.
+			var late:=Moves.pose(clip,time-.05)
+			if late.has("h"):p["h"]=late.h
+			late=Moves.pose(clip,time-.11)
+			for ear in ["e","eL","eR"]:
+				if late.has(ear):p[ear]=late[ear]
 		if clip.begins_with("idle_"):
 			p["s"]=p.get("s",Vector3.ZERO)+Vector3(0,.003*sin(_clock*2.),0)
-			p["eyes"]=maxf(p.get("eyes",0.),1.-minf(1.,absf(fposmod(_clock,3.7)-.1)/.1))
 	if move.is_empty() or clip.begins_with("idle_"):
 		var feel:Dictionary=Moves.MOODS.get(mood,{})
 		var osc:Dictionary=feel.get("osc",{})
@@ -670,6 +680,7 @@ func animate(clip:String,dt:float,speed:float,eyes_closed:float,time:=0.,mood:="
 			elif field=="m":p[field]=feel[field]
 			elif field!="osc":p[field]=p.get(field,Vector3.ZERO)+feel[field]
 		for field in osc:p[field]=p.get(field,Vector3.ZERO)+osc[field][0]*sin(TAU*osc[field][1]*_clock)
+	if not still and p.get("eyes",0.)>-.3:p["eyes"]=maxf(p.get("eyes",0.),_life.blink(dt))
 	p["eyes"]=maxf(p.get("eyes",0.),eyes_closed) if eyes_closed>0. else p.get("eyes",0.)
 	# What she carries is put away while a move needs that paw, then comes back.
 	var carried:={}
@@ -690,9 +701,21 @@ func animate(clip:String,dt:float,speed:float,eyes_closed:float,time:=0.,mood:="
 	if _blend<1.:
 		_blend=minf(1.,_blend+dt/BLEND)
 		for label in _moves.nodes:_moves.nodes[label].transform=_from[label].interpolate_with(_moves.nodes[label].transform,smoothstep(0.,1.,_blend))
+	_moves.keep_off_floor(Gaits.FOOT_Y)
+	for label in _moves.nodes:_pure[label]=_moves.nodes[label].transform
+	if still:_life.settle(_model,HEIGHT_SCALE)
+	else:
+		var stride:=-1.
+		if clip=="walk":stride=(_player.current_animation_position-WALK_START)/WALK_CYCLE
+		elif Gaits.GAITS.has(clip):stride=_player.current_animation_position
+		var feel:="seat" if clip.begins_with("idle_seat_") else ("calm" if clip in ["idle","neutral"] else "busy")
+		_life.step(_model,_moves,dt,HEIGHT_SCALE,feel,stride,_energy())
 	for side in carried:carried[side].nodes[0].transform=_moves.held(side,Props.PLACE.get(carried[side].id,[Vector3(0,.03,.02),Vector3(12,0,-22)]))
 	_stage(clip,options,time,still)
 	_sway(dt,speed,still)
+
+# Sleepy and sad Melodies move less, excited ones more.
+func _energy()->float:return {"sleepy":.45,"sad":.55,"calm":.7,"excited":1.45,"happy":1.2}.get(_mood,1.)
 
 func _play(clip:String,dt:float,speed:float,again:bool)->void:
 	if again or not _player.is_playing() and clip in ["idle","walk"]:

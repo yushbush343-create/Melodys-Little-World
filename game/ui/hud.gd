@@ -89,7 +89,7 @@ var _catalog_favorites: Array = []
 var _worlds: Array = []
 var _active_world := ""
 
-const DEFAULT_SETTINGS := {"preset": "balanced", "fps": 60, "scale": 1.0, "msaa": false,
+const DEFAULT_SETTINGS := {"preset": "balanced", "fps": 60, "scale": 1.0, "msaa": false, "physics": true,
 	"shadows": true, "lighting": true, "effects": false, "reduced_motion": false,
 	"audio": true, "volume": 0.7, "haptics": false, "diagnostics": false}
 var _settings: Dictionary = DEFAULT_SETTINGS.duplicate()

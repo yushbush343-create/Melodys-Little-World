@@ -4,7 +4,7 @@ extends Control
 signal closed
 const Things := preload("res://play/things.gd")
 const Board := preload("res://play/board.gd")
-const Kitchen := preload("res://play/kitchen.gd")
+const Hands := preload("res://play/hands.gd")
 const Games := preload("res://play/games.gd")
 const Garden := preload("res://play/garden_board.gd")
 const Houses := preload("res://play/houses.gd")
@@ -20,7 +20,7 @@ const MUTED := Color("#705161")
 const THREAD := Color("#845368")
 const BERRY := Color("#943951")
 const JAM := Color("#742b45")
-const HUB := [["Kitchen","cook:meal","dish_omurice"],["Pantry","pantry","dish_shortcake"],["Garden","garden","icon_garden"],["Fishing","fish","fish_honey_koi"],["Games","arcade","icon_games"],["Notebook","notebook","icon_notebook"],["Painting","paint","icon_paint"],["Gallery","gallery","icon_photo"],["Cleaning","chores","icon_clean"],["Piano","piano","icon_piano"],["Photo","photo","icon_view"],["Letters","mail","icon_mail"],["Houses","houses","icon_house"],["Light and size","time","icon_light"],["Hide and seek","seek","icon_seek"],["Treasures","kept","crop_starflower"]]
+const HUB := [["Toy box","toys","icon_toys"],["Kitchen","cook:meal","dish_omurice"],["Pantry","pantry","dish_shortcake"],["Garden","garden","icon_garden"],["Fishing","fish","fish_honey_koi"],["Games","arcade","icon_games"],["Notebook","notebook","icon_notebook"],["Painting","paint","icon_paint"],["Gallery","gallery","icon_photo"],["Cleaning","chores","icon_clean"],["Piano","piano","icon_piano"],["Photo","photo","icon_view"],["Letters","mail","icon_mail"],["Houses","houses","icon_house"],["Light and size","time","icon_light"],["Hide and seek","seek","icon_seek"],["Treasures","kept","crop_starflower"]]
 
 var play # playground
 var row := {} # the furniture this was opened from
@@ -310,6 +310,10 @@ func _leave()->void:
 		_body.remove_child(c)
 		c.queue_free()
 	_board=null
+	if has_node("Stage"):
+		var stage_:=get_node("Stage")
+		remove_child(stage_)
+		stage_.queue_free()
 	if has_node("Shutter"):
 		var bar:=get_node("Shutter")
 		remove_child(bar)
@@ -359,6 +363,7 @@ func _show_page(id:String)->void:
 		"album":_album()
 		"chores":_chores()
 		"clean":_scrub(arg)
+		"toys":_toys()
 		"arcade":_arcade()
 		"game":_game(arg)
 		"piano":_host(Piano.new(),"Little piano",Callable())
@@ -399,6 +404,32 @@ func _host(b:Board,title:String,done:Callable)->void:
 			await get_tree().create_timer(.9).timeout
 			if is_instance_valid(b) and b.is_inside_tree() and _board==b:done.call(stars_,points))
 
+## Work in the room itself: the paper goes away and the camera leans in.
+func _stage(b:Board,title:String,done:Callable,more:=[])->void:
+	b.still=still()
+	b.sound=ring
+	b.play=play
+	_board=b
+	_title.text=title
+	_panel.hide()
+	_shade.hide()
+	b.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	b.name="Stage"
+	add_child(b)
+	move_child(b,0)
+	var bar:=HBoxContainer.new()
+	bar.name="Shutter"
+	bar.scale=Vector2.ONE*_unit
+	bar.add_theme_constant_override("separation",8)
+	bar.add_child(btn("Back",go_back,false,64))
+	for extra in more:bar.add_child(extra)
+	add_child(bar)
+	bar.position=_bounds.position+Vector2(8,8)*_unit
+	if done.is_valid():
+		b.finished.connect(func(stars_:int,points:int):
+			await get_tree().create_timer(1.3).timeout
+			if is_instance_valid(b) and b.is_inside_tree() and _board==b:done.call(stars_,points))
+
 # --- pages -----------------------------------------------------------------
 func _hub()->void:
 	var cards:=[]
@@ -410,6 +441,36 @@ func _hub()->void:
 	var l:int=play.store.level()
 	var to_go:="" if l>=Things.LEVELS.size()-1 else ", %d hearts to the next"%(play.store.need(l+1)-play.store.data.hearts)
 	_fill("Things to do",Things.LEVELS[l]+to_go,grid(cards))
+
+## Toys with weight. A tap tosses one into the room; the colour goes on the next.
+func _toys()->void:
+	var t:Node3D=play.toys
+	var cards:=[]
+	for id in Things.TOYS:
+		cards.append(tile(art("toy_"+id),Things.TOYS[id][0],func():
+			var her:Node3D=play.hero()
+			var ahead:=her.global_basis.z.normalized()
+			if t.add(id,her.global_position+Vector3(0,1.15,0)+ahead*.35,ahead*1.1+Vector3(0,1.6,0)):
+				close()
+				play.main.room.play_emote("cheer")))
+	var colours:=line([])
+	for c in t.PALETTE:
+		var words:=c as String
+		var b:=swatch(Color(words) if not words.is_empty() else PAPER,func():
+			t.colour=words
+			if is_instance_valid(t.last):t.paint(t.last,words)
+			toast("Its own colours" if words.is_empty() else ("Painted. New toys match it" if is_instance_valid(t.last) else "The next toy gets this colour")),30)
+		if words.is_empty():b.accessibility_name="Its own colours"
+		colours.add_child(b)
+	var out:int=play.world().toys.size()
+	var buttons:=[]
+	if is_instance_valid(t.last):buttons.append(btn("Put %s away"%Things.TOYS[t.last.get_meta("toy")[0]][0].to_lower(),func():
+		t.tidy(t.last)
+		_show_page("toys"),false,150))
+	if not t.bodies.is_empty():buttons.append(btn("Tidy all",func():
+		t.tidy()
+		_show_page("toys"),false,96))
+	_fill("Toy box","Drag a toy to throw it, tap it to make it hop. %d of %d out"%[out,Things.TOYS_MAX],column([grid(cards),colours,line(buttons)] if not buttons.is_empty() else [grid(cards),colours]))
 
 func _recipes(kind:String)->void:
 	if not Things.DISH_KINDS.has(kind):kind="meal"
@@ -432,7 +493,7 @@ func _recipe(id:String)->void:
 	if not Things.DISHES.has(id):return _hub()
 	var d:Array=Things.DISHES[id]
 	var lacks:Array=play.lacking(id)
-	var steps:=", then ".join(d[3].map(func(s):return Kitchen.STEP_NAMES[s].to_lower()))
+	var steps:=", then ".join(d[3].map(func(s):return Hands.STEP_NAMES[s].to_lower()))
 	var buttons:=[]
 	if lacks.is_empty():buttons.append(btn("Start cooking",func():
 		_cook={"id":id,"step":0,"sum":0}
@@ -440,7 +501,7 @@ func _recipe(id:String)->void:
 	else:
 		if "fish" in lacks:buttons.append(btn("Go fishing",open.bind("fish"),true))
 		if lacks.any(func(x):return x!="fish"):buttons.append(btn("Grow it",open.bind("garden"),true))
-	var words:=[text(d[2],17,BERRY,TITLE),text(steps.capitalize() if false else steps.left(1).to_upper()+steps.substr(1)+".",14)]
+	var words:=[text(d[2],17,BERRY,TITLE),text(steps.left(1).to_upper()+steps.substr(1)+".",14)]
 	if not lacks.is_empty():words.append(text("Still needs "+_named(lacks)+".",14,MUTED))
 	words.append(line(buttons))
 	_fill(d[0],Things.DISH_KINDS[d[1]],_pair(art("dish_"+id),column(words,10)))
@@ -478,12 +539,13 @@ func _next_step()->void:
 		_fill(d[0],"In the pantry",_pair(art("dish_"+id),column(words,12)))
 		return
 	var kind:String=d[3][_cook.step]
-	var b:=Kitchen.step_for(kind)
-	b.food=art("dish_"+_cook.id)
+	var b:=Hands.step_for(kind)
+	b.dish_id=_cook.id
+	b.needs=d[4]
 	b.tint={"drink":Color("#f7a1b5"),"bake":Color("#f3c78a"),"meal":Color("#ef8f62"),"sweet":Color("#c9b0ee")}[d[1]]
 	for need in d[4]:
 		if Things.CROPS.has(need):b.tint=Color(Things.CROPS[need][1])
-	_host(b,"%s, step %d of %d"%[Kitchen.STEP_NAMES[kind],_cook.step+1,d[3].size()],func(got:int,_points:int):
+	_stage(b,"%s, step %d of %d"%[Hands.STEP_NAMES[kind],_cook.step+1,d[3].size()],func(got:int,_points:int):
 		_cook.step+=1
 		_cook.sum+=got
 		_next_step())
@@ -519,7 +581,7 @@ func _food(id:String)->void:
 	_fill(Things.DISHES[id][0],"x %d in the pantry"%play.store.data.pantry[id],_pair(art("dish_"+id),column([text(Things.DISHES[id][2],17,BERRY,TITLE),stars(play.store.data.stars.get(id,0)),line(buttons)],12)))
 
 func _pond()->void:
-	var p:=Kitchen.Pond.new()
+	var p:=Hands.Pond.new()
 	p.night=play.hour_name()=="night"
 	p.caught.connect(func(id:String):
 		var new_:bool=not play.store.data.fish.has(id)
@@ -527,12 +589,7 @@ func _pond()->void:
 		play.store.add(play.store.data.basket,"fish")
 		play.earn(Things.FISH[id][4],"fish")
 		if new_:toast("New in the album!"))
-	_host(p,"The pond",Callable())
-	var v:=column([line([btn("Fish album",open.bind("album"),false,130)])])
-	_body.remove_child(p)
-	v.add_child(p)
-	v.move_child(p,0)
-	_body.add_child(v)
+	_stage(p,"The pond",Callable(),[btn("Fish album",open.bind("album"),false,110)])
 
 func _album()->void:
 	var cards:=[]
@@ -543,14 +600,15 @@ func _album()->void:
 
 func _chores()->void:
 	var cards:=[]
-	for k in Kitchen.Clean.LOOKS:cards.append(tile(art("icon_clean"),Kitchen.Clean.LOOKS[k][0],open.bind("clean:"+k)))
+	for k in Hands.Clean.LOOKS:cards.append(tile(art("icon_clean"),Hands.Clean.LOOKS[k][0],open.bind("clean:"+k)))
 	_fill("Cleaning","Rub until it shines",grid(cards))
 
 func _scrub(kind:String)->void:
-	if not Kitchen.Clean.LOOKS.has(kind):kind="dishes"
-	var c:=Kitchen.Clean.new()
+	if not Hands.Clean.LOOKS.has(kind):kind="dishes"
+	var c:=Hands.Clean.new()
 	c.kind=kind
-	_host(c,"Clean the "+Kitchen.Clean.LOOKS[kind][0].to_lower(),func(got:int,_p:int):
+	c.item=str(row.get("id",""))
+	_stage(c,"Clean the "+Hands.Clean.LOOKS[kind][0].to_lower(),func(got:int,_p:int):
 		play.earn(got,"clean")
 		_result("Sparkling!",got,"",_show_page.bind("clean:"+kind)))
 
