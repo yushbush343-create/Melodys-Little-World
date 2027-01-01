@@ -14,6 +14,7 @@ const Garden := preload("res://play/garden_board.gd")
 const Houses := preload("res://play/houses.gd")
 const Notebook := preload("res://ui/play/notebook.gd")
 const Painter := preload("res://ui/play/painter.gd")
+const FramePages := preload("res://ui/play/frame_pages.gd")
 const FONT := preload("res://ui/type/Nunito_700Bold.ttf")
 const TITLE := preload("res://ui/type/Fraunces_700Bold.ttf")
 const PAPER := Color("#fff6e8")
@@ -26,10 +27,11 @@ const BERRY := Color("#943951")
 const JAM := Color("#742b45")
 const TownPages := preload("res://ui/play/town_pages.gd")
 const MagicPages := preload("res://ui/play/magic_pages.gd")
+const StoryPages := preload("res://ui/play/story_pages.gd")
 const ArcadePages := preload("res://ui/play/arcade_pages.gd")
 const LifePages := preload("res://ui/play/life_pages.gd")
 const CraftPages := preload("res://ui/play/craft_pages.gd")
-const HUB := [["Magic wand","magic","icon_wandbook","play"],["Secret rooms","secrets","icon_secrets","play"],["Town","town","place_cafe","play"],["Neighbors","neighbors","guest_atelier_22","melody"],["Town jobs","jobs","icon_jobs","play"],["Favors","favors","icon_favors","melody"],["Festivals","days","icon_calendar","play"],["Collection","finds","find_beach_0","play"],["Heart shop","shop","shop_box","melody"],["Outfit book","outfits","wear_carousel_shared_dress","melody"],["Today's wishes","wishes","thing_dust","melody"],["Pets","pets","icon_pets","melody"],["Toy box","toys","icon_toys","play"],["Craft table","craft","icon_craft","make"],["Made by hand","shelf","toy_made_pottery_1","make"],["My prints","prints","icon_prints","melody"],["Secret pot","mixing","icon_secret","make"],["Market stall","stall","icon_stall","play"],["Kitchen","cook:meal","dish_omurice","make"],["Pantry","pantry","dish_shortcake","make"],["Garden","garden","icon_garden","make"],["Fishing","fish","fish_honey_koi","play"],["Little fair","fair","icon_arcade","play"],["Prize shelf","prizes","icon_ticket","play"],["Games","arcade","icon_games","play"],["Notebook","notebook","icon_notebook","make"],["Painting","paint","icon_paint","make"],["Gallery","gallery","icon_photo","make"],["Cleaning","chores","icon_clean","home"],["Piano","piano","icon_piano","play"],["Photo","photo","icon_view","make"],["Letters","mail","icon_mail","melody"],["Houses","houses","icon_house","home"],["Light and size","time","icon_light","home"],["Hide and seek","seek","icon_seek","play"],["Treasures","kept","crop_starflower","melody"],["Weather","weather","icon_weather","home"],["Tea party","party","icon_party","play"],["Music box","music","icon_music","home"],["Her own day","routine","icon_routine","melody"],["Rooms","rooms","icon_run","home"],["Easy buttons","ease","icon_use","home"],["Backup","backup","trail_letter","home"]]
+const HUB := [["Sleepy garden","story","icon_story","play"],["Dream book","dreams","icon_dreams","play"],["Magic wand","magic","icon_wandbook","play"],["Secret rooms","secrets","icon_secrets","play"],["Town","town","place_cafe","play"],["Neighbors","neighbors","guest_atelier_22","melody"],["Town jobs","jobs","icon_jobs","play"],["Favors","favors","icon_favors","melody"],["Festivals","days","icon_calendar","play"],["Collection","finds","find_beach_0","play"],["Heart shop","shop","shop_box","melody"],["Outfit book","outfits","wear_carousel_shared_dress","melody"],["Today's wishes","wishes","thing_dust","melody"],["Pets","pets","icon_pets","melody"],["Toy box","toys","icon_toys","play"],["Craft table","craft","icon_craft","make"],["Made by hand","shelf","toy_made_pottery_1","make"],["My prints","prints","icon_prints","melody"],["Secret pot","mixing","icon_secret","make"],["Market stall","stall","icon_stall","play"],["Kitchen","cook:meal","dish_omurice","make"],["Pantry","pantry","dish_shortcake","make"],["Garden","garden","icon_garden","make"],["Fishing","fish","fish_honey_koi","play"],["Little fair","fair","icon_arcade","play"],["Prize shelf","prizes","icon_ticket","play"],["Games","arcade","icon_games","play"],["Notebook","notebook","icon_notebook","make"],["Painting","paint","icon_paint","make"],["Picture frames","frames","icon_frames","make"],["Gallery","gallery","icon_photo","make"],["Cleaning","chores","icon_clean","home"],["Piano","piano","icon_piano","play"],["Photo","photo","icon_view","make"],["Letters","mail","icon_mail","melody"],["Houses","houses","icon_house","home"],["Light and size","time","icon_light","home"],["Hide and seek","seek","icon_seek","play"],["Treasures","kept","crop_starflower","melody"],["Weather","weather","icon_weather","home"],["Tea party","party","icon_party","play"],["Music box","music","icon_music","home"],["Her own day","routine","icon_routine","melody"],["Rooms","rooms","icon_run","home"],["Easy buttons","ease","icon_use","home"],["Backup","backup","trail_letter","home"]]
 
 var play # playground
 var row := {} # the furniture this was opened from
@@ -55,6 +57,9 @@ var _filter := 0
 var _cook := {}
 var _hubs := HubPages.new(self) # remembers which idea was shown
 var _scrolled := {} # page -> how far down it was
+
+var _knocks:=0
+var _knocked:=0
 
 func _ready()->void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -85,6 +90,8 @@ func _ready()->void:
 	_title.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
 	_sub.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
 	names.add_child(_title)
+	_title.mouse_filter=MOUSE_FILTER_STOP
+	_title.gui_input.connect(_knock)
 	names.add_child(_sub)
 	_hearts=btn("",open.bind("shop:today"),false,84)
 	_hearts.tooltip_text="Hearts to spend in the heart shop"
@@ -307,6 +314,16 @@ func _restore(id:String)->void:
 	var now_:=_scroll_of(_body) if page==id else null
 	if now_ and _scrolled.has(id):now_.scroll_vertical=_scrolled[id]
 
+## Seven quick taps on the To do title open the door nobody else knows.
+func _knock(event:InputEvent)->void:
+	if page.get_slice(":",0)!="hub" or not event is InputEventMouseButton or not event.pressed or event.button_index!=MOUSE_BUTTON_LEFT:return
+	var at:=Time.get_ticks_msec()
+	_knocks=_knocks+1 if at-_knocked<700 else 1
+	_knocked=at
+	if _knocks<7:return
+	_knocks=0
+	open("dev")
+
 func go_back()->void:
 	if _back.is_empty():
 		if page=="hub":close()
@@ -369,7 +386,7 @@ func _process(dt:float)->void:
 	_hearts.text="%d hearts"%play.store.purse()
 
 ## Pages that need the room around her: opening one in town goes home first.
-const AT_HOME := ["craftwork","mixwork","fairplay","garden","clean","chores","toys","party","routine","seek","recipe","fish","art","painting","gallery"]
+const AT_HOME := ["craftwork","mixwork","fairplay","garden","clean","chores","toys","party","routine","seek","recipe","fish","art","painting","gallery","frames","framing","framepick"]
 func _show_page(id:String)->void:
 	if play.town.on() and id.get_slice(":",0) in AT_HOME:
 		play.town.leave()
@@ -378,7 +395,7 @@ func _show_page(id:String)->void:
 	if old:_scrolled[page]=old.scroll_vertical
 	_leave()
 	page=id
-	_armed=id.get_slice(":",0) not in ["paint","notebook","game","recipe","clean","fish","piano","garden","box","photo","work","fairplay","craftwork","mixwork","stallwork","drawprint"]
+	_armed=id.get_slice(":",0) not in ["paint","notebook","game","recipe","clean","fish","piano","garden","box","photo","work","fairplay","craftwork","mixwork","stallwork","drawprint","dreamplay","framing"]
 	_since=Time.get_ticks_msec()
 	_restore.call_deferred(id)
 	var arg:=id.trim_prefix("fairplay:") if id.begins_with("fairplay:") else (id.get_slice(":",1) if ":" in id else "")
@@ -387,10 +404,13 @@ func _show_page(id:String)->void:
 		"hub","rooms","ease","backup":_hubs.show(id.get_slice(":",0),arg)
 		"shop","item","box","outfits","outfit":ShopPages.new(self).show(id.get_slice(":",0),arg)
 		"magic","wands","wand","secrets","secretroom":MagicPages.new(self).show(id.get_slice(":",0),arg)
+		"story","chapter","snack","dreams","dream","dreamplay":StoryPages.new(self).show(id.get_slice(":",0),arg)
 		"town","place","neighbors","neighbor","gift","finds","find":TownPages.new(self).show(id.get_slice(":",0),arg)
 		"jobs","job","work","menu","decor","favors","favor","mail","letter","note","days","day":LifePages.new(self).show(id.get_slice(":",0),arg)
 		"fair","booth","fairplay","prizes","prize":ArcadePages.new(self).show(id.get_slice(":",0),arg)
 		"craft","make","craftwork","shelf","handmade","prints","print","drawprint","mixing","mixwork","stall","stallwork":CraftPages.new(self).show(id.get_slice(":",0),arg)
+		"dev":preload("res://ui/play/dev_pages.gd").new(self).show(id.trim_prefix("dev").trim_prefix(":"))
+		"frames","framing","framepick":FramePages.new(self).show(id.get_slice(":",0),arg)
 		"cook":_recipes(arg)
 		"recipe":_recipe(arg)
 		"pantry":_pantry()
@@ -420,6 +440,18 @@ func _show_page(id:String)->void:
 			var p:=Painter.new()
 			p.sheet=self
 			p.store=play.store
+			var which:=int(arg) if arg.get_slice("-",0).is_valid_int() else -1
+			if which>=0 and which<play.world().hung.size() and play.world().hung[which].has("look"):
+				var h:Dictionary=play.world().hung[which]
+				var look:Dictionary=h.look
+				p.for_frame=which
+				if arg.ends_with("over"):
+					p.under=play.store.load_picture(h.file)
+					if p.under:
+						for i in int(look.turn):p.under.rotate_90(CLOCKWISE)
+				else:
+					var shape:Vector2=FramePages.Frames.extent(look)
+					p.area=Vector2i(shape*640./shape[shape.max_axis_index()])
 			_fill("Painting","",p)
 		"gallery":_gallery()
 		"art":_art(arg)
@@ -701,10 +733,10 @@ func _result(words:String,got:int,note:String,again:Callable)->void:
 	_fill(_title.text,"+%d hearts"%got,v)
 
 func _gallery()->void:
-	var cards:=[tile(art("icon_paint"),"Paint a new one",open.bind("paint"),"",false,Vector2(150,128)),tile(art("icon_view"),"Take a photo",open.bind("photo"),"",false,Vector2(150,128))]
+	var cards:=[tile(art("icon_paint"),"Paint a new one",open.bind("paint"),"",false,Vector2(150,128)),tile(art("icon_view"),"Take a photo",open.bind("photo"),"",false,Vector2(150,128)),tile(art("icon_frames"),"Photos from my phone",open.bind("frames"),"",false,Vector2(150,128))]
 	# shortcut: the newest 60 pictures, add pages if anyone paints more
 	for f in play.store.gallery().slice(0,60):
-		cards.append(tile(play.store.picture(f),"",open.bind("art:"+f),"",false,Vector2(150,128)))
+		cards.append(tile(play.store.picture(f,true),"",open.bind("art:"+f),"",false,Vector2(150,128)))
 	_fill("Gallery","Tap a picture to hang it",grid(cards))
 
 func _art(file:String)->void:
@@ -720,7 +752,7 @@ func _art(file:String)->void:
 func _hung(index:int)->void:
 	var list:Array=play.world().hung
 	if index<0 or index>=list.size():return _gallery()
-	_fill("On the wall","",_pair(play.store.picture(list[index].file),column([btn("Move it",func():
+	_fill("On the wall","",_pair(play.store.picture(list[index].file),column(([btn("Change the frame",open.bind("framing:%d"%index),true,160)] if list[index].item.is_empty() else [])+[btn("Move it",func():
 		play.move_painting(index)
 		close(),true,160),btn("Take it down",func():
 		play.take_down(index)

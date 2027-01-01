@@ -184,6 +184,13 @@ func show_door()->void:
 	_add("Secret rooms",sheet.open.bind("secrets"))
 	_fit_card()
 
+## A nap has begun: any dream she knows may come.
+func show_dream()->void:
+	_open("Melody is dreaming")
+	_add("Dream along",func():sheet.open("dreamplay:"+play.story.dreams().pick_random()))
+	_add("Pick a dream",sheet.open.bind("dreams"))
+	_fit_card()
+
 func show_neighbor(id:String)->void:
 	var town:Node3D=play.town
 	_open(town.nick(id))

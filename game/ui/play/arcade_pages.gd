@@ -60,6 +60,7 @@ func fairplay(arg:String)->void:
 	s._stage(b,Data.GAMES[id][0],func(got:int,_points:int):_over(b,id,level,got))
 
 func _over(b:Control,id:String,level:int,got:int)->void:
+	if s.play.dev.win:got=3
 	var duo:bool=b.duo
 	var score:Array=b.score
 	var side:int=b.winner()

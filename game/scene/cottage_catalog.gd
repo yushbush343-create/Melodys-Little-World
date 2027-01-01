@@ -438,10 +438,10 @@ func bake(def:Dictionary,b,m,l,source:Callable,palette:Array):
 	elif not original:preload("res://scene/cottage_stitch.gd").new().garnishes(def,self)
 
 static func material_family(kind:String)->String:
-	if kind in ["bed","canopy","pillow","rug","circle","curtain","bear","seat","bunk","sofa","beanbag","tent","hammock"]:return "Fabric"
+	if kind in ["bed","canopy","pillow","rug","circle","curtain","bear","seat","bunk","cloudbed","sofa","beanbag","tent","hammock"]:return "Fabric"
 	if kind in ["lamp","lantern","fridge","oven","fold","cart","washer","vending","gramophone","arcade","candy","clawcab","pinball","popcart","sewtable"]:return "Metal"
 	if kind in ["mirror","frame","window","bottle","jar","aquarium"]:return "Glass"
 	if kind in ["cup","pot","plate","sink","tub","fountain","shower","toilet","basin"]:return "Ceramic"
 	if kind in ["pond","path","plant","hedge"]:return "Garden stone"
-	if kind in ["cake","book","tower","tv","trampoline","slide","ballpit","airhockey","dancefloor","kartseat","painteasel","yarnnook"]:return "Mixed"
+	if kind in ["cake","book","tower","tv","trampoline","slide","ballpit","airhockey","dancefloor","kartseat","painteasel","yarnnook","mooncradle","canfountain"]:return "Mixed"
 	return "Wood"

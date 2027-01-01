@@ -585,6 +585,52 @@
 				"Shiny notes": "#8B6BC9",
 				"Satin accent": "#FF9A7B"
 			}
+		],
+		"gardenkeeper": [
+			"Garden keeper sailor dress",
+			{
+				"Satin light": "#FFFBEF",
+				"Satin main": "#8FCB9B",
+				"Velvet dark": "#4F7A4C",
+				"Satin accent": "#F6A5B8",
+				"Can": "#7FC6B4",
+				"Can rim": "#F6D58A",
+				"Water": "#A9DDF6",
+				"Sprout": "#86CB7C",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Clay pot": "#E29A6E",
+				"Clay rim": "#F0B48C",
+				"Cork": "#C08A55",
+				"Sprout light": "#B9E59A",
+				"Satin bow": "#F4809F"
+			}
+		],
+		"dreamland": [
+			"Dreamland party dress",
+			{
+				"Satin accent": "#FFC2D4",
+				"Satin light": "#FFF8FF",
+				"Glass tulle": "#B9B4F0",
+				"Satin main": "#B9B4F0",
+				"Lace": "#FFFDFB",
+				"Night cloth": "#7C76CF",
+				"Night band": "#FFF6E6",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Gold trim": "#F0CE7A",
+				"Glow gem": "#E3D8FF",
+				"Pearl beads": "#FFF9F2",
+				"Pillow": "#FFE3EC",
+				"Pillow piping": "#F29CB6",
+				"Fluff clouds": "#FFFFFF",
+				"Sheep wool": "#FFFDF7",
+				"Cork": "#C08A55",
+				"Sheep face": "#F3D9C4",
+				"Glow stars": "#FFE58A"
+			}
 		]
 	},
 	"shared_hat": {
@@ -1133,6 +1179,45 @@
 				"Shiny notes": "#8B6BC9",
 				"Satin accent": "#FF9A7B"
 			}
+		],
+		"gardenkeeper": [
+			"Garden keeper pompom beanie",
+			{
+				"Fluff trim": "#FFFBEF",
+				"Fluff main": "#8FCB9B",
+				"Can": "#7FC6B4",
+				"Can rim": "#F6D58A",
+				"Water": "#A9DDF6",
+				"Sprout": "#86CB7C",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Satin accent": "#F6A5B8",
+				"Clay pot": "#E29A6E",
+				"Clay rim": "#F0B48C",
+				"Cork": "#C08A55",
+				"Sprout light": "#B9E59A",
+				"Satin bow": "#F4809F",
+				"Bellflower": "#8FA8F0",
+				"Bellflower light": "#C9D6FF",
+				"Gold trim": "#E3B04F"
+			}
+		],
+		"dreamland": [
+			"Dreamland beret",
+			{
+				"Velvet dark": "#5A5296",
+				"Gold trim": "#F0CE7A",
+				"Night cloth": "#7C76CF",
+				"Night band": "#FFF6E6",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Pillow": "#FFE3EC",
+				"Pillow piping": "#F29CB6",
+				"Fluff clouds": "#FFFFFF",
+				"Satin accent": "#FFC2D4"
+			}
 		]
 	},
 	"shared_halo": {
@@ -1650,6 +1735,49 @@
 				"Pencil tip": "#F3D6AE",
 				"Silver blade": "#DCE4EE",
 				"Glow stars": "#FFE58A"
+			}
+		],
+		"gardenkeeper": [
+			"Garden keeper flower crown halo",
+			{
+				"Stem": "#7BB36A",
+				"Leaves": "#7CC08A",
+				"Can": "#7FC6B4",
+				"Can rim": "#F6D58A",
+				"Water": "#A9DDF6",
+				"Sprout": "#86CB7C",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Sprout light": "#B9E59A",
+				"Bellflower": "#8FA8F0",
+				"Bellflower light": "#C9D6FF",
+				"Gold trim": "#E3B04F",
+				"Clay pot": "#E29A6E",
+				"Clay rim": "#F0B48C",
+				"Cork": "#C08A55",
+				"Satin bow": "#F4809F",
+				"Glow gem": "#DDF7B5"
+			}
+		],
+		"dreamland": [
+			"Dreamland twin ring halo",
+			{
+				"Glow gem": "#E3D8FF",
+				"Pearl beads": "#FFF9F2",
+				"Pillow": "#FFE3EC",
+				"Pillow piping": "#F29CB6",
+				"Fluff clouds": "#FFFFFF",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Gold trim": "#F0CE7A",
+				"Sheep wool": "#FFFDF7",
+				"Cork": "#C08A55",
+				"Sheep face": "#F3D9C4",
+				"Glow stars": "#FFE58A",
+				"Night cloth": "#7C76CF",
+				"Night band": "#FFF6E6"
 			}
 		]
 	},
@@ -2210,6 +2338,50 @@
 				"Satin accent": "#FF9A7B",
 				"Glow gem": "#FFD0E6"
 			}
+		],
+		"gardenkeeper": [
+			"Garden keeper plush backpack",
+			{
+				"Fluff main": "#8FCB9B",
+				"Can": "#7FC6B4",
+				"Can rim": "#F6D58A",
+				"Water": "#A9DDF6",
+				"Sprout": "#86CB7C",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Velvet dark": "#4F7A4C",
+				"Fluff trim": "#FFFBEF",
+				"Clay pot": "#E29A6E",
+				"Clay rim": "#F0B48C",
+				"Cork": "#C08A55",
+				"Sprout light": "#B9E59A",
+				"Satin bow": "#F4809F",
+				"Bellflower": "#8FA8F0",
+				"Bellflower light": "#C9D6FF",
+				"Gold trim": "#E3B04F"
+			}
+		],
+		"dreamland": [
+			"Dreamland giant bow",
+			{
+				"Satin main": "#B9B4F0",
+				"Satin light": "#FFF8FF",
+				"Satin accent": "#FFC2D4",
+				"Gold trim": "#F0CE7A",
+				"Pillow": "#FFE3EC",
+				"Pillow piping": "#F29CB6",
+				"Fluff clouds": "#FFFFFF",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Sheep wool": "#FFFDF7",
+				"Cork": "#C08A55",
+				"Sheep face": "#F3D9C4",
+				"Glow stars": "#FFE58A",
+				"Night cloth": "#7C76CF",
+				"Night band": "#FFF6E6"
+			}
 		]
 	},
 	"shared_neck": {
@@ -2691,6 +2863,45 @@
 				"Gold trim": "#F3C54F",
 				"Heart": "#F56F95"
 			}
+		],
+		"gardenkeeper": [
+			"Garden keeper charm necklace",
+			{
+				"Gold trim": "#E3B04F",
+				"Satin main": "#8FCB9B",
+				"Sprout": "#86CB7C",
+				"Sprout light": "#B9E59A",
+				"Bellflower": "#8FA8F0",
+				"Bellflower light": "#C9D6FF",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Clay pot": "#E29A6E",
+				"Clay rim": "#F0B48C",
+				"Cork": "#C08A55",
+				"Satin bow": "#F4809F",
+				"Can": "#7FC6B4",
+				"Can rim": "#F6D58A",
+				"Water": "#A9DDF6"
+			}
+		],
+		"dreamland": [
+			"Dreamland scarf",
+			{
+				"Fluff main": "#B9B4F0",
+				"Fluff trim": "#FFF8FF",
+				"Pillow": "#FFE3EC",
+				"Pillow piping": "#F29CB6",
+				"Fluff clouds": "#FFFFFF",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Gold trim": "#F0CE7A",
+				"Sheep wool": "#FFFDF7",
+				"Cork": "#C08A55",
+				"Sheep face": "#F3D9C4",
+				"Glow stars": "#FFE58A"
+			}
 		]
 	},
 	"shared_face": {
@@ -3171,6 +3382,44 @@
 				"Pencil tip": "#F3D6AE",
 				"Silver blade": "#DCE4EE",
 				"Glow stars": "#FFE58A"
+			}
+		],
+		"gardenkeeper": [
+			"Garden keeper sparkle shades",
+			{
+				"Gold trim": "#E3B04F",
+				"Glass lenses": "#DDF7B5",
+				"Sprout": "#86CB7C",
+				"Sprout light": "#B9E59A",
+				"Bellflower": "#8FA8F0",
+				"Bellflower light": "#C9D6FF",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Clay pot": "#E29A6E",
+				"Clay rim": "#F0B48C",
+				"Cork": "#C08A55",
+				"Satin bow": "#F4809F",
+				"Glow gem": "#DDF7B5"
+			}
+		],
+		"dreamland": [
+			"Dreamland glasses",
+			{
+				"Shiny lenses": "#5A5296",
+				"Glass lenses": "#E3D8FF",
+				"Sheep wool": "#FFFDF7",
+				"Cork": "#C08A55",
+				"Sheep face": "#F3D9C4",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Glow stars": "#FFE58A",
+				"Pearl beads": "#FFF9F2",
+				"Pillow": "#FFE3EC",
+				"Pillow piping": "#F29CB6",
+				"Fluff clouds": "#FFFFFF",
+				"Gold trim": "#F0CE7A"
 			}
 		]
 	},
@@ -3691,6 +3940,43 @@
 				"Pearl beads": "#FFF9F2",
 				"Satin accent": "#FF9A7B"
 			}
+		],
+		"gardenkeeper": [
+			"Garden keeper ribbon clip",
+			{
+				"Satin main": "#8FCB9B",
+				"Satin light": "#FFFBEF",
+				"Can": "#7FC6B4",
+				"Can rim": "#F6D58A",
+				"Water": "#A9DDF6",
+				"Sprout": "#86CB7C",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Sprout light": "#B9E59A",
+				"Bellflower": "#8FA8F0",
+				"Bellflower light": "#C9D6FF",
+				"Gold trim": "#E3B04F"
+			}
+		],
+		"dreamland": [
+			"Dreamland dangling hairpin",
+			{
+				"Gold trim": "#F0CE7A",
+				"Pillow": "#FFE3EC",
+				"Pillow piping": "#F29CB6",
+				"Fluff clouds": "#FFFFFF",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Sheep wool": "#FFFDF7",
+				"Cork": "#C08A55",
+				"Sheep face": "#F3D9C4",
+				"Glow stars": "#FFE58A",
+				"Night cloth": "#7C76CF",
+				"Night band": "#FFF6E6",
+				"Pearl beads": "#FFF9F2"
+			}
 		]
 	},
 	"shared_wrist": {
@@ -4153,6 +4439,46 @@
 				"Heart": "#F56F95",
 				"Glass jar": "#DDF1FA",
 				"Paint": "#7FB4F2"
+			}
+		],
+		"gardenkeeper": [
+			"Garden keeper wrist corsage",
+			{
+				"Satin accent": "#F6A5B8",
+				"Leaves": "#7CC08A",
+				"Can": "#7FC6B4",
+				"Can rim": "#F6D58A",
+				"Water": "#A9DDF6",
+				"Sprout": "#86CB7C",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Sprout light": "#B9E59A",
+				"Bellflower": "#8FA8F0",
+				"Bellflower light": "#C9D6FF",
+				"Gold trim": "#E3B04F",
+				"Clay pot": "#E29A6E",
+				"Clay rim": "#F0B48C",
+				"Cork": "#C08A55",
+				"Satin bow": "#F4809F"
+			}
+		],
+		"dreamland": [
+			"Dreamland charm bracelet",
+			{
+				"Gold trim": "#F0CE7A",
+				"Pillow": "#FFE3EC",
+				"Pillow piping": "#F29CB6",
+				"Fluff clouds": "#FFFFFF",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Night cloth": "#7C76CF",
+				"Night band": "#FFF6E6",
+				"Sheep wool": "#FFFDF7",
+				"Cork": "#C08A55",
+				"Sheep face": "#F3D9C4",
+				"Glow stars": "#FFE58A"
 			}
 		]
 	},
@@ -4658,6 +4984,45 @@
 				"Silver blade": "#DCE4EE",
 				"Glow stars": "#FFE58A",
 				"Satin accent": "#FF9A7B"
+			}
+		],
+		"gardenkeeper": [
+			"Garden keeper mary janes",
+			{
+				"Shiny boots": "#8FCB9B",
+				"Velvet dark": "#4F7A4C",
+				"Gold trim": "#E3B04F",
+				"Clay pot": "#E29A6E",
+				"Clay rim": "#F0B48C",
+				"Cork": "#C08A55",
+				"Sprout": "#86CB7C",
+				"Sprout light": "#B9E59A",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Satin bow": "#F4809F",
+				"Can": "#7FC6B4",
+				"Can rim": "#F6D58A",
+				"Water": "#A9DDF6",
+				"Satin accent": "#F6A5B8"
+			}
+		],
+		"dreamland": [
+			"Dreamland fluffy boots",
+			{
+				"Fluff main": "#B9B4F0",
+				"Satin light": "#FFF8FF",
+				"Fluff trim": "#FFF8FF",
+				"Pillow": "#FFE3EC",
+				"Pillow piping": "#F29CB6",
+				"Fluff clouds": "#FFFFFF",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Gold trim": "#F0CE7A",
+				"Night cloth": "#7C76CF",
+				"Night band": "#FFF6E6",
+				"Satin accent": "#FFC2D4"
 			}
 		]
 	},
@@ -5228,6 +5593,52 @@
 			},
 			"fall",
 			16
+		],
+		"gardenkeeper": [
+			"Garden keeper aura",
+			{
+				"Can": "#7FC6B4",
+				"Can rim": "#F6D58A",
+				"Water": "#A9DDF6",
+				"Sprout": "#86CB7C",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Sprout light": "#B9E59A",
+				"Bellflower": "#8FA8F0",
+				"Bellflower light": "#C9D6FF",
+				"Gold trim": "#E3B04F",
+				"Glow gem": "#DDF7B5",
+				"Clay pot": "#E29A6E",
+				"Clay rim": "#F0B48C",
+				"Cork": "#C08A55",
+				"Satin bow": "#F4809F",
+				"Glow light": "#DDF7B5"
+			},
+			"orbit",
+			12
+		],
+		"dreamland": [
+			"Dreamland aura",
+			{
+				"Pillow": "#FFE3EC",
+				"Pillow piping": "#F29CB6",
+				"Fluff clouds": "#FFFFFF",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Gold trim": "#F0CE7A",
+				"Night cloth": "#7C76CF",
+				"Night band": "#FFF6E6",
+				"Glow gem": "#E3D8FF",
+				"Sheep wool": "#FFFDF7",
+				"Cork": "#C08A55",
+				"Sheep face": "#F3D9C4",
+				"Glow stars": "#FFE58A",
+				"Glow light": "#E3D8FF"
+			},
+			"flutter",
+			12
 		]
 	},
 	"shared_eyes": {
@@ -5481,6 +5892,24 @@
 				"Glow shine": "#FFFFFF",
 				"Eyelashes": "#3A2B35",
 				"Glow gem": "#FFD0E6"
+			}
+		],
+		"gardenkeeper": [
+			"Garden keeper eyes",
+			{
+				"Glow iris": "#DDF7B5",
+				"Glow shine": "#FFFFFF",
+				"Eyelashes": "#3A2B35",
+				"Satin accent": "#F6A5B8"
+			}
+		],
+		"dreamland": [
+			"Dreamland eyes",
+			{
+				"Glow iris": "#E3D8FF",
+				"Glow shine": "#FFFFFF",
+				"Eyelashes": "#3A2B35",
+				"Glow gem": "#E3D8FF"
 			}
 		]
 	},
@@ -6052,6 +6481,51 @@
 				"Shiny notes": "#8B6BC9",
 				"Satin accent": "#FF9A7B"
 			}
+		],
+		"gardenkeeper": [
+			"Garden keeper fairy veil",
+			{
+				"Glass tulle": "#8FCB9B",
+				"Glow gem": "#DDF7B5",
+				"Can": "#7FC6B4",
+				"Can rim": "#F6D58A",
+				"Water": "#A9DDF6",
+				"Sprout": "#86CB7C",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Clay pot": "#E29A6E",
+				"Clay rim": "#F0B48C",
+				"Cork": "#C08A55",
+				"Sprout light": "#B9E59A",
+				"Satin bow": "#F4809F",
+				"Bellflower": "#8FA8F0",
+				"Bellflower light": "#C9D6FF",
+				"Gold trim": "#E3B04F",
+				"Pearl beads": "#FFF9F2",
+				"Satin accent": "#F6A5B8"
+			}
+		],
+		"dreamland": [
+			"Dreamland petal capelet",
+			{
+				"Satin light": "#FFF8FF",
+				"Satin main": "#B9B4F0",
+				"Satin accent": "#FFC2D4",
+				"Sheep wool": "#FFFDF7",
+				"Cork": "#C08A55",
+				"Sheep face": "#F3D9C4",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Glow stars": "#FFE58A",
+				"Night cloth": "#7C76CF",
+				"Night band": "#FFF6E6",
+				"Gold trim": "#F0CE7A",
+				"Pillow": "#FFE3EC",
+				"Pillow piping": "#F29CB6",
+				"Fluff clouds": "#FFFFFF"
+			}
 		]
 	},
 	"shared_waist": {
@@ -6598,6 +7072,50 @@
 				"Glass jar": "#DDF1FA",
 				"Paint": "#7FB4F2"
 			}
+		],
+		"gardenkeeper": [
+			"Garden keeper bow sash",
+			{
+				"Satin light": "#FFFBEF",
+				"Satin main": "#8FCB9B",
+				"Satin accent": "#F6A5B8",
+				"Can": "#7FC6B4",
+				"Can rim": "#F6D58A",
+				"Water": "#A9DDF6",
+				"Sprout": "#86CB7C",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Sprout light": "#B9E59A",
+				"Bellflower": "#8FA8F0",
+				"Bellflower light": "#C9D6FF",
+				"Gold trim": "#E3B04F",
+				"Clay pot": "#E29A6E",
+				"Clay rim": "#F0B48C",
+				"Cork": "#C08A55",
+				"Satin bow": "#F4809F"
+			}
+		],
+		"dreamland": [
+			"Dreamland garland belt",
+			{
+				"Stem": "#7BB36A",
+				"Leaves": "#7CC08A",
+				"Pillow": "#FFE3EC",
+				"Pillow piping": "#F29CB6",
+				"Fluff clouds": "#FFFFFF",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Gold trim": "#F0CE7A",
+				"Night cloth": "#7C76CF",
+				"Night band": "#FFF6E6",
+				"Sheep wool": "#FFFDF7",
+				"Cork": "#C08A55",
+				"Sheep face": "#F3D9C4",
+				"Glow stars": "#FFE58A",
+				"Satin accent": "#FFC2D4"
+			}
 		]
 	},
 	"shared_tail": {
@@ -7142,6 +7660,47 @@
 				"Glow stars": "#FFE58A",
 				"Velvet dark": "#5B4A8A"
 			}
+		],
+		"gardenkeeper": [
+			"Garden keeper ribbon tail",
+			{
+				"Satin main": "#8FCB9B",
+				"Sprout": "#86CB7C",
+				"Sprout light": "#B9E59A",
+				"Bellflower": "#8FA8F0",
+				"Bellflower light": "#C9D6FF",
+				"Gold trim": "#E3B04F",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Satin accent": "#F6A5B8",
+				"Clay pot": "#E29A6E",
+				"Clay rim": "#F0B48C",
+				"Cork": "#C08A55",
+				"Satin bow": "#F4809F",
+				"Satin light": "#FFFBEF",
+				"Can": "#7FC6B4",
+				"Can rim": "#F6D58A",
+				"Water": "#A9DDF6",
+				"Velvet dark": "#4F7A4C"
+			}
+		],
+		"dreamland": [
+			"Dreamland fluffy tail",
+			{
+				"Fluff main": "#B9B4F0",
+				"Fluff trim": "#FFF8FF",
+				"Satin accent": "#FFC2D4",
+				"Pillow": "#FFE3EC",
+				"Pillow piping": "#F29CB6",
+				"Fluff clouds": "#FFFFFF",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Gold trim": "#F0CE7A",
+				"Night cloth": "#7C76CF",
+				"Night band": "#FFF6E6"
+			}
 		]
 	},
 	"shared_earring": {
@@ -7547,6 +8106,38 @@
 				"Stick": "#FFF9F0",
 				"Heart": "#F56F95"
 			}
+		],
+		"gardenkeeper": [
+			"Garden keeper tassel earrings",
+			{
+				"Clay pot": "#E29A6E",
+				"Clay rim": "#F0B48C",
+				"Cork": "#C08A55",
+				"Sprout": "#86CB7C",
+				"Sprout light": "#B9E59A",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Satin bow": "#F4809F",
+				"Gold trim": "#E3B04F",
+				"Satin accent": "#F6A5B8",
+				"Satin main": "#8FCB9B"
+			}
+		],
+		"dreamland": [
+			"Dreamland hoops",
+			{
+				"Gold trim": "#F0CE7A",
+				"Sheep wool": "#FFFDF7",
+				"Cork": "#C08A55",
+				"Sheep face": "#F3D9C4",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Glow stars": "#FFE58A",
+				"Night cloth": "#7C76CF",
+				"Night band": "#FFF6E6"
+			}
 		]
 	},
 	"shared_mouth": {
@@ -7940,6 +8531,37 @@
 				"Heart": "#F56F95",
 				"Glow gem": "#FFD0E6",
 				"Satin accent": "#FF9A7B",
+				"Pearl beads": "#FFF9F2"
+			}
+		],
+		"gardenkeeper": [
+			"Garden keeper party whistle",
+			{
+				"Lace": "#FFFDFB",
+				"Satin main": "#8FCB9B",
+				"Satin light": "#FFFBEF",
+				"Sprout": "#86CB7C",
+				"Sprout light": "#B9E59A",
+				"Bellflower": "#8FA8F0",
+				"Bellflower light": "#C9D6FF",
+				"Gold trim": "#E3B04F",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Satin accent": "#F6A5B8"
+			}
+		],
+		"dreamland": [
+			"Dreamland pacifier",
+			{
+				"Satin main": "#B9B4F0",
+				"Satin light": "#FFF8FF",
+				"Night cloth": "#7C76CF",
+				"Night band": "#FFF6E6",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Gold trim": "#F0CE7A",
 				"Pearl beads": "#FFF9F2"
 			}
 		]
@@ -8341,6 +8963,40 @@
 				"Glow shine": "#FFFFFF",
 				"Blush": "#FFA9B8",
 				"Glow stars": "#FFE58A"
+			}
+		],
+		"gardenkeeper": [
+			"Garden keeper mittens",
+			{
+				"Satin main": "#8FCB9B",
+				"Satin light": "#FFFBEF",
+				"Can": "#7FC6B4",
+				"Can rim": "#F6D58A",
+				"Water": "#A9DDF6",
+				"Sprout": "#86CB7C",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Sprout light": "#B9E59A",
+				"Bellflower": "#8FA8F0",
+				"Bellflower light": "#C9D6FF",
+				"Gold trim": "#E3B04F"
+			}
+		],
+		"dreamland": [
+			"Dreamland ribbon gloves",
+			{
+				"Satin accent": "#FFC2D4",
+				"Satin light": "#FFF8FF",
+				"Gold trim": "#F0CE7A",
+				"Pillow": "#FFE3EC",
+				"Pillow piping": "#F29CB6",
+				"Fluff clouds": "#FFFFFF",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Night cloth": "#7C76CF",
+				"Night band": "#FFF6E6"
 			}
 		]
 	},
@@ -8836,6 +9492,48 @@
 				"Heart": "#F56F95",
 				"Glass jar": "#DDF1FA",
 				"Paint": "#7FB4F2"
+			}
+		],
+		"gardenkeeper": [
+			"Garden keeper lace socks",
+			{
+				"Lace": "#FFFDFB",
+				"Satin main": "#8FCB9B",
+				"Satin accent": "#F6A5B8",
+				"Clay pot": "#E29A6E",
+				"Clay rim": "#F0B48C",
+				"Cork": "#C08A55",
+				"Sprout": "#86CB7C",
+				"Sprout light": "#B9E59A",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Satin bow": "#F4809F",
+				"Bellflower": "#8FA8F0",
+				"Bellflower light": "#C9D6FF",
+				"Gold trim": "#E3B04F"
+			}
+		],
+		"dreamland": [
+			"Dreamland picture socks",
+			{
+				"Satin main": "#B9B4F0",
+				"Satin light": "#FFF8FF",
+				"Lace": "#FFFDFB",
+				"Pillow": "#FFE3EC",
+				"Pillow piping": "#F29CB6",
+				"Fluff clouds": "#FFFFFF",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Gold trim": "#F0CE7A",
+				"Night cloth": "#7C76CF",
+				"Night band": "#FFF6E6",
+				"Sheep wool": "#FFFDF7",
+				"Cork": "#C08A55",
+				"Sheep face": "#F3D9C4",
+				"Glow stars": "#FFE58A",
+				"Pearl beads": "#FFF9F2"
 			}
 		]
 	},
@@ -9377,6 +10075,50 @@
 				"Glow stars": "#FFE58A",
 				"Glass jar": "#DDF1FA",
 				"Paint": "#7FB4F2"
+			}
+		],
+		"gardenkeeper": [
+			"Garden keeper buddy",
+			{
+				"Satin accent": "#F6A5B8",
+				"Fluff trim": "#FFFBEF",
+				"Fluff main": "#8FCB9B",
+				"Can": "#7FC6B4",
+				"Can rim": "#F6D58A",
+				"Water": "#A9DDF6",
+				"Sprout": "#86CB7C",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Clay pot": "#E29A6E",
+				"Clay rim": "#F0B48C",
+				"Cork": "#C08A55",
+				"Sprout light": "#B9E59A",
+				"Satin bow": "#F4809F",
+				"Bellflower": "#8FA8F0",
+				"Bellflower light": "#C9D6FF",
+				"Gold trim": "#E3B04F"
+			}
+		],
+		"dreamland": [
+			"Dreamland buddy",
+			{
+				"Satin accent": "#FFC2D4",
+				"Fluff trim": "#FFF8FF",
+				"Fluff main": "#B9B4F0",
+				"Pillow": "#FFE3EC",
+				"Pillow piping": "#F29CB6",
+				"Fluff clouds": "#FFFFFF",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Gold trim": "#F0CE7A",
+				"Sheep wool": "#FFFDF7",
+				"Cork": "#C08A55",
+				"Sheep face": "#F3D9C4",
+				"Glow stars": "#FFE58A",
+				"Night cloth": "#7C76CF",
+				"Night band": "#FFF6E6"
 			}
 		]
 	},
@@ -9926,6 +10668,50 @@
 				"Silver blade": "#DCE4EE",
 				"Glow stars": "#FFE58A"
 			}
+		],
+		"gardenkeeper": [
+			"Garden keeper picnic mat",
+			{
+				"Satin main": "#8FCB9B",
+				"Satin light": "#FFFBEF",
+				"Lace": "#FFFDFB",
+				"Can": "#7FC6B4",
+				"Can rim": "#F6D58A",
+				"Water": "#A9DDF6",
+				"Sprout": "#86CB7C",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Sprout light": "#B9E59A",
+				"Bellflower": "#8FA8F0",
+				"Bellflower light": "#C9D6FF",
+				"Gold trim": "#E3B04F",
+				"Clay pot": "#E29A6E",
+				"Clay rim": "#F0B48C",
+				"Cork": "#C08A55",
+				"Satin bow": "#F4809F",
+				"Satin accent": "#F6A5B8"
+			}
+		],
+		"dreamland": [
+			"Dreamland garden ring",
+			{
+				"Leaves": "#7CC08A",
+				"Stem": "#7BB36A",
+				"Pillow": "#FFE3EC",
+				"Pillow piping": "#F29CB6",
+				"Fluff clouds": "#FFFFFF",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Gold trim": "#F0CE7A",
+				"Night cloth": "#7C76CF",
+				"Night band": "#FFF6E6",
+				"Sheep wool": "#FFFDF7",
+				"Cork": "#C08A55",
+				"Sheep face": "#F3D9C4",
+				"Glow stars": "#FFE58A"
+			}
 		]
 	},
 	"shared_ring": {
@@ -10311,6 +11097,38 @@
 				"Silver blade": "#DCE4EE",
 				"Dango pink": "#FFB9CC",
 				"Glow stars": "#FFE58A"
+			}
+		],
+		"gardenkeeper": [
+			"Garden keeper cocktail ring",
+			{
+				"Gold trim": "#E3B04F",
+				"Pearl beads": "#FFF9F2",
+				"Can": "#7FC6B4",
+				"Can rim": "#F6D58A",
+				"Water": "#A9DDF6",
+				"Sprout": "#86CB7C",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Clay pot": "#E29A6E",
+				"Clay rim": "#F0B48C",
+				"Cork": "#C08A55",
+				"Sprout light": "#B9E59A",
+				"Satin bow": "#F4809F"
+			}
+		],
+		"dreamland": [
+			"Dreamland crown ring",
+			{
+				"Gold trim": "#F0CE7A",
+				"Pearl beads": "#FFF9F2",
+				"Pillow": "#FFE3EC",
+				"Pillow piping": "#F29CB6",
+				"Fluff clouds": "#FFFFFF",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8"
 			}
 		]
 	},
@@ -10700,6 +11518,39 @@
 				"Heart": "#F56F95",
 				"Silver blade": "#DCE4EE",
 				"Dango pink": "#FFB9CC",
+				"Glow stars": "#FFE58A"
+			}
+		],
+		"gardenkeeper": [
+			"Garden mole ears",
+			{
+				"Fluff ear": "#8FCB9B",
+				"Satin inner ear": "#FFFBEF",
+				"Sprout": "#86CB7C",
+				"Sprout light": "#B9E59A",
+				"Bellflower": "#8FA8F0",
+				"Bellflower light": "#C9D6FF",
+				"Gold trim": "#E3B04F",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Satin accent": "#F6A5B8"
+			}
+		],
+		"dreamland": [
+			"Dream lamb ears",
+			{
+				"Fluff ear": "#B9B4F0",
+				"Satin inner ear": "#FFF8FF",
+				"Night cloth": "#7C76CF",
+				"Night band": "#FFF6E6",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Gold trim": "#F0CE7A",
+				"Sheep wool": "#FFFDF7",
+				"Cork": "#C08A55",
+				"Sheep face": "#F3D9C4",
 				"Glow stars": "#FFE58A"
 			}
 		]
@@ -11172,6 +12023,47 @@
 				"Dango pink": "#FFB9CC",
 				"Shiny notes": "#8B6BC9",
 				"Heart": "#F56F95"
+			}
+		],
+		"gardenkeeper": [
+			"Garden keeper ear garland",
+			{
+				"Sprout": "#86CB7C",
+				"Sprout light": "#B9E59A",
+				"Bellflower": "#8FA8F0",
+				"Bellflower light": "#C9D6FF",
+				"Gold trim": "#E3B04F",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Can": "#7FC6B4",
+				"Can rim": "#F6D58A",
+				"Water": "#A9DDF6",
+				"Clay pot": "#E29A6E",
+				"Clay rim": "#F0B48C",
+				"Cork": "#C08A55",
+				"Satin bow": "#F4809F",
+				"Stem": "#7BB36A",
+				"Leaves": "#7CC08A"
+			}
+		],
+		"dreamland": [
+			"Dreamland ear ribbons",
+			{
+				"Satin accent": "#FFC2D4",
+				"Sheep wool": "#FFFDF7",
+				"Cork": "#C08A55",
+				"Sheep face": "#F3D9C4",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Glow stars": "#FFE58A",
+				"Night cloth": "#7C76CF",
+				"Night band": "#FFF6E6",
+				"Gold trim": "#F0CE7A",
+				"Pillow": "#FFE3EC",
+				"Pillow piping": "#F29CB6",
+				"Fluff clouds": "#FFFFFF"
 			}
 		]
 	},
@@ -11729,6 +12621,53 @@
 				"Shiny notes": "#8B6BC9",
 				"Satin accent": "#FF9A7B"
 			}
+		],
+		"gardenkeeper": [
+			"Garden keeper capelet",
+			{
+				"Velvet dark": "#4F7A4C",
+				"Lace": "#FFFDFB",
+				"Pearl beads": "#FFF9F2",
+				"Satin main": "#8FCB9B",
+				"Sprout": "#86CB7C",
+				"Sprout light": "#B9E59A",
+				"Bellflower": "#8FA8F0",
+				"Bellflower light": "#C9D6FF",
+				"Gold trim": "#E3B04F",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Clay pot": "#E29A6E",
+				"Clay rim": "#F0B48C",
+				"Cork": "#C08A55",
+				"Satin bow": "#F4809F",
+				"Satin accent": "#F6A5B8",
+				"Can": "#7FC6B4",
+				"Can rim": "#F6D58A",
+				"Water": "#A9DDF6"
+			}
+		],
+		"dreamland": [
+			"Dreamland apron",
+			{
+				"Satin light": "#FFF8FF",
+				"Lace": "#FFFDFB",
+				"Satin main": "#B9B4F0",
+				"Pillow": "#FFE3EC",
+				"Pillow piping": "#F29CB6",
+				"Fluff clouds": "#FFFFFF",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Gold trim": "#F0CE7A",
+				"Sheep wool": "#FFFDF7",
+				"Cork": "#C08A55",
+				"Sheep face": "#F3D9C4",
+				"Glow stars": "#FFE58A",
+				"Night cloth": "#7C76CF",
+				"Night band": "#FFF6E6",
+				"Satin accent": "#FFC2D4"
+			}
 		]
 	},
 	"shared_under": {
@@ -12186,6 +13125,38 @@
 				"Eyes": "#3A2B35",
 				"Glow shine": "#FFFFFF",
 				"Blush": "#FFA9B8"
+			}
+		],
+		"gardenkeeper": [
+			"Garden keeper petal underskirt",
+			{
+				"Satin light": "#FFFBEF",
+				"Satin accent": "#F6A5B8",
+				"Satin main": "#8FCB9B",
+				"Glow gem": "#DDF7B5",
+				"Sprout": "#86CB7C",
+				"Sprout light": "#B9E59A",
+				"Bellflower": "#8FA8F0",
+				"Bellflower light": "#C9D6FF",
+				"Gold trim": "#E3B04F",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8"
+			}
+		],
+		"dreamland": [
+			"Dreamland tulle petticoat",
+			{
+				"Glass tulle": "#B9B4F0",
+				"Satin main": "#B9B4F0",
+				"Satin light": "#FFF8FF",
+				"Night cloth": "#7C76CF",
+				"Night band": "#FFF6E6",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Gold trim": "#F0CE7A",
+				"Glow gem": "#E3D8FF"
 			}
 		]
 	},
@@ -12683,6 +13654,48 @@
 				"Pencil tip": "#F3D6AE",
 				"Silver blade": "#DCE4EE",
 				"Glow stars": "#FFE58A"
+			}
+		],
+		"gardenkeeper": [
+			"Garden keeper parasol",
+			{
+				"Velvet dark": "#4F7A4C",
+				"Satin main": "#8FCB9B",
+				"Satin light": "#FFFBEF",
+				"Lace": "#FFFDFB",
+				"Can": "#7FC6B4",
+				"Can rim": "#F6D58A",
+				"Water": "#A9DDF6",
+				"Sprout": "#86CB7C",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Sprout light": "#B9E59A",
+				"Bellflower": "#8FA8F0",
+				"Bellflower light": "#C9D6FF",
+				"Gold trim": "#E3B04F",
+				"Clay pot": "#E29A6E",
+				"Clay rim": "#F0B48C",
+				"Cork": "#C08A55",
+				"Satin bow": "#F4809F",
+				"Satin accent": "#F6A5B8"
+			}
+		],
+		"dreamland": [
+			"Dreamland plushie",
+			{
+				"Pillow": "#FFE3EC",
+				"Pillow piping": "#F29CB6",
+				"Fluff clouds": "#FFFFFF",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Gold trim": "#F0CE7A",
+				"Fluff main": "#B9B4F0",
+				"Fluff trim": "#FFF8FF",
+				"Satin accent": "#FFC2D4",
+				"Night cloth": "#7C76CF",
+				"Night band": "#FFF6E6"
 			}
 		]
 	},
@@ -13587,6 +14600,92 @@
 				"Glow shine": "#FFFFFF",
 				"Blush": "#FFA9B8"
 			}
+		],
+		"mini_wateringcan": [
+			"Watering can",
+			{
+				"Border": "#FFFFFF",
+				"Felt": "#D5F0DC",
+				"Can": "#7FC6B4",
+				"Can rim": "#F6D58A",
+				"Water": "#A9DDF6",
+				"Sprout": "#86CB7C",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8"
+			}
+		],
+		"mini_sprout": [
+			"Happy sprout",
+			{
+				"Border": "#FFFFFF",
+				"Felt": "#FFE9B8",
+				"Clay pot": "#E29A6E",
+				"Clay rim": "#F0B48C",
+				"Cork": "#C08A55",
+				"Sprout": "#86CB7C",
+				"Sprout light": "#B9E59A",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Satin bow": "#F4809F"
+			}
+		],
+		"mini_bellflower": [
+			"Bellflower",
+			{
+				"Border": "#FFFFFF",
+				"Felt": "#FFDCC8",
+				"Sprout": "#86CB7C",
+				"Sprout light": "#B9E59A",
+				"Bellflower": "#8FA8F0",
+				"Bellflower light": "#C9D6FF",
+				"Gold trim": "#EDC062",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8"
+			}
+		],
+		"mini_dreampillow": [
+			"Flying pillow",
+			{
+				"Border": "#FFFFFF",
+				"Felt": "#FFD3DF",
+				"Pillow": "#FFE3EC",
+				"Pillow piping": "#F29CB6",
+				"Fluff clouds": "#FFFFFF",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Gold trim": "#EDC062"
+			}
+		],
+		"mini_dreamsheep": [
+			"Counting sheep",
+			{
+				"Border": "#FFFFFF",
+				"Felt": "#CFE6FA",
+				"Sheep wool": "#FFFDF7",
+				"Cork": "#C08A55",
+				"Sheep face": "#F3D9C4",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Glow stars": "#FFE58A"
+			}
+		],
+		"mini_nightcap": [
+			"Nightcap",
+			{
+				"Border": "#FFFFFF",
+				"Felt": "#E3D6FA",
+				"Night cloth": "#7C76CF",
+				"Night band": "#FFF6E6",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Gold trim": "#EDC062"
+			}
 		]
 	},
 	"shared_skin": {
@@ -13840,6 +14939,24 @@
 				"Cream": "#FFFFFF",
 				"Trim": "#5B4A8A",
 				"Print": "#6FA3EE"
+			}
+		],
+		"gardenkeeper": [
+			"Morning dew skin",
+			{
+				"Fur": "#BFE3C0",
+				"Cream": "#FFFDF4",
+				"Trim": "#4F7A4C",
+				"Print": "#5FA86B"
+			}
+		],
+		"dreamland": [
+			"Pillow cloud skin",
+			{
+				"Fur": "#D5CCF7",
+				"Cream": "#FFFFFF",
+				"Trim": "#5A5296",
+				"Print": "#8F86D8"
 			}
 		]
 	}

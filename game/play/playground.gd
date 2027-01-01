@@ -1,6 +1,8 @@
 extends Node3D
 ## Makes the room answer: furniture, light switch, garden boxes, paintings,
 ## doors on foot, dust bunnies and the chick. Rules only; screens live in ui/play.
+const Frames := preload("res://play/frame_data.gd")
+const Frame := preload("res://play/frame.gd")
 const Things := preload("res://play/things.gd")
 const Store := preload("res://play/play_store.gd")
 const Props := preload("res://scene/atelier_props.gd")
@@ -43,6 +45,8 @@ var pets:=Pets.new()
 var town:=Town.new()
 var life:=preload("res://play/errands.gd").new()
 var magic:=preload("res://play/magic.gd").new()
+var story:=preload("res://play/story.gd").new()
+var dev:=preload("res://play/dev.gd").new()
 var _ride:={}
 var seeking:={}
 var _lamp:=OmniLight3D.new()
@@ -64,7 +68,7 @@ func setup(owner_:Node,folder:="user://play/")->void:
 	main=owner_
 	store=Store.new(folder)
 	add_child(decor)
-	for part in [works,toys,keeps,weather,party,routine,pets,town,life,magic]:
+	for part in [works,toys,keeps,weather,party,routine,pets,town,life,magic,story,dev]:
 		part.play=self
 		add_child(part)
 	_lamp.name="CeilingLamp"
@@ -153,6 +157,9 @@ func refresh()->void:
 			var spot:=Vector3(sin(spin)*reach,0,cos(spin)*reach)
 			var d:=piece("dish_"+dishes[i])
 			_put(d,surface(row,spot,3.)-main.room.global_position,{"served":row.id,"dish":i})
+	var up:Array=world().hung.map(func(h):return h.file)
+	for file in _arts.keys():
+		if file not in up:_arts.erase(file)
 	for i in world().hung.size():
 		var h:Dictionary=world().hung[i]
 		if h.room==room_index():_show_painting(h,i)
@@ -192,9 +199,38 @@ func _show_plot(row:Dictionary,def:Dictionary)->void:
 	box.scale=Vector3.ONE*(1.25 if def.mount=="floor" else .7)
 	_put(box,at,{"plot":row.id})
 
+var _arts:={} # pictures on the walls, kept so a refresh is quick
+var _popped:=-1
+func _art_of(file:String)->Texture2D:
+	if not _arts.has(file):
+		var image:=store.load_picture(file)
+		if image==null:return null
+		image.generate_mipmaps()
+		_arts[file]=ImageTexture.create_from_image(image)
+	return _arts[file]
+
+## The frame was just changed: show it, with a little bounce.
+func reframed(index:int)->void:
+	_popped=index
+	store.dirty=true
+	refresh_soon()
+
+func _show_framed(h:Dictionary,index:int,art:Texture2D)->void:
+	var f:=Frame.new(h.look,art,still())
+	var foot:Rect2=main.placement.footprint
+	f.rotation.y=PI*.5 if h.wall=="left" else 0.
+	_put(f,Vector3(foot.position.x+.015,h.at[1],h.at[0]) if h.wall=="left" else Vector3(h.at[0],h.at[1],foot.position.y+.015),{"painting":index,"reach":Frames.extent(h.look)[Frames.extent(h.look).max_axis_index()]*.5})
+	if index!=_popped:return
+	_popped=-1
+	if still():return
+	var full:=f.scale
+	f.scale=full*.86
+	f.create_tween().tween_property(f,"scale",full,.55).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+
 func _show_painting(h:Dictionary,index:int)->void:
-	var art:=store.picture(h.file)
+	var art:=_art_of(h.file)
 	if art==null:return
+	if h.item.is_empty() and h.has("look"):return _show_framed(h,index,art)
 	var out:=Node3D.new()
 	var size_:=Vector2(.80,.60)
 	var at:=Vector3.ZERO
@@ -240,7 +276,7 @@ func _show_painting(h:Dictionary,index:int)->void:
 	_put(out,at,{"painting":index})
 
 ## A clear stretch of wall for a new picture, or nothing when walls are full.
-func wall_spot(skip:=-1)->Dictionary:
+func wall_spot(skip:=-1,size_:=Vector2(.9,.72))->Dictionary:
 	var foot:Rect2=main.placement.footprint
 	var doors:Array=main.placement.doorways
 	var found:=[]
@@ -261,28 +297,32 @@ func wall_spot(skip:=-1)->Dictionary:
 			var away:float=row.z-foot.position.y if wall=="back" else row.x-foot.position.x
 			if away<half+.35:taken.append(Rect2(along-half,row.y,half*2.,def.height*float(row.scale)))
 		for h in world().hung:
-			if h.room==room_index() and h.wall==wall and h.item.is_empty():taken.append(Rect2(h.at[0]-.45,h.at[1]-.36,.9,.72))
-		var x:=low+.55
-		while x<high-.5:
+			if h.room==room_index() and h.wall==wall and h.item.is_empty():
+				var big:Vector2=Frames.outer(h.look) if h.has("look") else Vector2(.9,.72)
+				taken.append(Rect2(Vector2(h.at[0],h.at[1])-big*.5,big))
+		var x:=low+size_.x*.5+.10
+		while x<high-size_.x*.5-.05:
 			for y in [1.75,1.40,2.1]:
-				if not taken.any(func(r):return r.intersects(Rect2(x-.45,y-.36,.9,.72))):found.append({"wall":wall,"at":[x,y]})
+				if not taken.any(func(r):return r.intersects(Rect2(Vector2(x,y)-size_*.5,size_))):found.append({"wall":wall,"at":[x,y]})
 			x+=.25
 	if found.is_empty():return {}
 	return found[0 if skip<0 else (skip*7+3)%found.size()]
 
-func hang(file:String,item:="")->bool:
+func hang(file:String,item:="",look:={})->bool:
 	var row:=row_of(item) if not item.is_empty() else {}
 	var spot:={"wall":"back","at":[0.,0.]}
 	if not row.is_empty() and Catalog.get_def(row.catalog).mount=="wall":
 		world().hung=world().hung.filter(func(h):return h.item!=item or h.room!=room_index())
 	else:
 		item=""
-		spot=wall_spot()
+		if look.is_empty():look=Frames.fresh(Frames.STYLES.keys().pick_random())
+		spot=wall_spot(-1,Frames.outer(look))
 		if spot.is_empty():
 			say("Every wall is full. Take one down first")
 			return false
 	town.leave()
 	world().hung.append({"file":file,"room":room_index(),"wall":spot.wall,"at":spot.at,"item":item})
+	if item.is_empty():world().hung[-1].look=look
 	store.dirty=true
 	refresh()
 	main.sound.feedback("place",true)
@@ -294,7 +334,8 @@ func move_painting(index:int)->void:
 	var h:Dictionary=world().hung[index]
 	world().hung.remove_at(index)
 	_clock+=1.
-	var spot:=wall_spot(int(_clock*13.)%97)
+	if not h.has("look"):h.look=Frames.fresh()
+	var spot:=wall_spot(int(_clock*13.)%97,Frames.outer(h.look))
 	if not spot.is_empty():
 		h.wall=spot.wall
 		h.at=spot.at
@@ -302,6 +343,20 @@ func move_painting(index:int)->void:
 	world().hung.append(h)
 	store.dirty=true
 	refresh()
+
+## Slides a frame along its wall, or over to the other one; it stays on the wall.
+func nudge(index:int,by:Vector2,swap:=false)->void:
+	var h:Dictionary=world().hung[index]
+	var foot:Rect2=main.placement.footprint
+	if swap:h.wall="left" if h.wall=="back" else "back"
+	var half:Vector2=Frames.outer(h.look)*.5
+	var low:=foot.position.y if h.wall=="left" else foot.position.x
+	var high:=foot.end.y if h.wall=="left" else foot.end.x
+	# Along the left wall her right is toward the corner.
+	var along:float=h.at[0]+(-by.x if h.wall=="left" else by.x)
+	h.at=[clampf(along,low+half.x,maxf(low+half.x,high-half.x)),clampf(h.at[1]+by.y,half.y+.05,maxf(half.y+.05,2.65-half.y))]
+	store.dirty=true
+	refresh_soon()
 
 func take_down(index:int)->void:
 	world().hung.remove_at(index)
@@ -387,7 +442,7 @@ func tap(origin:Vector3,direction:Vector3)->bool:
 	var near:=INF
 	for c in decor.get_children():
 		if not (c.has_meta("switch") or c.has_meta("dust") or c.has_meta("plot") or c.has_meta("painting") or c.has_meta("chick") or c.has_meta("served") or c.has_meta("nature")):continue
-		var reach:=.38 if c.has_meta("painting") else (.20 if c.has_meta("served") else .26)
+		var reach:float=c.get_meta("reach",.38) if c.has_meta("painting") else (.20 if c.has_meta("served") else .26)
 		var p:Vector3=c.global_position+Vector3(0,0. if c.has_meta("painting") or c.has_meta("switch") else .10,0)
 		var along:float=(p-origin).dot(direction)
 		if along>0. and along<near and (origin+direction*along).distance_to(p)<reach:
@@ -569,6 +624,7 @@ func _sit(id:String,pose:String)->void:
 		say("Shh. Melody is dreaming")
 		burst(at+Vector3(0,.5,0),"note",5)
 		earn(1,"nap")
+		story.nap()
 	elif pose=="bath":
 		say("Bubbles up to the ears")
 		burst(at+Vector3(0,.35,0),"bubble",22)

@@ -321,7 +321,7 @@ func paint()->void:
 		box(Rect2(232,28,136,28),Color(PAPER,.94),14,PINK,2)
 		bar(Rect2(240,48,120,4),score[0]/goal,Color("#f6b73c"))
 		word(line,Vector2(300,40),15)
-	var small:="Level %d"%level if not duo else ""
+	var small:="Level %d"%level if not duo and level>0 else "" # dreams have no levels
 	if not clocked():small+=("   " if small else "")+note_
 	if small.is_empty():return
 	var wide:=FONT.get_string_size(small,HORIZONTAL_ALIGNMENT_LEFT,-1,13).x+24.

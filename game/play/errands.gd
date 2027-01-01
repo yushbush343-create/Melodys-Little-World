@@ -86,6 +86,7 @@ func ready(i:int)->bool:return progress(i)>=Mail.FAVORS[i][3]
 
 ## Something happened that a favor may be waiting for.
 func note(kind:String,what:String)->void:
+	play.story.note(kind,what)
 	for f in data().favors:
 		var row:Array=Mail.FAVORS[f.i]
 		if row[1]!=kind or row[2]!=what or f.n>=row[3]:continue

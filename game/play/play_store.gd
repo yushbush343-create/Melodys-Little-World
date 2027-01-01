@@ -1,10 +1,12 @@
 extends RefCounted
 ## Food, garden, fish, hearts, notebook and paintings. Kept beside the worlds,
 ## never inside them, so a world file still opens in older versions.
+const Frames := preload("res://play/frame_data.gd")
 const Things := preload("res://play/things.gd")
 const Pets := preload("res://play/pets_data.gd")
 const Weather := preload("res://play/weather.gd")
 const Magic := preload("res://play/magic_data.gd")
+const Story := preload("res://play/story_data.gd")
 const Town := preload("res://play/town_data.gd")
 const Shop := preload("res://play/shop_data.gd")
 const Jobs := preload("res://play/jobs_data.gd")
@@ -99,8 +101,17 @@ static func _clean(raw:Dictionary)->Dictionary:
 	for id in _dict(held.get("tints")):
 		if Magic.WANDS.has(id) and Craft.colours(str(held.tints[id])+",1"):out.wand.tints[id]=held.tints[id]
 	out.tastes=Town.NEIGHBORS.keys().filter(func(id):return id in _list(raw.get("tastes")))
+	# Who is awake in the sleepy garden, this chapter's two tasks, and every dream's stars.
+	var tale:=_dict(raw.get("story"))
+	var ticks:=_list(tale.get("done"))
+	out.story={"woken":_whole(tale.get("woken"),0,Story.CHAPTERS.size()),"done":range(2).map(func(i):return _whole(ticks[i],0,1) if i<ticks.size() else 0),"bits":_whole(tale.get("bits"),0,31)}
+	out.dreams={}
+	for id in Story.DREAMS:
+		var best:=_whole(_dict(raw.get("dreams")).get(id,0),0,3)
+		if best>0:out.dreams[id]=best
 	out.tickets=_whole(raw.get("tickets"))
 	out.calm=raw.get("calm") is bool and raw.calm
+	out.dev=raw.get("dev") is bool and raw.dev
 	out.hard=_whole(raw.get("hard",1),0,2)
 	out.fair={}
 	for id in Arcade.GAMES:
@@ -148,6 +159,7 @@ static func _clean(raw:Dictionary)->Dictionary:
 		for h in _list(w.get("hung")):
 			if h is Dictionary and h.get("file") is String and str(h.file).is_valid_filename() and h.get("at") is Array and h.at.size()==2 and h.at.all(func(n):return n is float or n is int):
 				mine.hung.append({"file":h.file,"room":_whole(h.get("room")),"wall":"left" if h.get("wall")=="left" else "back","at":[float(h.at[0]),float(h.at[1])],"item":str(h.get("item",""))})
+				if h.get("look") is Dictionary:mine.hung[-1].look=Frames.clean(h.look)
 		for key in _dict(w.get("snow")):mine.snow[str(key)]=_whole(w.snow[key],0,2)
 		for key in _dict(w.get("dark")):mine.dark[str(key)]=true
 		for key in _dict(w.get("on")):mine.on[str(key)]=w.on[key]==true
@@ -225,7 +237,8 @@ static func thirsty(plot:Dictionary)->bool:return not plot.is_empty() and plot.s
 
 # --- the heart shop -----------------------------------------------------------
 ## Hearts left to spend. The total only grows, so levels never drop.
-func purse()->int:return data.hearts-data.spent
+var free:=false # the dev menu: everything costs nothing
+func purse()->int:return 99999 if free else data.hearts-data.spent
 
 func missing()->Array:return Shop.all().keys().filter(func(id):return id not in data.owned)
 
@@ -243,6 +256,7 @@ func restock(day:int)->void:
 	dirty=true
 
 func pay(hearts:int)->bool:
+	if free:return true
 	if purse()<hearts:return false
 	data.spent+=hearts
 	dirty=true
@@ -322,22 +336,34 @@ func did(what:String)->Array:
 
 # --- gallery ---------------------------------------------------------------
 func gallery()->Array:
-	var out:=Array(DirAccess.get_files_at(root+"gallery")).filter(func(f):return f.ends_with(".png"))
+	var out:=Array(DirAccess.get_files_at(root+"gallery")).filter(func(f):return f.ends_with(".png") or f.ends_with(".jpg"))
 	out.sort()
 	out.reverse()
 	return out
 
-func keep_picture(image:Image)->String:
-	var name:="%d_%03d.png"%[int(Time.get_unix_time_from_system()),Time.get_ticks_msec()%1000]
-	return name if image.save_png(root+"gallery/"+name)==OK else ""
+func keep_picture(image:Image,photo:=false)->String:
+	var name:="%d_%03d.%s"%[int(Time.get_unix_time_from_system()),Time.get_ticks_msec()%1000,"jpg" if photo else "png"]
+	if (image.save_jpg(root+"gallery/"+name,.93) if photo else image.save_png(root+"gallery/"+name))!=OK:return ""
+	if photo: # a small copy, so the gallery opens quickly
+		var small:Image=image.duplicate()
+		var k:=320./maxi(image.get_width(),image.get_height())
+		if k<1.:small.resize(maxi(1,int(image.get_width()*k)),maxi(1,int(image.get_height()*k)),Image.INTERPOLATE_LANCZOS)
+		DirAccess.make_dir_recursive_absolute(root+"gallery/small")
+		small.save_jpg(root+"gallery/small/"+name,.85)
+	return name
 
-func picture(name:String)->ImageTexture:
+func picture(name:String,small:=false)->ImageTexture:
+	var image:=load_picture(name,small)
+	return null if image==null else ImageTexture.create_from_image(image)
+
+func load_picture(name:String,small:=false)->Image:
 	if not name.is_valid_filename() or not FileAccess.file_exists(root+"gallery/"+name):return null
-	var image:=Image.load_from_file(root+"gallery/"+name)
-	return null if image==null or image.is_empty() else ImageTexture.create_from_image(image)
+	var image:=Image.load_from_file(root+"gallery/"+("small/" if small and FileAccess.file_exists(root+"gallery/small/"+name) else "")+name)
+	return null if image==null or image.is_empty() else image
 
 func drop_picture(name:String)->void:
 	if not name.is_valid_filename():return
 	DirAccess.remove_absolute(root+"gallery/"+name)
+	if FileAccess.file_exists(root+"gallery/small/"+name):DirAccess.remove_absolute(root+"gallery/small/"+name)
 	for w in data.worlds.values():w.hung=w.hung.filter(func(h):return h.file!=name)
 	dirty=true

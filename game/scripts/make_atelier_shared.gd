@@ -13,6 +13,12 @@ func _initialize()->void:
 		_sew_made()
 		quit(_failed)
 		return
+	if "sets" in OS.get_cmdline_user_args(): # only the clothing sets, when nothing else changed
+		var body:Node3D=load(Atelier.path_for("atelier_21")).instantiate()
+		_sew_sets(body)
+		body.free()
+		quit(_failed)
+		return
 	var failed:=0
 	for spot in Atelier.BONES:
 		for id in Atelier.BORROWED.get(spot,{}):

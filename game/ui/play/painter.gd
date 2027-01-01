@@ -14,9 +14,12 @@ var brush := "brush"
 var ink := Color(COLOURS[2])
 var wide := 14
 var mirror := false
-var image := Image.create(SIZE.x,SIZE.y,false,Image.FORMAT_RGBA8)
+var image: Image
 var saved := true
 var print_id := "" # drawing cloth for a dress instead of a picture for the wall
+var under: Image # a photo to draw on; the drawing stays on a clear sheet above it
+var for_frame := -1 # the frame that gets the finished picture
+var area := SIZE
 var _texture: ImageTexture
 var _canvas := TextureRect.new()
 var _tools := {}
@@ -31,7 +34,11 @@ var _rng := RandomNumberGenerator.new()
 func _ready()->void:
 	add_theme_constant_override("separation",8)
 	size_flags_vertical=SIZE_EXPAND_FILL
-	image.fill(Color("#fffdf6"))
+	if under:
+		var k:=640./maxi(under.get_width(),under.get_height())
+		area=Vector2i(maxi(1,int(under.get_width()*k)),maxi(1,int(under.get_height()*k)))
+	image=Image.create(area.x,area.y,false,Image.FORMAT_RGBA8)
+	image.fill(_blank())
 	_texture=ImageTexture.create_from_image(image)
 	var left:=GridContainer.new()
 	left.columns=2
@@ -57,9 +64,18 @@ func _ready()->void:
 	if not print_id.is_empty():
 		# Only the middle square becomes cloth; the sides are a little darker.
 		_canvas.draw.connect(func():
-			var k:=minf(_canvas.size.x/SIZE.x,_canvas.size.y/SIZE.y)
-			var at:=(_canvas.size-Vector2(SIZE)*k)*.5
+			var k:=minf(_canvas.size.x/area.x,_canvas.size.y/area.y)
+			var at:=(_canvas.size-Vector2(area)*k)*.5
 			for x in [0.,560.]:_canvas.draw_rect(Rect2(at+Vector2(x*k,0),Vector2(80,480)*k),Color(.28,.16,.24,.22)))
+	if under:
+		var below:=TextureRect.new()
+		below.texture=ImageTexture.create_from_image(under)
+		below.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+		below.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		below.show_behind_parent=true
+		below.mouse_filter=MOUSE_FILTER_IGNORE
+		below.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+		_canvas.add_child(below)
 	add_child(_canvas)
 	left.add_child(sheet.btn("Size",func():
 		wide={6:14,14:28,28:52,52:6}[wide]
@@ -78,11 +94,11 @@ func _ready()->void:
 		if brush in ["eraser","rainbow","sticker"]:_choose("brush"),30))
 	right.add_child(sheet.btn("New sheet",func():sheet.ask("Start a new sheet? This drawing is not kept unless you save it first.","New sheet",func():
 		_keep()
-		image.fill(Color("#fffdf6"))
+		image.fill(_blank())
 		_changed=true
 		saved=true),false,98))
 	right.add_child(sheet.btn("Save",save.bind(false),false,98))
-	right.add_child(sheet.btn("Hang it" if print_id.is_empty() else "Wear it",save.bind(true),true,98))
+	right.add_child(sheet.btn("Frame it" if for_frame>=0 else "Hang it" if print_id.is_empty() else "Wear it",save.bind(true),true,98))
 	_choose("brush")
 
 func _choose(t:String)->void:
@@ -91,6 +107,19 @@ func _choose(t:String)->void:
 		sheet.toast("Next "+t)
 	brush=t
 	for k in _tools:_tools[k].set_pressed_no_signal(k==t)
+
+func _blank()->Color:return Color.TRANSPARENT if under else Color("#fffdf6")
+
+## The photo with the drawing on it, as sharp as the photo was.
+func finished()->Image:
+	if under==null:return image
+	var out:Image=under.duplicate()
+	out.convert(Image.FORMAT_RGBA8)
+	var ink_:Image=image.duplicate()
+	ink_.resize(out.get_width(),out.get_height(),Image.INTERPOLATE_BILINEAR)
+	out.blend_rect(ink_,Rect2i(Vector2i.ZERO,out.get_size()),Vector2i.ZERO)
+	out.convert(Image.FORMAT_RGB8)
+	return out
 
 func _keep()->void:
 	_undo.append(image.duplicate())
@@ -112,19 +141,31 @@ func save(hang:bool)->String:
 			if sheet.play.shop.wear_print(print_id):sheet.close()
 		else:sheet.toast("Saved as cloth")
 		return print_id
-	var name:String=store.keep_picture(image)
+	var name:String=store.keep_picture(finished(),under!=null)
 	if name.is_empty():
 		sheet.toast("Could not save. Is the phone full?")
 		return ""
 	if not saved:sheet.play.earn(2,"paint")
 	saved=true
-	if hang:sheet.play.hang(name,sheet.row.get("id",""))
+	if hang and for_frame>=0:
+		if for_frame<sheet.play.world().hung.size():
+			var h:Dictionary=sheet.play.world().hung[for_frame]
+			h.file=name
+			h.look.turn=0
+			if under==null:h.look.merge({"zoom":1.,"x":.5,"y":.5},true)
+			sheet.play.reframed(for_frame)
+		sheet.toast("In its frame!")
+		sheet.go_back()
+		return name
+	if hang and not sheet.play.hang(name,sheet.row.get("id","")):
+		sheet.toast("Every wall is full. It is safe in the gallery")
+		return name
 	sheet.toast("On the wall!" if hang else "Saved in the gallery")
 	return name
 
 func _spot(p:Vector2)->Vector2:
-	var k:=minf(_canvas.size.x/SIZE.x,_canvas.size.y/SIZE.y)
-	return (p-(_canvas.size-Vector2(SIZE)*k)*.5)/k
+	var k:=minf(_canvas.size.x/area.x,_canvas.size.y/area.y)
+	return (p-(_canvas.size-Vector2(area)*k)*.5)/k
 
 func _input_on(e:InputEvent)->void:
 	if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT:
@@ -133,7 +174,7 @@ func _input_on(e:InputEvent)->void:
 			_last=Vector2.INF
 			return
 		var p:=_spot(e.position)
-		if not Rect2(Vector2.ZERO,SIZE).has_point(p):return
+		if not Rect2(Vector2.ZERO,area).has_point(p):return
 		_keep()
 		saved=false
 		_last=p
@@ -150,7 +191,7 @@ func _input_on(e:InputEvent)->void:
 
 func dab(p:Vector2)->void:
 	_one(p)
-	if mirror:_one(Vector2(SIZE.x-p.x,p.y))
+	if mirror:_one(Vector2(area.x-p.x,p.y))
 	_changed=true
 
 func _one(p:Vector2)->void:
@@ -160,6 +201,9 @@ func _one(p:Vector2)->void:
 		c=Color.from_hsv(_hue,.55,1.)
 	if brush=="eraser":c=Color("#fffdf6")
 	var tip:=_tip(c)
+	if under and brush=="eraser":
+		image.blit_rect_mask(Image.create(tip.get_width(),tip.get_height(),false,Image.FORMAT_RGBA8),tip,Rect2i(Vector2i.ZERO,tip.get_size()),Vector2i(p)-tip.get_size()/2)
+		return
 	image.blend_rect(tip,Rect2i(Vector2i.ZERO,tip.get_size()),Vector2i(p)-tip.get_size()/2)
 
 func _tip(c:Color)->Image:
@@ -201,19 +245,20 @@ func _tip(c:Color)->Image:
 
 ## Fills one area of alike colour, row by row.
 func fill(at:Vector2i)->void:
-	var w:=SIZE.x
-	var h:=SIZE.y
+	var w:=area.x
+	var h:=area.y
 	var bytes:=image.get_data()
 	var cells:=bytes.to_int32_array()
 	var start:=at.y*w+at.x
 	var r0:=bytes[start*4]
 	var g0:=bytes[start*4+1]
 	var b0:=bytes[start*4+2]
+	var a0:=bytes[start*4+3]
 	var paint:=PackedByteArray([ink.r8,ink.g8,ink.b8,255]).decode_s32(0)
 	var seen:=PackedByteArray()
 	seen.resize(w*h)
 	var alike:=func(i:int)->bool:
-		return seen[i]==0 and absi(bytes[i*4]-r0)+absi(bytes[i*4+1]-g0)+absi(bytes[i*4+2]-b0)<70
+		return seen[i]==0 and absi(bytes[i*4]-r0)+absi(bytes[i*4+1]-g0)+absi(bytes[i*4+2]-b0)+absi(bytes[i*4+3]-a0)<70
 	var todo:=[start]
 	while not todo.is_empty():
 		var i:int=todo.pop_back()

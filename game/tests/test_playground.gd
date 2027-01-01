@@ -73,6 +73,14 @@ func run()->void:
 		await spells()
 		await tiny_doors()
 		await magic_pages()
+	if part in ["","v"]:
+		story_data()
+		await sleepy_garden()
+		await story_pages()
+	if part in ["","w"]:await dreams(0,10)
+	if part in ["","y"]:await dreams(10,20)
+	if part in ["","z"]:await dev_menu()
+	if part in ["","A"]:await frames_test()
 	if part in ["","m"]:
 		await fair_courses()
 		await fair_pages()
@@ -2270,6 +2278,146 @@ func secret_rooms()->void:
 	await frames(3)
 	check(JSON.stringify(main._capture_state())==before and not t.on(),"home is as it was")
 
+# --- the sleepy garden and its dreams --------------------------------------------------
+const Tale := preload("res://play/story_data.gd")
+func story_data()->void:
+	var art:=func(n:String)->bool:return ResourceLoader.exists("res://assets/play/%s.scn"%n)
+	check(Tale.CHAPTERS.size()==20 and Tale.DREAMS.size()==20 and Tale.SONG.size()==20,"20 chapters and 20 dreams")
+	check(Tale.GARDEN.spots.map(func(r):return r[0])==Tale.friends() or Tale.friends().all(func(f):return not Tale.row(f).is_empty()),"every friend has a place in the garden")
+	var used:={}
+	for id in Tale.CHAPTERS:
+		var c:Array=Tale.CHAPTERS[id]
+		check(art.call("nook_sleepygarden_"+id) and Tale.DREAMS.has(c[3]) and c[5].size()==3 and c[2].size()==2,"chapter "+id)
+		used[c[3]]=true
+		for t in c[2]:match t[0]:
+			"bits":check(art.call("bit_"+t[1]) and t[2]<=5,"lost piece "+t[1])
+			"spell":check(play.magic.Magic.SPELLS.has(t[1]) and play.magic.Magic.SPELLS[t[1]][2]==0,"a spell anyone has: "+t[1])
+			"emote":check(Moves.EMOTES.has(t[1]),"emote "+t[1])
+			"visit":check(play.town.Town.PLACES.has(t[1]),"place "+t[1])
+			"snack":pass
+			_:check(false,"unknown task "+t[0])
+		var n:Node3D=play.piece("nook_sleepygarden_"+id)
+		check(n.get_node_or_null("Asleep")!=null and n.get_node_or_null("Awake")!=null,id+" can sleep and wake")
+		n.free()
+	check(used.size()==20,"every dream belongs to somebody")
+	for id in Tale.DREAMS:
+		var o:Dictionary=Tale.DREAMS[id][6]
+		for k in o.get("pick",[])+o.get("bump",[])+o.get("side",[])+o.get("friend",[])+o.get("pads",[])+[o.get("ride","gate"),o.get("hold","gate"),o.get("nest","gate"),o.get("big","gate")]:
+			check(art.call("dream_"+k if Tale.PIECES.has(k) else k),id+" has its "+k)
+	# A spoiled save still opens, and never wakes more than there are.
+	var out:Dictionary=Store._clean({"story":{"woken":99,"done":["x"],"bits":-4},"dreams":{"pillow":9,"nope":3,"jelly":2}})
+	check(out.story.woken==20 and out.story.done==[0,0] and out.story.bits==0,"story is cleaned: %s"%out.story)
+	check(out.dreams=={"pillow":3,"jelly":2},"dreams are cleaned: %s"%out.dreams)
+	check(Store._clean({"story":7,"dreams":[]}).story.woken==0,"an old save starts at chapter one")
+
+func sleepy_garden()->void:
+	var st:Node3D=play.story
+	var d:Dictionary=play.store.data
+	d.story={"woken":0,"done":[0,0],"bits":0}
+	d.dreams={}
+	var hearts:int=d.hearts
+	check(st.visit() and st.here() and play.town.spots.size()==21,"the garden opens")
+	await frames(4)
+	check(not st.awake("pip") and st._zs.size()==20,"everybody sleeps")
+	var shut:=[]
+	for s in play.town.spots:
+		if s.row[0]=="yawn":continue
+		var a:=deg_to_rad(s.row[6])
+		var free:=false
+		for side in 4:
+			for off in [.35,.5,.65,.8,1.,1.15]:
+				var q:float=a+side*PI*.5
+				free=free or play.town._open(Vector2(s.row[4],s.row[5])+Vector2(sin(q),cos(q))*(s.row[8 if side%2==0 else 7]*.5+off))
+		if not free:shut.append(s.row[0])
+	check(shut.is_empty(),"room to stand by each friend: %s"%[shut])
+	for id in Tale.friends():
+		check(st.now()==id,"chapter of "+id)
+		var s:Dictionary=st.spot(id)
+		var bits:int=st.tasks()[0][2]
+		check(st.bits.size()==bits,"%s lost %d: %d"%[id,bits,st.bits.size()])
+		check(st.bits.all(func(b):return play.town._open(b.at)),id+"'s pieces can be reached")
+		check(st.dreamed(Tale.CHAPTERS[id][3],1)=="" and not st.awake(id),id+" does not wake before time")
+		for b in st.bits.duplicate():st.touch(b)
+		for k in 20:
+			if st.bits.is_empty():break
+			st.near(st.bits[0].node.global_position)
+		check(st.done(0) and not st.all_done(),id+" has its pieces")
+		var t:Array=st.tasks()[1]
+		match t[0]:
+			"snack":
+				d.pantry={"omurice":1}
+				st.help(1,"omurice")
+				check(d.pantry.get("omurice",0)==0,"the dish is given")
+			"visit":
+				st.help(1)
+				check(play.town.here==t[1],"she goes to "+t[1])
+				st.visit()
+			_:st.help(1)
+		check(st.all_done(),"%s is ready after %s"%[id,t[0]])
+		await frames(2)
+		check(st.dreamed(Tale.CHAPTERS[id][3],2)==id and st.late==id and not st.awake(id),id+" stirs")
+		st.rouse(id)
+		for k in 900:
+			if st.awake(id) and st.waking.is_empty():break
+			await process_frame
+		s=st.spot(id)
+		check(st.awake(id) and s.node.get_node("Awake").visible and not s.node.get_node("Asleep").visible,id+" is awake")
+	check(st.woken()==20 and st.now()=="" and st.tasks().is_empty() and st._song>=0. and st._zs.is_empty(),"the whole garden sings")
+	check(d.hearts>hearts+200,"waking a garden pays: %d"%(d.hearts-hearts))
+	check(st.dreams().size()==20,"all dreams are open")
+	check(not st.meet(st.spot("pip")),"an awake friend plays along")
+	st.visit()
+	await frames(3)
+	check(play.town.about().weather=="petals" and st._zs.is_empty(),"petals fall for good")
+	play.magic.go_out()
+	check(not play.town.on(),"the little door leads home")
+	# A nap at home asks for a dream.
+	st.nap()
+	check(st._dreamy>0.,"a nap brings one")
+
+func story_pages()->void:
+	var d:Dictionary=play.store.data
+	for n in [0,6,20]:
+		d.story={"woken":n,"done":[0,0],"bits":0}
+		for page in ["story","dreams","snack","chapter:"+Tale.friends()[mini(n,19)],"chapter:pip","dream:pillow","dream:parade","chapter:nobody","dreamplay:nope"]:
+			main.hud.open_play(page)
+			await frames(2)
+			check(sheet.visible and sheet._board==null,"%s with %d awake"%[page,n])
+	sheet.close()
+
+func dreams(from:int,to:int)->void:
+	var d:Dictionary=play.store.data
+	d.story={"woken":20,"done":[0,0],"bits":0}
+	for id in Tale.DREAMS.keys().slice(from,to):
+		d.dreams.erase(id)
+		main.hud.open_play("dreamplay:"+id)
+		await frames(3)
+		var b=sheet._board
+		check(b!=null and "course" in b,id+" begins")
+		if b==null:continue
+		b.rng.seed=7
+		check(main.room.perched()!="","Melody is in "+id)
+		# A finger on the glass moves her.
+		_finger(b,Vector3(.5,.5,0)*b.u,"down")
+		await frames(2)
+		_finger(b,Vector3(.5,.5,0)*b.u,"up")
+		var stars:=[0]
+		b.finished.connect(func(s,_p):stars[0]=s)
+		Engine.time_scale=2.5
+		var began:=Time.get_ticks_msec()
+		while is_instance_valid(b) and not b.over and Time.get_ticks_msec()-began<90000:
+			await process_frame
+			if is_instance_valid(b) and b.ready_ and not b.over:b.bot()
+		Engine.time_scale=1.
+		check(is_instance_valid(b) and b.over,id+" comes to an end")
+		print("DREAM %s: %d stars, %d of %d in %.0f s"%[id,stars[0],b.score[0],b.goal,(Time.get_ticks_msec()-began)*.0025])
+		check(stars[0]>=2,"%s can be dreamed well: %d"%[id,stars[0]])
+		await create_timer(1.6).timeout
+		check(d.dreams.get(id,0)==stars[0],id+" keeps its stars")
+		check(main.room.perched()=="" and main.rig.is_current(),id+" gives her back")
+		sheet.close()
+		await frames(2)
+
 func _pose_of(t:Dictionary)->Array:return t.parts.map(func(p):return p.transform)
 func spells()->void:
 	var M:=preload("res://play/magic_data.gd")
@@ -2395,3 +2543,236 @@ func magic_pages()->void:
 	main.hud.play_pad.show_door()
 	await frames(2)
 	play.magic.put_away()
+
+## The saved data must come back from a save exactly as the cheats left it.
+func survives(what:String)->void:
+	var plain:=func(d:Dictionary)->String:
+		d=d.duplicate(true)
+		for w in d.worlds.values():w.toys=w.toys.map(func(t):return t[0])
+		for k in d.hidden:if d.hidden[k] is Array:d.hidden[k].sort()
+		return JSON.stringify(d,"",true)
+	var mine:String=plain.call(play.store.data)
+	var back:String=plain.call(Store._clean(JSON.parse_string(JSON.stringify(play.store.data))))
+	check(mine==back,what+" survives a save")
+
+func dev_menu()->void:
+	var d=play.dev
+	play.store.data=Store._clean({"hearts":12,"sill":[{"c":"carrot","s":1,"w":5}]})
+	check(not play.store.data.dev,"a new player has no dev menu")
+	sheet.open("hub")
+	await frames(2)
+	check(not sheet.HUB.any(func(r):return r[1]=="dev") and sheet._hubs.search("dev").all(func(f):return f[1]!="dev") and sheet._hubs.search("cheat").all(func(f):return f[1]!="dev"),"and nothing gives it away")
+	var tap:=InputEventMouseButton.new()
+	tap.button_index=MOUSE_BUTTON_LEFT
+	tap.pressed=true
+	for i in 6:sheet._title.gui_input.emit(tap)
+	check(sheet.page=="hub","six taps do nothing")
+	sheet._title.gui_input.emit(tap)
+	check(sheet.page=="dev" and sheet._title.text=="A tiny locked door","the seventh finds the door")
+	for w in ["","mango","MANGO",d.KEY]:check(not d.unlock(w) and not d.open(),"a wrong word stays out")
+	check(not FileAccess.get_file_as_string("res://play/dev.gd").contains("ma"+"ngo"),"the word is not in the code")
+	d.data().dev=true
+	d.make_point()
+	survives("the dev mark")
+	for id in d.UNLOCKS:
+		d.give(id)
+		check(d.have(id)[0]==d.have(id)[1],"all of "+id+" %s"%[d.have(id)])
+		survives("unlocking "+id)
+	for t in ["money","unlock","story","go","world","melody","chaos","info"]:
+		sheet.open("dev:"+t)
+		await frames(2)
+		check(sheet._title.text=="Dev menu" and sheet._body.find_children("*","Button",true,false).size()>9,"tab "+t)
+	for id in d.UNLOCKS:
+		d.take(id)
+		check(d.have(id)[0]==0,"none of "+id)
+		survives("resetting "+id)
+	# Press every button that stays in the menu, twice, so switches go back.
+	for t in ["money","world","chaos","info"]:
+		sheet.open("dev:"+t)
+		await frames(1)
+		var words:Array=sheet._body.find_children("*","Button",true,false).map(func(b):return b.text.get_slice(":",0))
+		for w in words:
+			if w in ["Hearts","Unlock","Story","Go to","World","Melody","Chaos","Info","Fireworks"] or w in ["Toy storm","Make a save point","Go back to it","Lock this menu"]:continue
+			for twice in 2:
+				for b in sheet._body.find_children("*","Button",true,false):
+					if b.text.get_slice(":",0)==w:
+						b.pressed.emit()
+						break
+				await frames(1)
+			check(sheet.page=="dev:"+t,"%s, %s"%[t,w])
+			if w=="x4":check(Engine.time_scale==4.,"game speed changes")
+	survives("pressing everything")
+	d.calm_down()
+	await frames(2)
+	check(Engine.time_scale==1. and d._twins.is_empty() and d._pets.is_empty() and play.hero().is_inside_tree() and main.room.zip==1.,"and everything calms down")
+	# wake the chapters in order, tasks and all
+	d.chapter(0)
+	for n in d.Story.CHAPTERS.size():
+		d.finish_tasks()
+		check(play.story.all_done(),"chapter %d can be finished"%n)
+		survives("chapter %d"%n)
+		d.chapter(n+1)
+	d.chapter(3)
+	check(play.story.woken()==3,"chapters go back too")
+	# free shopping
+	play.store.free=true
+	var spent:int=play.store.data.spent
+	check(play.store.buy(play.store.missing()[0]) and play.store.data.spent==spent,"free means free")
+	play.store.free=false
+	# silly bodies
+	sheet.close()
+	for tall in [.25,5.]:
+		d.size(tall)
+		await frames(3)
+		check(is_equal_approx(main.room._size,tall),"size %s"%tall)
+	d.set_float(true)
+	d.set_glow(true)
+	d.parade(30)
+	await frames(20)
+	check(main.room.lift>.3 and d._pets.size()==30,"she floats, thirty pets dance")
+	main.room.ghost=true
+	check(main.room._slide(Vector2.ZERO,Vector2(.3,.3)).is_equal_approx(Vector2(.3,.3)),"and walks through things")
+	d.toy_rain()
+	check(play.world().toys.size()==play.toys.Things.TOYS_MAX,"toys everywhere")
+	survives("a toy storm")
+	d.calm_down()
+	check(main.room.lift==0. and is_equal_approx(main.room._size,1.3),"back on the ground")
+	check(play.town.visit("cafe",""),"town while cheating")
+	await frames(3)
+	d.give_all()
+	survives("everything at once")
+	check(d.to_point() and play.store.data.hearts==12 and play.store.data.owned.is_empty() and not play.town.on() and d.open(),"the save point brings it all back")
+	d.lock()
+	sheet.open("dev:money")
+	await frames(1)
+	check(sheet._title.text=="A tiny locked door" and not d.open(),"locked again")
+	sheet.close()
+
+## A small JPG with a phone's "this way up" note in it.
+func sideways(image:Image,turn:int)->PackedByteArray:
+	var b:=image.save_jpg_to_buffer(.95)
+	var note:=PackedByteArray([0xFF,0xE1,0,34])+"Exif".to_ascii_buffer()+PackedByteArray([0,0,0x4D,0x4D,0,42,0,0,0,8,0,1,0x01,0x12,0,3,0,0,0,1,0,turn,0,0,0,0,0,0])
+	return b.slice(0,2)+note+b.slice(2)
+
+func frames_test()->void:
+	var F:=preload("res://play/frame_data.gd")
+	var P:=preload("res://play/photo_in.gd")
+	check(F.STYLES.size()==24 and F.SHAPES.size()==6,"24 designs in 6 shapes")
+	for id in F.STYLES:
+		check(ResourceLoader.exists("res://assets/play/frame_%s_wide.res"%id),"picture of "+id)
+		for form in F.SHAPES:
+			var n:Node3D=load("res://assets/play/frame_%s_%s.scn"%[id,form]).instantiate()
+			var tris:=0
+			var dyed:={}
+			for m in n.find_children("*","MeshInstance3D",true,false):
+				for k in m.mesh.get_surface_count():
+					var own:Material=m.mesh.surface_get_material(k)
+					tris+=m.mesh.surface_get_array_index_len(k)/3
+					if own is StandardMaterial3D and "#"+own.albedo_color.to_html(false).to_upper() in F.PARTS:dyed["#"+own.albedo_color.to_html(false).to_upper()]=1
+			check(tris>3000 and tris<32000 and dyed.size()==3,"%s %s has %d triangles and %d colours to change"%[id,form,tris,dyed.size()])
+			n.free()
+	check(F.clean({"style":"x","shape":3,"size":[],"c":["red?",7],"zoom":"a","x":INF,"y":9,"turn":-1,"words":"w".repeat(90),"lights":1}).hash()!=0 and F.clean({}).hash()==F.fresh().hash(),"odd looks become a plain frame")
+	# photos: every way up, every kind
+	var pic:=Image.create(40,20,false,Image.FORMAT_RGB8)
+	pic.fill(Color.BLUE)
+	pic.fill_rect(Rect2i(0,0,10,20),Color.RED) # red on the left
+	var red:=func(i:Image,x:float,y:float)->bool:return i.get_pixel(int(x*(i.get_width()-1)),int(y*(i.get_height()-1))).r>.6
+	for spec in [[1,40,.05,.5],[2,40,.95,.5],[3,40,.95,.5],[4,40,.05,.5],[5,20,.5,.05],[6,20,.5,.05],[7,20,.5,.95],[8,20,.5,.95]]:
+		var got:Dictionary=P.read(sideways(pic,spec[0]))
+		check(got.image!=null and got.image.get_width()==spec[1] and red.call(got.image,spec[2],spec[3]),"photo the right way up, %d"%spec[0])
+	check(P.read(pic.save_png_to_buffer()).image!=null and P.read(pic.save_webp_to_buffer()).image!=null,"png and webp too")
+	for junk in [PackedByteArray(),"hello there, this is not a picture at all".to_ascii_buffer(),pic.save_jpg_to_buffer().slice(0,40)]:
+		check(P.read(junk).image==null and P.read(junk).why!="","junk gets a reason, not a crash")
+	var bomb:=pic.save_png_to_buffer()
+	for i in 8:bomb[16+i]=[0,0,0x75,0x30,0,0,0x75,0x30][i]
+	check(P.read(bomb).image==null,"a giant is refused before it is opened")
+	var big:=Image.create(2400,1200,false,Image.FORMAT_RGB8)
+	check(P.read(big.save_jpg_to_buffer()).image.get_width()==1600,"big photos become a good size")
+	# a photo on the wall
+	play.world().hung=[]
+	sheet.open("frames")
+	await frames(2)
+	check(sheet.page=="frames" and sheet.HUB.any(func(r):return r[1]=="frames"),"frames are in the menu")
+	var pages=sheet.FramePages.new(sheet)
+	check(pages.take_in(sideways(big,6),-1),"a photo comes in")
+	await frames(4)
+	var h:Dictionary=play.world().hung[0]
+	check(sheet.page=="framing:0" and h.look.shape=="tall" and h.file.ends_with(".jpg"),"and gets a tall frame: "+sheet.page)
+	check(play.store.picture(h.file,true).get_height()==320 and play.store.gallery().has(h.file),"with a small copy for the gallery")
+	check(not pages.take_in(PackedByteArray([1,2,3]),-1) and play.world().hung.size()==1,"a broken one does not")
+	survives("a framed photo")
+	for id in F.STYLES:
+		for form in F.SHAPES:
+			h.look=F.fresh(id,form)
+			h.look.lights=true
+			h.look.words="Me and my tiny best friend"
+			play.reframed(0)
+			play.refresh()
+			check(play.decor.get_children().any(func(c):return c.has_meta("painting") and c.get_script()==preload("res://play/frame.gd")),"%s %s hangs"%[id,form])
+		await frames(1)
+	for t in sheet.FramePages.TABS:
+		sheet._show_page("framing:0-"+t)
+		await frames(1)
+		var names:Array=sheet._body.find_children("*","Button",true,false).map(func(b):return b.accessibility_name)
+		for w in names:
+			if w in ["Take it down","See the room","A photo from my phone","From the gallery","Draw on this picture","Draw a new one"] or w in sheet.FramePages.TABS.values():continue
+			for b in sheet._body.find_children("*","Button",true,false):
+				if b.accessibility_name==w:
+					b.pressed.emit()
+					break
+			await frames(1)
+			check(sheet.page=="framing:0-"+t,"%s, %s"%[t,w])
+	survives("pressing every frame button")
+	# moving the picture behind the frame stays inside the picture
+	h.look=F.fresh("daisy","heart")
+	h.look.zoom=2.
+	sheet._show_page("framing:0")
+	await frames(1)
+	var bench=sheet.FramePages.new(sheet)
+	bench.at=0
+	bench._stage=Node3D.new()
+	root.add_child(bench._stage)
+	bench._redraw()
+	for by in [Vector2(5,5),Vector2(-9,-9)]:
+		bench.slide(by)
+		var see:=F.window(h.look,play._art_of(h.file).get_size())
+		check(Rect2(-.001,-.001,1.002,1.002).encloses(see),"no edge ever shows")
+	bench._stage.queue_free()
+	# moving the frame stays on the wall
+	for i in 60:play.nudge(0,Vector2(.3,.2),i%7==0)
+	var foot:Rect2=main.placement.footprint
+	check(h.at[1]<2.65 and h.at[0]>minf(foot.position.x,foot.position.y) and h.at[0]<maxf(foot.end.x,foot.end.y),"a frame never leaves its wall")
+	# draw on the photo
+	h.look.turn=1
+	h.look.words="Us"
+	var was:String=h.file
+	sheet._show_page("framing:0-picture")
+	sheet.open("paint:0-over")
+	await frames(2)
+	var easel=sheet._body.find_children("*","",true,false).filter(func(c):return c.get_script()==preload("res://ui/play/painter.gd"))[0]
+	check(easel.under!=null and easel.area.x==640,"the photo lies under the easel, turned")
+	easel.ink=Color.GREEN
+	easel.wide=52
+	easel.dab(Vector2(easel.area)*.5)
+	var done:Image=easel.finished()
+	check(done.get_size()==easel.under.get_size() and done.get_pixel(done.get_width()/2,done.get_height()/2).g>.9 and done.get_pixel(5,5).g<.2,"drawn on, as sharp as before")
+	easel.brush="eraser"
+	easel.dab(Vector2(easel.area)*.5)
+	check(easel.image.get_pixel(easel.area.x/2,easel.area.y/2).a<.01,"the eraser brings the photo back")
+	await create_timer(.05).timeout
+	easel.saved=false
+	easel.save(true)
+	await frames(3)
+	check(h.file!=was and h.look.turn==0 and h.look.words=="Us" and sheet.page=="framing:0-picture","the same frame, the new picture")
+	check(play.store.gallery().has(was),"and the first photo is still there")
+	sheet.open("paint:0-new")
+	await frames(1)
+	easel=sheet._body.find_children("*","",true,false).filter(func(c):return c.get_script()==preload("res://ui/play/painter.gd"))[0]
+	check(easel.under==null and absf(float(easel.area.x)/easel.area.y-F.extent(h.look).x/F.extent(h.look).y)<.02,"a new sheet fits the frame")
+	easel.fill(Vector2i(3,3))
+	sheet.close()
+	# pictures from before frames keep the look they had
+	var old:=Store._clean({"worlds":{"w":{"hung":[{"file":"a.png","at":[0,1]}]}}})
+	check(not old.worlds.w.hung[0].has("look"),"old paintings stay as they were")
+	play.store.drop_picture(h.file)
+	check(play.world().hung.is_empty(),"throwing a picture away takes its frame down")

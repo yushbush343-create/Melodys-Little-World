@@ -234,7 +234,8 @@ const DECO := {
 
 ## Everything in a place Melody walks round: Rect2 on the floor.
 ## An island, or a secret room behind a tiny door.
-static func about(id:String)->Dictionary:return PLACES.get(id,Magic.ROOMS.get(id,{}))
+const Story := preload("res://play/story_data.gd")
+static func about(id:String)->Dictionary:return Story.GARDEN if id==Story.HERE else PLACES.get(id,Magic.ROOMS.get(id,{}))
 static func blocks(place:String)->Array[Rect2]:
 	var out:Array[Rect2]=[Rect2(HOUSE-Vector2(1.75,1.5),Vector2(3.5,2.9))]
 	for spot in about(place).spots:

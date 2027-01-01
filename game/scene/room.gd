@@ -64,6 +64,11 @@ var _pet_time := 0.0
 var _stride_phase := 0.0
 var _settle := 0.0
 var _speed := 0.0
+# The dev menu turns these; they are never saved.
+var zip:=1.
+var spring:=1.
+var lift:=0.
+var ghost:=false
 var _pose_state := Motion.DEFAULT_IDLE
 var _cozy_action := ""
 var _cozy_remaining := 0.0
@@ -847,6 +852,9 @@ func _slide(start:Vector2,step:Vector2)->Vector2:
 	for i in 2:
 		var next:=end
 		next[i]=clampf(end[i]+step[i],walk_origin[i],walk_origin[i]+(walk_size[i]-1)*STEP)
+		if ghost:
+			end=next
+			continue
 		if not _dynamic_line_free(end,next):continue
 		var blocked:=false
 		for box in _static_blocks:
@@ -965,6 +973,7 @@ func _process(delta: float) -> void:
 
 func _gait_pace(gait:String)->float:
 	var pace:float={"walk":WALK_SPEED,"run":1.85,"sneak":.57,"skip":1.18}.get(gait,WALK_SPEED)
+	pace*=zip
 	return pace*Atelier.PACE*get_tall() if _atelier else pace
 
 func _animate_atelier() -> void:
@@ -983,7 +992,8 @@ func _animate_atelier() -> void:
 	elif _cozy_action=="nap":clip="idle_sleepy"
 	elif Atelier.Moves.IDLES.has(_effective_idle()):clip="idle_"+_effective_idle()
 	if _reduced_motion and Atelier.Moves.row(clip).is_empty():clip="neutral"
-	var hop:=sin(PI*_jump_elapsed/JUMP_TIME)*.30 if _jump_elapsed>=0. else 0.
+	var hop:=sin(PI*_jump_elapsed/JUMP_TIME)*.30*spring if _jump_elapsed>=0. else 0.
+	hop+=lift
 	var tall:=get_tall()
 	_visual.transform=_perch_transform()*Transform3D(Basis.from_scale(Vector3.ONE*tall),Vector3(0,maxf(0.,hop),0))
 	_atelier.animate(clip,_motion_delta,(_speed if _speed>0. else _gait_pace(_effective_gait()))/tall,1. if _cozy_action=="nap" else 0.,time,_character_mood,_reduced_motion)

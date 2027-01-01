@@ -3,7 +3,7 @@ extends "res://scripts/atelier_tailor_two.gd"
 ## at the origin, facing +Z. motif() scales them onto anything.
 
 # Colours a motif brings along, unless its theme repaints them.
-const PAINT := {"Spool wood":"#E3B07C","Thread":"#F0718F","Thread light":"#F9A9BE","Button":"#F6C95B","Button rim":"#E9A93A","Stitch holes":"#7A4B3A","Silver blade":"#DCE4EE","Handles":"#8FD0C8","Palette wood":"#EBC79A","Pencil":"#FFD257","Pencil stripe":"#F2B02F","Pencil tip":"#F3D6AE","Glass jar":"#DDF1FA","Paint":"#7FB4F2","Shiny pony":"#FFF9F2","Mane":"#F58FA8","Saddle":"#8A5FA8","Popcorn":"#FFF3CF","Popcorn box":"#F0566F","Shiny dragon":"#8EDDD0","Dragon belly":"#FFF3D6","Dragon mane":"#F7A1A8","Bun":"#FFFAF2","Bun blush":"#FFB3BE","Bamboo":"#D9A96B","Eyes":"#3A2B35","Glow shine":"#FFFFFF","Blush":"#FFA9B8","Strawberry":"#F0566F","Seeds":"#FFE9A8","Leaves":"#7CC08A","Stem":"#7BB36A",
+const PAINT := {"Can":"#7FC6B4","Can rim":"#F6D58A","Water":"#A9DDF6","Clay pot":"#E29A6E","Clay rim":"#F0B48C","Sprout":"#86CB7C","Sprout light":"#B9E59A","Bellflower":"#8FA8F0","Bellflower light":"#C9D6FF","Pillow":"#FFE3EC","Pillow piping":"#F29CB6","Sheep wool":"#FFFDF7","Sheep face":"#F3D9C4","Night cloth":"#7C76CF","Night band":"#FFF6E6","Spool wood":"#E3B07C","Thread":"#F0718F","Thread light":"#F9A9BE","Button":"#F6C95B","Button rim":"#E9A93A","Stitch holes":"#7A4B3A","Silver blade":"#DCE4EE","Handles":"#8FD0C8","Palette wood":"#EBC79A","Pencil":"#FFD257","Pencil stripe":"#F2B02F","Pencil tip":"#F3D6AE","Glass jar":"#DDF1FA","Paint":"#7FB4F2","Shiny pony":"#FFF9F2","Mane":"#F58FA8","Saddle":"#8A5FA8","Popcorn":"#FFF3CF","Popcorn box":"#F0566F","Shiny dragon":"#8EDDD0","Dragon belly":"#FFF3D6","Dragon mane":"#F7A1A8","Bun":"#FFFAF2","Bun blush":"#FFB3BE","Bamboo":"#D9A96B","Eyes":"#3A2B35","Glow shine":"#FFFFFF","Blush":"#FFA9B8","Strawberry":"#F0566F","Seeds":"#FFE9A8","Leaves":"#7CC08A","Stem":"#7BB36A",
 	"Fluff white":"#FFFFFF","Cream":"#FFF8EC","Porcelain":"#FFFDFA","Gold trim":"#EDC062","Silver trim":"#DDE6F2","Glow stars":"#FFE58A","Petals":"#FFB7D3","Petal hearts":"#F8C44E","Daisies":"#FFFFFF",
 	"Pearl beads":"#FFF6EE","Shells":"#FFC7B8","Starfish":"#FF9D7A","Shiny whale":"#7DB6E8","Fluff bunny":"#FFFFFF","Satin ears":"#FFB3C6","Honey":"#FFCB4D","Stripes":"#6A4A3F","Glass wings":"#BFD8FF","Glass honey":"#FFB938",
 	"Shiny cap":"#E9566B","Snail shell":"#D9A06B","Skin":"#F8DFC2","Acorn":"#B9793F","Acorn cap":"#7B4A2C","Porcelain ghost":"#FFFFFF","Glow face":"#FFD35C","Pumpkin":"#FF9A4D","Velvet bat":"#6F5A9C",
@@ -325,6 +325,64 @@ func _draw(id:String)->void:
 			for q in [[-.10,-14.,"Red arc"],[.02,3.,"Yellow arc"],[.13,17.,"Blue arc"]]:put(X(Vector3(q[0],.18,0),Vector3(0,0,-q[1])),func():
 				cord("Stick",[Vector3.ZERO,Vector3(0,.24,0)],.026,false,6);ball("Gold trim",Vector3(0,.25,0),Vector3(.07,.08,.07),7);ball(q[2],Vector3(0,.34,0),Vector3(.10,.17,.08),8))
 			look(Vector3(0,-.20,.310),.10,.062)
+		"wateringcan":
+			ball("Can",Vector3(.04,-.10,0),Vector3(.60,.56,.46),16)
+			cord("Can rim",ring(.205,24).map(func(q):return q+Vector3(.04,.15,0)),.034,true,7)
+			cord("Can rim",ring(.262,24).map(func(q):return Vector3(q.x+.04,-.30,q.z*.8)),.030,true,7)
+			cord("Can",smooth([Vector3(-.18,-.20,0),Vector3(-.36,-.04,0),Vector3(-.46,.20,0)]),[.080,.055,.045],false,8)
+			ball("Can rim",Vector3(-.48,.235,0),Vector3(.20,.09,.18),10,Vector3(0,0,38))
+			cord("Can",smooth([Vector3(.24,.10,0),Vector3(.50,.12,0),Vector3(.50,-.20,0),Vector3(.28,-.26,0)]),.036,false,7)
+			for i in 3:ball("Water",Vector3(-.56+.05*(i-1),.10-.10*absf(i-1.),.05*(i-1)),Vector3(.060,.090,.060),7)
+			for k in [-1.,1.]:petal("Sprout",X(Vector3(.04+k*.05,.18,0),Vector3(0,0,-k*38.)),.18,.28,.05)
+			look(Vector3(.02,-.08,.226),.11,.070)
+			ball("Glow shine",Vector3(-.13,.06,.17),Vector3(.07,.10,.03),6)
+		"sprout":
+			ball("Clay pot",Vector3(0,-.24,0),Vector3(.56,.46,.50),16)
+			cord("Clay rim",ring(.25,26).map(func(q):return q+Vector3(0,-.06,0)),.058,true,8)
+			ball("Cork",Vector3(0,-.05,0),Vector3(.44,.10,.44),12)
+			cord("Sprout",smooth([Vector3(0,-.04,0),Vector3(.03,.12,0),Vector3(0,.26,0)]),[.040,.032,.030],false,7)
+			for k in [-1.,1.]:
+				petal("Sprout" if k<0 else "Sprout light",X(Vector3(0,.24,0),Vector3(-12,0,-k*58.)),.27,.42,.07)
+				cord("Sprout light" if k<0 else "Sprout",[Vector3(k*.04,.27,.035),Vector3(k*.27,.40,.045)],.012,false,5)
+			look(Vector3(0,-.24,.245),.11,.070)
+			bow("Satin bow",X(Vector3(.17,-.05,.25),Vector3(0,18,-8)),.20)
+		"bellflower":
+			cord("Sprout",smooth([Vector3(.16,-.52,-.02),Vector3(.20,-.05,-.02),Vector3(.08,.40,-.02),Vector3(-.14,.44,0),Vector3(-.20,.30,0)]),[.034,.032,.028,.022,.018],false,7)
+			petal("Sprout",X(Vector3(.17,-.40,0),Vector3(0,0,-52)),.17,.42,.05)
+			petal("Sprout light",X(Vector3(.17,-.44,0),Vector3(0,0,46)),.15,.34,.05)
+			ball("Bellflower",Vector3(-.20,.10,0),Vector3(.40,.42,.38),14)
+			for i in 6:
+				var a:=TAU*i/6.
+				ball("Bellflower light",Vector3(-.20+cos(a)*.155,-.10,sin(a)*.150),Vector3(.17,.15,.17),9)
+			ball("Gold trim",Vector3(-.20,-.19,0),Vector3(.085,.10,.085),8)
+			look(Vector3(-.20,.09,.185),.085,.058)
+			for q in [[.25,.20,.20],[.28,-.08,.16]]:
+				ball("Bellflower light",Vector3(q[0]+.03,q[1],.03),Vector3(q[2],q[2]*1.1,q[2]),9)
+				ball("Bellflower",Vector3(q[0]+.03,q[1]+q[2]*.34,.03),Vector3(q[2]*.7,q[2]*.5,q[2]*.7),8)
+		"dreampillow":
+			ball("Pillow",Vector3(0,-.04,0),Vector3(.74,.54,.34),18)
+			for q in [[-1,1],[1,1],[1,-1],[-1,-1]]:
+				ball("Pillow",Vector3(q[0]*.28,-.04+q[1]*.19,0),Vector3(.27,.24,.20),10)
+				ball("Pillow piping",Vector3(q[0]*.395,-.04+q[1]*.29,0),Vector3(.085,.085,.085),7)
+			for k in [-1.,1.]:
+				for i in 3:petal("Fluff clouds",X(Vector3(k*.34,.02-.05*i,-.06),Vector3(0,0,-k*(48.+i*30.))),.13,.32-.05*i,.05)
+			_cheeks(-.05,.168,.14,.075)
+			star("Gold trim",X(Vector3(.20,.20,.13),Vector3(-12,8,-12)),.17)
+		"dreamsheep":
+			puff("Sheep wool",Vector3(.03,-.06,0),Vector3(.84,.60,.50),11)
+			for q in [[-.16,.12],[.22,.12],[-.16,-.12],[.22,-.12]]:ball("Cork",Vector3(q[0],-.42,q[1]),Vector3(.11,.17,.11),8)
+			ball("Sheep face",Vector3(-.16,.06,.22),Vector3(.36,.34,.26),14)
+			for k in [-1.,1.]:ball("Sheep face",Vector3(-.16+k*.21,.11,.18),Vector3(.18,.09,.08),8,Vector3(0,0,-k*22.))
+			puff("Sheep wool",Vector3(-.16,.24,.19),Vector3(.30,.17,.22),6)
+			look(Vector3(-.16,.05,.345),.085,.058)
+			moon("Glow stars",X(Vector3(.27,.30,.05),Vector3(0,0,-20)),.30)
+		"nightcap":
+			ball("Night cloth",Vector3(-.03,.02,0),Vector3(.60,.56,.52),16)
+			cord("Night cloth",smooth([Vector3(-.04,.12,0),Vector3(.10,.40,0),Vector3(.34,.34,.02),Vector3(.43,.08,.04)]),[.23,.16,.10,.045],false,12)
+			cord("Night band",ring(.275,26).map(func(q):return Vector3(q.x-.03,-.20,q.z*.88)),.085,true,9)
+			puff("Night band",Vector3(.44,-.02,.05),Vector3(.20,.20,.20),7)
+			look(Vector3(-.05,-.195,.315),.09,.058)
+			for q in [[-.15,.10,.235,.13],[.10,.14,.235,.10],[.19,.38,.115,.08]]:star("Gold trim",X(Vector3(q[0],q[1],q[2]),Vector3(-16,0,q[0]*40.)),q[3])
 		"rocket":
 			turn("Rocket",[Vector2(0,.52),Vector2(.16,.30),Vector2(.23,.0),Vector2(.17,-.28),Vector2(0,-.30)],28);turn("Rocket red",[Vector2(0,.56),Vector2(.10,.42),Vector2(.165,.29)],28)
 			for i in 4:put(X(Vector3.ZERO,Vector3(0,90.*i+45.,0)),func():petal("Rocket red",X(Vector3(0,-.02,.18),Vector3(150,0,0)),.10,.42,-.3,.4))

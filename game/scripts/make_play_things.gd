@@ -6,9 +6,10 @@ const Things := preload("res://play/things.gd")
 const Atelier := preload("res://scene/atelier_actor.gd")
 const Zoo := preload("res://scripts/pet_tailor.gd")
 const Arcade := preload("res://play/arcade_data.gd")
-const Boutique := preload("res://scripts/magic_tailor.gd")
+const Boutique := preload("res://scripts/frame_tailor.gd")
 const Town := preload("res://play/town_data.gd")
 const Magic := preload("res://play/magic_data.gd")
+const Story := preload("res://play/story_data.gd")
 const Shop := preload("res://play/shop_data.gd")
 const Pets := preload("res://play/pets_data.gd")
 
@@ -40,6 +41,12 @@ func run()->void:
 		jobs.append(["tinydoor",id])
 		for spot in Magic.ROOMS[id].spots:jobs.append(["nook",id+"_"+spot[0]])
 	jobs.append(["nook","out"])
+	jobs.append(["secret",Story.HERE])
+	for id in Story.friends():
+		jobs.append(["nook",Story.HERE+"_"+id])
+		for task in Story.CHAPTERS[id][2]:
+			if task[0]=="bits":jobs.append(["bit",task[1]])
+	for id in Story.PIECES:jobs.append(["dream",id])
 	for id in Magic.WANDS:jobs.append(["wand",id])
 	for id in ["face","hat","boot","cloud","balloons"]:jobs.append(["magic",id])
 	for n in Magic.GLIMMERS:jobs.append(["glimmer",str(n)])
@@ -62,7 +69,9 @@ func run()->void:
 	for id in preload("res://play/festival_data.gd").DAYS:jobs.append(["spot","fair_"+id])
 	for id in Shop.all():
 		if id.begins_with("wear:"):jobs.append(["wear",id.trim_prefix("wear:").replace(":","_")])
-	for id in ["hub","light","view","run","use","notebook","paint","piano","clean","house","mail","games","photo","seek","garden","toys","physics","weather","party","music","routine","pets","jobs","craft","stall","secret","prints","favors","calendar","arcade","ticket","wandbook","secrets"]:jobs.append(["icon",id])
+	for id in ["hub","light","view","run","use","notebook","paint","piano","clean","house","mail","games","photo","seek","garden","toys","physics","weather","party","music","routine","pets","jobs","craft","stall","secret","prints","favors","calendar","arcade","ticket","wandbook","secrets","story","dreams"]:jobs.append(["icon",id])
+	jobs.append(["icon","frames"])
+	for id in Boutique.Frames.STYLES:for form in Boutique.Frames.SHAPES:jobs.append(["frame",id+"_"+form])
 	var view:=SubViewport.new()
 	view.size=Vector2i(512,512)
 	view.transparent_bg=true
@@ -107,6 +116,9 @@ func run()->void:
 		var pack:=PackedScene.new()
 		pack.pack(made)
 		if job[0] not in ["wear","play"] and ResourceSaver.save(pack,Things.DIR+name+".scn",ResourceSaver.FLAG_COMPRESS)!=OK:failed+=1
+		if job[0]=="frame" and not job[1].ends_with("_wide"): # one picture per design
+			made.free()
+			continue
 		view.add_child(made)
 		var box:AABB
 		var first:=true
@@ -118,6 +130,8 @@ func run()->void:
 		cam.position=mid+Vector3(.35,.62,1.).normalized()*maxf(2.,box.size.length())
 		cam.look_at(mid)
 		cam.size=box.size.length()*.86
+		if job[0]=="frame":cam.position=mid+Vector3(.1,.1,2.)
+		if job[0]=="frame":cam.look_at(mid)
 		if job[0]=="wear":
 			var spot:String=job[1].substr(job[1].find("_")+1)
 			var frame:Array=FRAMES.get(spot,[.62,1.42])

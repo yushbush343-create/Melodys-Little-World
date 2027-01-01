@@ -40,7 +40,7 @@ var _about := {}
 var _rows:Array=[] # the spots, and the festival's big thing
 
 func on()->bool:return not here.is_empty()
-func secret()->bool:return Town.Magic.ROOMS.has(here)
+func secret()->bool:return Town.Magic.ROOMS.has(here) or play.story.here()
 ## The door back, on the side of the room with the most space.
 func _way_out()->Array:
 	var p:Vector2=play.life._clearing(Vector2(3.4,-3.3),.7,about().spots)
@@ -60,6 +60,7 @@ func visit(id:String,fest:="")->bool:
 	if fest.is_empty() and today!="" and Fest.DAYS[today][2]==id:fest=today
 	play.life.fest=fest
 	_about={"weather":"clear"}.merged(Town.about(id),true) if secret() else Town.about(id).duplicate()
+	if play.story.here() and play.story.now()=="":_about.weather="petals"
 	if fest!="":_about.merge({"weather":Fest.DAYS[fest][8],"hour":Fest.DAYS[fest][9]},true)
 	var room:=_room()
 	room.unperch()
@@ -149,6 +150,7 @@ func _clear()->void:
 	if play.main.hud.play_pad:play.main.hud.play_pad.dismiss()
 	play.magic.stop()
 	play.magic.glimmers.clear()
+	play.story.stop()
 	riding={}
 	if not _asked.is_empty():ResourceLoader.load_threaded_get(_asked) # a load that was started must be collected
 	_asked=""
@@ -217,6 +219,7 @@ func _build()->void:
 	if not secret():_hide_treasure()
 	play.life.scatter()
 	play.magic.build()
+	play.story.build()
 	var me:=str(_room().get_character_design().get("model",""))
 	_waiting=Town.neighbors(here).filter(func(id):return id!=me)
 	_bubble=Party.make_bubble(play)
@@ -279,7 +282,7 @@ func _things()->Array:
 	for t in treasure:out.append(["find",t,t.node.global_position+Vector3(0,.15,0),.34,Town.find(t.id)[0]])
 	for s in spots:out.append(["spot",s,s.node.global_position+Vector3(0,.55,0),maxf(.55,.55*maxf(s.row[7],s.row[8])),s.row[1]])
 	if is_instance_valid(sign_post) and sign_post.visible:out.append(["sign",{},sign_post.global_position+Vector3(0,.55,0),.42,"Work here"])
-	return out+play.magic.things()
+	return out+play.magic.things()+play.story.things()
 
 func tap(origin:Vector3,direction:Vector3)->bool:
 	var best:=[]
@@ -299,7 +302,9 @@ func touch(t:Array)->void:
 		"folk":greet(t[1])
 		"find":
 			if not _room().set_character_target(t[1].node.global_position):pick(t[1])
-		"spot":use(t[1])
+		"bit":play.story.touch(t[1])
+		"spot":
+			if not play.story.meet(t[1]):use(t[1])
 		"sign":
 			var ask:=func():play.main.hud.play_pad.sheet.open("job:"+here)
 			if not _room().approach(to_global(Vector3(_post_at.x,0,_post_at.y)),Vector2(.3,.12),0.,ask):ask.call()

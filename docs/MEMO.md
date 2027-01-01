@@ -242,3 +242,11 @@ Not checked: a real phone, live motion, heat, and the pet voices by ear. Part 2 
 - Play data gains `doors`, `glimmers` and `wand`. `secrets` was already taken by the secret recipes. Older builds drop the new fields.
 - Still to come in part 2: the garden story, dream levels, and new clothes and furniture.
 - Phone test open.
+
+## 2027-01-01: v20 part 2, sleepy garden and dreams (0.3.26)
+
+- 20 chapters, 20 friends, 20 dream levels, 2 clothing sets, 6 stickers and 24 furniture pieces. Tests: `tests/test_playground.gd`, parts v, w and y. A robot finger finishes every dream.
+- Play data gains `story` and `dreams`. Older builds drop them, and cannot open a room that holds Dream furniture.
+- The first garden layout left no room to walk. Friends now have slim footprints, and a test checks that each one can be reached.
+- The full garden draws about a third more triangles than the busiest island measured here. Watch it on the phone.
+- Phone test open.

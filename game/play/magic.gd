@@ -5,7 +5,8 @@ extends Node3D
 const Magic := preload("res://play/magic_data.gd")
 const Town := preload("res://play/town_data.gd")
 const Craft := preload("res://play/craft_data.gd")
-const MANY := 6 # spells at once; the oldest one ends first
+var slow_end:=1. # the dev menu makes spells last
+var many:=6 # spells at once; the oldest one ends first
 const NEAR := [[-4.9,2.9],[4.9,3.3],[-4.7,.3],[4.9,-.4],[-1.9,4.1],[3.6,4.0]] # where doors like to hide
 const COAT := """shader_type spatial;render_mode blend_mix,depth_draw_never,unshaded,cull_back;
 uniform int kind=0;uniform float go=0.;uniform float still=0.;varying vec3 at;varying vec3 flat_n;
@@ -149,9 +150,9 @@ func cast(spell:String,t:Dictionary)->bool:
 		play.say("It is busy. Wait for it to finish")
 		return false
 	settle(t.node)
-	while active.size()>=MANY:_end(active[0])
+	while active.size()>=many:_end(active[0])
 	if t.high==0.:_measure(t)
-	var s:={"spell":spell,"node":t.node,"who":t.who,"high":t.high,"wide":t.wide,"t":0.,"long":Magic.SPELLS[spell][5],"parts":[],"coat":[],"note":0,"bits":[],"aura":Node3D.new(),"seed":randf()*TAU}
+	var s:={"spell":spell,"node":t.node,"who":t.who,"high":t.high,"wide":t.wide,"t":0.,"long":Magic.SPELLS[spell][5]*slow_end,"parts":[],"coat":[],"note":0,"bits":[],"aura":Node3D.new(),"seed":randf()*TAU}
 	for p:Node3D in t.parts:s.parts.append([p,p.transform])
 	s.aura.top_level=true
 	add_child(s.aura)
@@ -167,6 +168,7 @@ func cast(spell:String,t:Dictionary)->bool:
 		room.play_emote("dance" if spell=="dance" else ("wand_twirl" if t.who=="melody" else "wand_swish"))
 	if t.who=="folk":play.say("%s giggles. Again!"%play.town.nick(_folk_id(t.node)))
 	play.earn(0,"magic")
+	if t.has("spot") and play.story.here() and t.spot.row[0]==play.story.now():play.story.note("spell",spell)
 	# A new spell tried for the first time is worth a little something.
 	if not data().counts.has("spell:"+spell):
 		data().counts["spell:"+spell]=1
@@ -429,7 +431,7 @@ func build()->void:
 		door.rotation.y=atan2(.6-door_at.x,1.-door_at.y)
 		door.scale=Vector3.ONE*1.35
 		town.add_child(door)
-	if not town.secret():return
+	if not Magic.ROOMS.has(town.here):return
 	var mask:int=data().glimmers.get(town.here,0)
 	var rng:=RandomNumberGenerator.new()
 	rng.seed=hash(town.here)
@@ -495,6 +497,7 @@ func visit(id:String)->bool:
 ## Back through the tiny door, to the island it belongs to.
 func go_out()->void:
 	var id:String=play.town.here
+	if play.story.here():play.town.leave()
 	if not Magic.ROOMS.has(id):return
 	play.town.visit(Magic.ROOMS[id].at)
 	if is_instance_valid(door):
