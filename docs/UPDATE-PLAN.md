@@ -101,8 +101,8 @@ Found on 2027-01-01 from the owner's photo and video, then by running the game f
 **Melody and furniture**
 
 - [ ] Original Melody flies off the swing bench, hammock, moon cradle and pony. Her side movement is never reset, so it adds up every frame (`scene/room.gd`, `_animate_plush` resets only `position.y`). Measured: 3.2 m on the swing, 2.4 m on the pony, 11 m on the hammock, 12.8 m on the moon cradle. Collector models are fine.
-- [ ] After that she stays shifted, so she stands and sits beside every chair until the model changes.
-- [ ] Original Melody floats above every bed when she naps. Same cause. The v20-2 sleep fix only works for Collector models.
+- [ ] After that she stays shifted, so she stands and sits beside every chair until the model changes. The owner's second video shows it in Strawberry studio: after a nap, her wand hangs in the air apart from her body and the camera no longer centers on her.
+- [ ] Original Melody floats above every bed when she naps. Same cause, and seen in the owner's second video. The v20-2 sleep fix only works for Collector models.
 - [ ] She sinks into 15 kinds of seats, by 9 to 25 cm. Worst: breakfast stool 25, ribbon stool 20, swing bench 20, studio bench 18, ottoman 18, bean bag 16. The seat search in `play/playground.gd` `_sit` starts at 62% of the height, which is inside the cushion.
 - [ ] The swing bench does not move while she swings, and her head goes through its roof.
 - [ ] Bouncing on the canopy bed puts her head through the roof.
@@ -113,6 +113,8 @@ Found on 2027-01-01 from the owner's photo and video, then by running the game f
 
 - [ ] The camera behind her gets stuck in door frames and shows an empty grey slab (the owner's photo).
 - [ ] In tight corners the camera sits too close and her head fills the screen, or it looks straight down.
+- [ ] Furniture right in front of the camera hides a big part of the screen (second video: a large yellow round piece covers the left side). Fade it out or move the camera past it.
+- [ ] Open doors show a blank white space instead of the next room.
 - [ ] Wide phones get black bars on both sides.
 
 **Tests**
