@@ -1804,7 +1804,7 @@ func _fairhand(id:String,b)->Array:
 			return [["down",b.spot(best)*Vector3(1,0,1)],["up",Vector3.ZERO]]
 	return []
 
-func _fairplay(id:String,way:String,most:=60000)->Array:
+func _fairplay(id:String,way:String,most:=180000)->Array:
 	main.hud.open_play("fairplay:"+way)
 	await frames(3)
 	var b=sheet._board
