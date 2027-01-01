@@ -373,7 +373,7 @@ Button Stickleback|round|#D98E5A|#FFE8CC|1|Sews its own nest.
 Snowmelt Char|tall|#9CCBE8|#F6FCFF|1|Best served with a scarf.
 Otter's Favourite|round|#C6865E|#FFE2BE|2|Please do not tell the otter.
 Acorn Loach|long|#9B6A43|#EBCB9C|2|Hides snacks in the gravel.
-Bluebell Salmon|fancy|#7C8FE6|#FFD5DD|2|Jumps for the view.
+Bellflower Salmon|fancy|#7C8FE6|#FFD5DD|2|Jumps for the view.
 River Snail Sir|snail|#C7935A|#F2DDB0|2|Arrived last week, just now.
 Waterfall Dragonet|fancy|#4FB59C|#FFE27A|4|Climbed up to become a dragon. Nearly.""",
 	"candy":"""Gummy Guppy|round|#F46A8C|#FFD0DC|1|Bounces off the line.
