@@ -173,23 +173,66 @@ func check_warmup()->void:
 		ok(missing==0,path+" shaders are all warmed")
 		model.free()
 func run()->void:
-	check_warmup()
+	var args:=OS.get_cmdline_user_args()
+	var scope:="all"
+	var shard:=0
+	var shards:=1
+	var historical_modulo:=false
+	if not args.is_empty():
+		if args.size()==1 and args[0] in ["warmup","contract"]:
+			scope=args[0]
+		elif args.size()==2 and args[0]=="models" or args.size()==1 and "/" in args[0]:
+			historical_modulo=args.size()==1
+			scope="legacy_shard" if historical_modulo else "models"
+			var pair:=args[-1].split("/")
+			if pair.size()!=2 or not pair[0].is_valid_int() or not pair[1].is_valid_int():
+				printerr("Use models INDEX/COUNT, COUNT 1..60")
+				quit(2);return
+			shard=int(pair[0]);shards=int(pair[1])
+			if shards<1 or shards>60 or shard<0 or shard>=shards:
+				printerr("Invalid Atelier model shard")
+				quit(2);return
+		else:
+			printerr("Use warmup, contract, or models INDEX/COUNT")
+			quit(2);return
+	# The previous single-process gate contained three independent scopes:
+	# shader coverage, each model's full wardrobe/motion checks, and cross-model
+	# interaction/save tests. Production runs them once each, with one bounded
+	# model ID per shard. The old no-argument and shorthand behavior is retained.
+	var roster:=Atelier.get_presets().map(func(row):return row.id)
+	var expected_roster:=[]
+	for i in 60:expected_roster.append("atelier_%02d"%(i+1))
+	ok(roster==expected_roster,"all sixty exact Collector IDs")
+	if scope in ["all","legacy_shard","warmup"]:
+		check_warmup()
+	if scope=="warmup":
+		var paths:=Atelier.get_presets().map(func(row):return Atelier.path_for(row.id))+Atelier.warm_paths()
+		ok(paths.size()>60,"all shared shader inputs retained")
+		print("ATELIER_WARMUP_RESULT checks=%d paths=%d failed=%d"%[checks,paths.size(),failed])
+		quit(1 if failed else 0);return
 	var game:Node=load("res://main.tscn").instantiate()
 	root.add_child(game)
 	await process_frame
 	var room:Node3D=game.room
 	var stride:=[INF,-INF]
 	var wardrobe_before:Dictionary=game.wardrobe.get_state()
-	ok(Atelier.get_presets().size()==60,"sixty presets")
-	# "-- 2/4" checks every fourth model, so four runs can share the work.
-	var share:=Array(OS.get_cmdline_user_args()).filter(func(a):return "/" in a)
+	var expected:=[]
+	if scope!="contract":
+		for i in 60:
+			var index:=i+1 if historical_modulo else i
+			if index%shards==shard:expected.append("atelier_%02d"%(i+1))
+	var visited:=[]
+	var completed:=0
 	for row:Dictionary in Atelier.INDEX.data:
-		if share and int(row.id.right(2))%int(share[0].get_slice("/",1))!=int(share[0].get_slice("/",0)):continue
 		var id:String=row.id
+		if not id in expected:continue
+		var failed_before_model:=failed
+		visited.append(id)
 		await pick(game,id)
 		var actor:Atelier=room.get_atelier()
 		if actor==null or actor.entry.id!=id:
 			ok(false,id+" load")
+			print("ATELIER_MODEL id=%s passed=false"%id)
 			continue
 		check_feet(actor)
 		if id=="atelier_21":ok(Atelier.fit(actor.find_child("Body",true,false)).is_equal_approx(Atelier.SEWN_ON),"belts are sewn on this body")
@@ -262,7 +305,23 @@ func run()->void:
 				stride=[minf(stride[0],at.z),maxf(stride[1],at.z)]
 			prior=at
 		ok(jump<.03,id+" walk seam "+str(jump))
-	print("foot z range ",stride)
+		var passed:=failed==failed_before_model
+		if passed:completed+=1
+		print("ATELIER_MODEL id=%s passed=%s"%[id,str(passed).to_lower()])
+	if scope!="contract":
+		print("foot z range ",stride)
+		ok(visited==expected and completed==expected.size() and not expected.is_empty(),"complete exact requested Atelier model sweep")
+		if scope=="models":
+			print("ATELIER_MODELS_RESULT checks=%d failed=%d completed=%d requested=%d shard=%d/%d"%[checks,failed,completed,expected.size(),shard,shards])
+			quit(1 if failed else 0);return
+	else:
+		# The full historical loop ended on model 60 with its default outfit.
+		# Start the independent cross-model contract from that same real model.
+		await pick(game,"atelier_60")
+		ok(room.get_atelier()!=null and room.get_atelier().entry.id=="atelier_60","cross-model contract starts on original final Collector")
+		if failed:
+			quit(1);return
+
 	ok(not Collection.is_valid_state({"model":"atelier_99"}),"unknown model")
 	ok(not Collection.is_valid_state({"model":"atelier_01","removed":["nope"]}),"unknown slot")
 	for bad in [[],{"nope":"witch"},{"shared_hat":"nope"},{"shared_hat":["witch"]}]:ok(not Collection.is_valid_state({"model":"atelier_01","shared":bad}),"bad shared piece")
@@ -382,5 +441,6 @@ func run()->void:
 		ok(game.world_save._validated(old).is_empty(),"bad looks rejected")
 	game._world_requested("new_furnished","","Atelier second room")
 	ok(game._atelier_looks.is_empty(),"new room starts without edits")
-	print("ATELIER_RESULT checks=%d failed=%d"%[checks,failed])
+	if scope=="contract":print("ATELIER_CONTRACT_RESULT checks=%d failed=%d"%[checks,failed])
+	else:print("ATELIER_RESULT checks=%d failed=%d"%[checks,failed])
 	quit(1 if failed else 0)
