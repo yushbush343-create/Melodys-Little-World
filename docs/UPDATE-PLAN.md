@@ -96,7 +96,7 @@ Part 1 (0.3.20) and part 2 (0.3.21) are built and tested on a computer; a phone 
 
 ## Bugs to fix first, at the start of v21
 
-Found on 2027-01-01 from the owner's photo and video, then by running the game files from the v20-2 APK on a computer (not on a phone). Nothing here is fixed yet.
+Found on 2027-01-01 from the owner's photo and video, then by running the game files twice from the v20-2 APK on a computer (not on a phone). Nothing here is fixed yet.
 
 **Melody and furniture**
 
@@ -117,11 +117,45 @@ Found on 2027-01-01 from the owner's photo and video, then by running the game f
 - [ ] Open doors show a blank white space instead of the next room.
 - [ ] Wide phones get black bars on both sides.
 
-**Tests**
+**Town and secret rooms, original Melody only**
 
-- [ ] The old tests only check that she sat down, not where. Add checks for seat height, drift, roof and reach, with original Melody and a Collector model.
+- [ ] She flies off 14 rides in town and the secret rooms, by 1.3 to 4.7 m in about two seconds. Town: beach hammock (4.7), lighthouse boat, pretzel swing, toy horse, carousel, bamboo panda, forest swing, farm tractor. Secret rooms: acorn swing, train bunk, penguin sled, paper crane, sugar tongs, honey carousel. Same cause as the swing bench.
+- [ ] She does not bounce on bouncy seats (pouf, toadstool, paw, flour sack). She sits still, 28 cm deep in them. Collector models bounce correctly.
 
-Checked with no fault found: 50 menu pages at two screen sizes, moving or deleting the chair she sits on, changing rooms, model or view while seated, and jumping off a seat.
+**Moves and feelings, original Melody only**
+
+- [ ] She knows 24 moves, Collector models know 81. 50 of the 83 furniture actions that play a move ask for one she does not have, and 27 of 64 in town and the secret rooms. She waves or claps instead, so reading, dancing, folding and smelling flowers all look the same. Give her every missing move.
+- [ ] Calls without a stand-in (`hug_teddy`, `paw_groom`, `offer_flower`, `peekaboo`, `give_gift`, `ta_da` in `play/`) do nothing at all on her. Put the stand-in once in `play_emote`.
+- [ ] Most of her 24 moves look nearly alike. The strawberry stays in front of her and covers her paws, the teacup, the teddy and the letter. Put it away during a move and make every pose bigger.
+
+**Games, chores and looks**
+
+- [ ] The score labels cover Melody's eyes in most of the 25 games, and the far targets in bowling, rings and the picnic dash.
+- [ ] Cleaning the shelf, glass, tub or floor from the chores menu always shows three plates. Show the right thing.
+- [ ] White garden toys and papers turn into pure white blobs with no face or edges, in sun and in snow. Snow makes up to a third of an island picture pure white. Lower the light on white things and give snow a soft blue shade.
+- [ ] Neighbors walk right in front of the camera and hide Melody while she rides something.
+
+Checked with no fault found in the second hunt: all 30 pets, all 25 games and all 20 crafts open, and Collector models stay on every town ride. Only the opening of each game and craft was looked at this time, not a whole round.
+
+Checked with no fault found in the first hunt: 50 menu pages at two screen sizes, moving or deleting the chair she sits on, changing rooms, model or view while seated, and jumping off a seat.
+
+## Better testing, for every update from v21 on
+
+Why bugs got through: the old tests ask "did it start?", never "does it look right?", and they mostly used Collector models. Build these with the bug fixes, before any new v21 feature. An update ships only when all of them pass on the game files inside the final APK.
+
+- [ ] **Two Melodys.** Every check below runs with original Melody and with a Collector model. All 60 models run before a release.
+- [ ] **Place check.** Use every seat, bed, swing, ride and bouncy thing in the rooms, town and secret rooms. Fail if she is more than 5 cm above or inside it, or if her head goes through a roof.
+- [ ] **Drift check.** Stay on each one for 10 real seconds, then get off. Fail if she slides away from it or does not end up back in place.
+- [ ] **Move check.** Every action must play its own move. Fail on any missing move or silent stand-in, and on two moves that look the same.
+- [ ] **Reach check.** In every room of every ready-made house, she must be able to walk to every usable thing.
+- [ ] **Camera check.** In first and third person, look around from many spots in every room. Fail if Melody is hidden, if a wall or door frame fills the view, or if the view looks outside the room.
+- [ ] **Screen check.** Every page and game at four phone shapes, from 16:9 to 21:9. Fail on black bars, cut text, or labels over targets or faces.
+- [ ] **Light check.** Every room and island in sun, rain, snow and night. Fail if too much of the picture is pure white or pure black.
+- [ ] **Silly player.** A robot presses random buttons for 10 minutes per run: sit, switch model, change room, open a game, go to town, save, load. The seed is written down so every failure can be repeated.
+- [ ] **Whole rounds.** Play all games, crafts, jobs and cooking from start to end, and check the prize is saved after a restart.
+- [ ] **Look at the pictures.** Make picture sheets of everything new and everything changed, and look at each one before shipping. Numbers alone missed the floating nap.
+- [ ] **Every bug gets a test.** Write a test that fails on the bug first, then fix it, and keep the test forever.
+- [ ] **Phone list.** Each update comes with a five-minute list for the owner: things only a real phone can show, such as lag, heat, touch and sound.
 
 ## v21: Creator mode
 
