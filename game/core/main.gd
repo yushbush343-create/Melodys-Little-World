@@ -68,7 +68,31 @@ var _hold_at := Vector2.ZERO
 
 func _ready() -> void:
 	Engine.max_fps = 60
-	Backup.finish() # a copy chosen last time takes its place before anything is read
+	var restoring:=Backup.approved()
+	var restored:=Backup.finish() # only an explicitly chosen copy may replace saves
+	if Backup.recovery_pending():
+		# A failed rollback is not a fresh game. Stop before loading or writing
+		# either side of an incomplete directory swap. Restart can retry.
+		set_process(false)
+		set_process_input(false)
+		set_process_unhandled_input(false)
+		var layer:=CanvasLayer.new()
+		add_child(layer)
+		var panel:=CenterContainer.new()
+		panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		layer.add_child(panel)
+		var box:=VBoxContainer.new()
+		panel.add_child(box)
+		var label:=Label.new()
+		label.text="The copy could not finish. Your files are being kept.\nFree some storage, then try again."
+		label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		box.add_child(label)
+		var retry:=Button.new()
+		retry.text="Try again"
+		retry.custom_minimum_size.y=60.
+		retry.pressed.connect(func():get_tree().reload_current_scene.call_deferred())
+		box.add_child(retry)
+		return
 	room = RoomScript.new()
 	room.name = "Bedroom"
 	add_child(room)
@@ -199,6 +223,8 @@ func _ready() -> void:
 	_dirty=false
 	_edit_status()
 	_warm_atelier_shaders()
+	if restoring:
+		hud.notify_status("Your copy is open" if restored else "The copy could not open. Your rooms were kept.")
 
 func _apply_options(value:Dictionary,mark_dirty:=true)->void:
 	options=graphics.apply(value)

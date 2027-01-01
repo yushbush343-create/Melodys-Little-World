@@ -33,9 +33,10 @@ var _legacy_path: String
 var _trusted_anchors:Dictionary={}
 const ANCHOR_CACHE_LIMIT:=512
 
-func _init(directory: String = ROOT, legacy_path: String = "user://phase0.json") -> void:
+func _init(directory: String = ROOT, legacy_path: String = "user://phase0.json", bootstrap:=true) -> void:
 	_root = ProjectSettings.globalize_path(directory)
 	_legacy_path = legacy_path
+	if not bootstrap:return # inspect staged backups without creating or rewriting saves
 	if not DirAccess.dir_exists_absolute(_root) and DirAccess.make_dir_recursive_absolute(_root) != OK:
 		last_status = "write_failed"
 		return

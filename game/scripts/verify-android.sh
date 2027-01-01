@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Package structure/signature checks, not physical Android runtime tests.
 set -euo pipefail
+umask 077
 : "${ANDROID_HOME:?Set ANDROID_HOME}"
 apk="${1:?Pass personal QA APK}"
 project="$(cd "$(dirname "$0")/.." && pwd -P)"
@@ -33,11 +34,20 @@ for expected in 'android.intent.action.MAIN' 'android.intent.category.LAUNCHER' 
 done
 # Explicitly prevent device backup of this private QA world's data.
 grep -Eq 'android:allowBackup\([^)]*\)=\(type 0x12\)0x0$' <<<"$manifest" || { echo 'Private app backup is not disabled.' >&2; exit 1; }
-python3 - "$apk" "$project" <<'PY'
+# Generate the exact expected inventory from the current selected source,
+# never from the APK names or from a caller-supplied allowlist.
+audit="$(mktemp -d)"; trap 'rm -rf -- "$audit"' EXIT
+godot="${GODOT_BIN:-godot}"
+[[ "$("$godot" --version 2>/dev/null)" == '4.8.stable.official.6b1d9928d' ]]
+timeout "${MLW_QA_TIMEOUT:-1800}" "$godot" --headless --path "$project" --script res://scripts/audit-authored-assets.gd -- "$audit/catalog.json" 2>&1 | tee "$audit/gate.log"
+if grep -Eq 'SCRIPT ERROR|^ERROR:' "$audit/gate.log" || ! grep -Eq '^AUTHORED_ASSET_RESULT total=[1-9][0-9]* failed=0$' "$audit/gate.log"; then exit 1; fi
+python3 - "$apk" "$project" "$audit/catalog.json" <<'PY'
 from zipfile import ZipFile
 import sys, pathlib, hashlib, re, json
 p=pathlib.Path(sys.argv[1])
 project=pathlib.Path(sys.argv[2])
+authored=json.loads(pathlib.Path(sys.argv[3]).read_text())
+assert all(not x for x in authored["missing"].values()),"source asset audit incomplete"
 model=project/'assets/local/my_melody.glb'
 with model.open('rb') as f:
     assert hashlib.file_digest(f,'sha256').hexdigest()=='e10aedf575db12a1ff6b420532fd8ce97846dc2e524f9cd50cc40057983dbb0a', 'full detail hero GLB mismatch (no LOD permitted)'
@@ -56,6 +66,7 @@ print('Original polished QA11 atlas and QA2 four style previews: all five exact 
 with ZipFile(p) as z:
     assert z.testzip() is None,'corrupt payload'
     n=z.namelist()
+    assert len(n)==len(set(n)),'duplicate APK archive entry'
     assert 'assets/project.binary' in n,'missing project'
     assert any(k.startswith('lib/arm64-v8a/') and 'godot' in k for k in n),'missing engine'
     notices=('licenses/Android-RUNTIME-NOTICES.txt','licenses/Apache-2.0.txt','licenses/Godot-LICENSE.txt','licenses/Godot-COPYRIGHT.txt','licenses/Godot-AUTHORS.md')
@@ -63,7 +74,7 @@ with ZipFile(p) as z:
         assert len(z.read('assets/'+notice))>100,'missing/empty notice '+notice
     assert not any(k.startswith(('assets/tests/','assets/scene/qa_', 'assets/ui/tests/')) for k in n), 'QA source file included'
     assert not any(k.startswith(('assets/scripts/','assets/qa_visual','assets/qa_viewport')) for k in n), 'QA-only harness leaked into production'
-    assert all(not k.endswith(('.keystore','.jks','.idsig','.apk')) for k in n),'unexpected nested build file'
+    assert all(not k.endswith(('.keystore','.jks','.p12','.pfx','.pem','.idsig','.apk')) for k in n),'unexpected nested build file'
     assert all('bluebell' not in k.lower() for k in n),'old original character accidentally included'
     def exact_import(rel,suffix):
         src=project/rel
@@ -84,6 +95,28 @@ with ZipFile(p) as z:
         assert n.count('assets/'+dest)==1,'missing/duplicate packaged import '+rel
         assert z.read('assets/'+dest)==data,'APK imported resource differs from fresh source cache '+rel
         return 'assets/'+dest
+    # Copy every expected authored scene/preview/wardrobe/sticker by exact
+    # source bytes, not a loose count or presence-only sanity test.
+    names=set(n)
+    checked=0
+    for group, paths in authored['groups'].items():
+        assert len(paths)==authored['counts'][group]==len(set(paths)),group
+        if group=='songs':
+            for relative in paths:exact_import(relative,'.oggvorbisstr')
+            print('All authored songs match source import stamps and packed bytes:',len(paths))
+            continue
+        for relative in paths:
+            source=project/relative
+            packed='assets/'+relative
+            assert packed in names and source.is_file(),'missing authored asset '+relative
+            info=z.getinfo(packed)
+            assert info.file_size==source.stat().st_size,'authored size differs '+relative
+            with source.open('rb') as f:source_hash=hashlib.file_digest(f,'sha256').digest()
+            with z.open(info) as f:packed_hash=hashlib.file_digest(f,'sha256').digest()
+            assert source_hash==packed_hash,'authored bytes differ '+relative
+            checked+=1
+        print('Exact authored',group,len(paths),'source/pack byte matches')
+    print('Total direct authored resource byte matches:',checked)
     hero=exact_import('assets/local/my_melody.glb','.scn')
     assert [k for k in n if k.startswith('assets/.godot/imported/my_melody.glb-') and k.endswith('.scn')]==[hero],'unexpected personal character scene'
     personal_textures={'my_melody_0.png':'d011028be81f3f7b0c8ba84f55e4745670ab77eb29581b8dbd418dd4e6bd2488','my_melody_1.png':'e72cfd9b3dc73e6371517098082c05ff375da68516bad609994e14d4c2010f08'}

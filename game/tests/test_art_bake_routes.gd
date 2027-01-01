@@ -56,6 +56,10 @@ func prove()->void:
 	# A real kitchen bowl must dispatch the original tool, not a later
 	# two-argument drink-glass constructor selected by has_method().
 	same_route("tool","bowl",Food)
+	var moon:=geometry(Final.new().make("tool","charm_moon"))
+	var crescent:=geometry(Final.new().make("tool","charm_crescent"))
+	require(not moon.is_empty(),"Craft moon has real sewn geometry")
+	require(moon==crescent,"Craft moon resolves the authored crescent motif")
 	var shapes:={}
 	for id in Drinks.LIST:
 		var glass:String=Drinks.look(id)[0]

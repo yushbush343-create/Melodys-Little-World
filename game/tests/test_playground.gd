@@ -1186,7 +1186,7 @@ func wheel_and_menu()->void:
 	check(hubs.write_copy("user://copy.zip") and FileAccess.file_exists("user://copy.zip"),"the menu writes a copy")
 	check(play.store.data.backup_day==play._today(),"and remembers the day")
 	hubs.read_copy("user://copy.zip")
-	check(FileAccess.file_exists("user://restore/ready"),"the menu reads it")
+	check(not Backup.pending().is_empty() and not FileAccess.file_exists("user://restore/ready"),"the menu previews without replacing the current save")
 	Backup.wipe("user://restore/")
 	hubs.read_copy("user://nothing.zip")
 	check(not FileAccess.file_exists("user://restore/ready"),"a missing file is refused")
@@ -1215,24 +1215,29 @@ func wheel_and_menu()->void:
 func backup()->void:
 	var base:="user://test_backup/"
 	Backup.wipe(base)
-	for part in ["play/gallery","worlds"]:DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(base+part))
-	var put:=func(name:String,words:String):
-		var f:=FileAccess.open(base+name,FileAccess.WRITE)
-		f.store_string(words)
-		f.close()
-	put.call("play/play.json","{\"hearts\":7}")
-	put.call("play/gallery/a.png","picture")
-	put.call("play/play.json.bak","old")
-	put.call("worlds/w1.json","{\"name\":\"one\"}")
+	var old:=preload("res://core/world_save.gd").new(base+"worlds",base+"none.json")
+	var old_id:=old.get_active_id()
+	var local:=Store.new(base+"play/")
+	local.data.hearts=7
+	local.dirty=true
+	check(local.save(),"writes the genuine old play record")
+	var art:=Image.create(24,24,false,Image.FORMAT_RGB8)
+	art.fill(Color("#ffc0d9"))
+	check(art.save_png(base+"play/gallery/a.png")==OK,"writes a real picture")
 	var bytes:=Backup.pack(base)
 	check(bytes.size()>100,"packs a copy")
-	put.call("play/play.json","{\"hearts\":1}")
-	put.call("worlds/w2.json","{}")
+	local.data.hearts=1
+	local.dirty=true
+	local.save()
+	var more:=old.create_world("Only in the current game")
 	check(Backup.stage(bytes,base)=="","reads its own copy")
-	check("1" in FileAccess.get_file_as_string(base+"play/play.json"),"nothing changes before the swap")
+	check(not FileAccess.file_exists(base+"restore/ready"),"preview is not a confirmed restore")
+	check(Store.new(base+"play/").data.hearts==1,"nothing changes before the swap")
+	check(Backup.approve(Backup.pending(base),base),"explicitly choose this copy")
 	check(Backup.finish(base),"swaps the copy in")
-	check("7" in FileAccess.get_file_as_string(base+"play/play.json") and FileAccess.get_file_as_string(base+"play/gallery/a.png")=="picture","everything is back")
-	check(not FileAccess.file_exists(base+"worlds/w2.json") and FileAccess.file_exists(base+"before_restore/worlds/w2.json"),"the old rooms wait beside it")
+	check(Store.new(base+"play/").data.hearts==7 and Image.load_from_file(base+"play/gallery/a.png")!=null,"everything is back")
+	check(not FileAccess.file_exists(old._base(more)) and FileAccess.file_exists(base+"before_restore/worlds/"+more+".json"),"the old rooms wait beside it")
+	check(preload("res://core/world_save.gd").new(base+"worlds",base+"none.json").get_active_id()==old_id,"active room returns")
 	check(not Backup.finish(base),"only once")
 	check(Backup.stage("hello".to_utf8_buffer(),base)!="" and Backup.stage(PackedByteArray(),base)!="","other files are refused")
 	for bad in [{"../evil.json":"{}"},{"play/../../evil.json":"{}"},{"other/x.json":"{}"},{"play/play.json":"{broken"}]:
@@ -1248,7 +1253,7 @@ func backup()->void:
 		zip.close()
 		check(Backup.stage(FileAccess.get_file_as_bytes(base+"bad.zip"),base)!="","refuses "+str(bad.keys()))
 		check(not Backup.finish(base),"and changes nothing")
-	check(not FileAccess.file_exists("user://evil.json") and "7" in FileAccess.get_file_as_string(base+"play/play.json"),"the good rooms are safe")
+	check(not FileAccess.file_exists("user://evil.json") and Store.new(base+"play/").data.hearts==7,"the good rooms are safe")
 	Backup.wipe(base)
 	check(not DirAccess.dir_exists_absolute(base),"cleans up")
 

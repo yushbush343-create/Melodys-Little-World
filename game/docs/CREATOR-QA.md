@@ -25,12 +25,18 @@ Other tested Creator features include 870 catalog checks, 452 reduced-motion che
 - All 101 sticker images and 30 frame designs were rebuilt from the existing art sources and inspected. Native texture readback passed for 161 resources, including the frame previews.
 - Real runtime screenshots validate selected original and Collector poses and album interactions. The numerical 61-model sweep is not visual inspection of all 6,100 individual model-and-pose or model-and-set cases. The sweep does not form every possible pose/set combination.
 
+## Asset and migration restoration (2027-01-02)
+
+- The owner's five archive parts passed exact Drive SHA-256 and internal ZIP CRC checks; 6,429 unique safe authored paths, no duplicates or symlinks. All 6,429 now exist in the candidate source. Every original/Collector GLB and every PNG/font is byte-identical to the supplied archive, while intentionally regenerated/repacked native scenes, previews, import settings and songs are kept separate. The signed 0.3.27 baseline recovered unchanged legacy art without using its runtime scripts. All 5,733 required authored asset paths pass native readback (2,088 play scenes, 2,110 legacy pictures, 1,249 wardrobe, 261 Creator pictures, 25 songs). The 896 differing untouched newer wardrobe resources were independently decoded and matched all mesh/index/material/joint/transform/bound signatures; newer archive bytes were retained, with 493 protected current differences unchanged. A genuinely empty inherited moon charm was rebuilt as a crescent with 1,290 triangles and a real 192×192 Godot icon; expanded art route tests pass 55/55.
+- Backup review no longer arms an import until the player explicitly confirms the reviewed token. Compressed/inflated ZIP entries and supported versioned save data are validated; interruption recovery preserves the previous valid save. Actual native migration 66/66, independent album transfer 26/26, old Playground part e 5,244/5,244. Existing QA22B data remains in its original app; GPT2 is a separately signed side-by-side install. Physical Android picker and actual personal save transfer remain owner device checks.
+- Private Creator WIP PCK (before final legacy restoration/migration changes) passed 36,624 targeted packed checks, including 31,324 all-model matrix + 3,916 all-model Studio feel. This is an immutable host game data proof, **not an APK** and not proof of the final candidate after these later changes.
+
 ## Release gates still open
 
-- Complete restoration and audit of the older authored furniture, wardrobe, room scenes and menu pictures; check that no required resources are silently missing or substituted.
+- Repeat the exact authored-asset audit inside the final signed APK, with its exact current-source bytes; do not carry forward the WIP PCK acceptance.
 - Rerun the full inherited gameplay regressions, including all-model seat/move/ride checks, camera/reach and screen-shape checks, randomized play, and complete game/craft rounds.
 - Inspect all remaining new/changed art on a real rendering backend and complete the room/weather lighting gate.
-- Export a signed Android build with the correct installation identity, verify all required assets, and run the release gates against the **actual exported package**. Source results cannot substitute for packed results.
+- Candidate preset is now 0.3.29-gpt2 (code 35), separate package identity. Export a signed Android build with that identity, verify all required assets, and run the release gates against the **actual exported package**. Source results cannot substitute for packed results.
 - Confirm offline launch, save preservation, physical touch, Android clipboard, sound, latency and sustained thermal performance on the owner's phone. Follow [the five-minute phone checklist](CREATOR-PHONE-CHECK.md); it is not a sustained-performance certification.
 
 Part 1 remains unfinished until its release gates pass. Movie and course-builder work belongs to the subsequent roadmap part.

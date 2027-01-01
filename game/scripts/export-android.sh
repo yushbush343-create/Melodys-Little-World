@@ -61,7 +61,7 @@ snapshot_gate() {
 import hashlib,pathlib,sys
 root=pathlib.Path(sys.argv[1])
 files=[f for base in ('tests','ui/tests') for suffix in ('*.gd','*.py') for f in (root/base).rglob(suffix)]
-files += [root/'scene/qa_room.gd'] + [root/'scripts'/name for name in ('export-android.sh','check-packed-game.sh','check-world-gates.sh','verify-android.sh','check_android_manifest_identity.py','check_creator_shard.py')]
+files += [root/'scene/qa_room.gd'] + [f for suffix in ('*.gd','*.py','*.sh') for f in (root/'scripts').rglob(suffix)]
 digest=hashlib.sha256()
 for f in sorted(files):
     digest.update(str(f.relative_to(root)).encode()+b'\0')
@@ -78,6 +78,13 @@ verify_frozen() {
 }
 timeout "${MLW_IMPORT_TIMEOUT:-2400}" "$godot" --headless --path "$project" --import 2>&1 | tee "$config/import.log"
 if grep -Eq 'SCRIPT ERROR|^ERROR:' "$config/import.log"; then exit 1; fi
+# Check the complete authoring inventory before spending time on any runtime
+# suite. A successful boot cannot hide absent or blank menu artwork.
+timeout "${MLW_QA_TIMEOUT:-1800}" "$godot" --headless --path "$project" --script res://scripts/audit-authored-assets.gd -- "$config/authored-assets.json" 2>&1 | tee "$config/asset-audit.log"
+if grep -Eq 'SCRIPT ERROR|^ERROR:' "$config/asset-audit.log" || ! grep -Eq '^AUTHORED_ASSET_RESULT total=[1-9][0-9]* failed=0$' "$config/asset-audit.log"; then exit 1; fi
+python3 -B -m unittest discover -s "$project/tests" -p 'test_*.py'
+timeout "${MLW_QA_TIMEOUT:-1800}" "$godot" --headless --path "$project" --script res://tests/test_art_bake_routes.gd 2>&1 | tee "$config/art-route.log"
+if grep -Eq 'SCRIPT ERROR|^ERROR:' "$config/art-route.log" || ! grep -Eq '^ART_ROUTE checks=[1-9][0-9]* failed=0$' "$config/art-route.log"; then exit 1; fi
 "$(dirname "$0")/check-packed-game.sh" --source "$@"
 verify_frozen
 timeout "${MLW_EXPORT_TIMEOUT:-1200}" "$godot" --headless --path "$project" --export-debug 'Android Personal GPT2' "$apk" 2>&1 | tee "$config/export.log"

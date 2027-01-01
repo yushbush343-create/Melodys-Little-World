@@ -240,8 +240,14 @@ func open_copy()->void:
 		if ok and not paths.is_empty():read_copy.call_deferred(paths[0]))
 
 func read_copy(path:String)->void:
-	var why:=Backup.stage(FileAccess.get_file_as_bytes(path))
+	var why:=Backup.stage_file(path)
 	if not why.is_empty():return s.toast(why)
+	var token:=Backup.pending()
 	s.ask("Use this copy? It takes the place of the rooms, outfits and things in the game now.","Use the copy",func():
+		s.play.toys.remember()
+		if not s.play.store.save() or not s.play.main._save_room(false):
+			return s.toast("The current room could not be saved. The copy has not replaced it")
+		if not Backup.approve(token):
+			return s.toast("That copy is no longer ready. Open it again")
 		s.close()
-		s.play.main.restart(),func():Backup.wipe(Backup.STAGE))
+		s.play.main.restart(),func():Backup.cancel(token))

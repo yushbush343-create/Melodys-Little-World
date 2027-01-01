@@ -141,7 +141,7 @@ func _draw(id:String)->void:
 				ball("Fluff bunny",Vector3(s*.16,.36,-.02),Vector3(.20,.52,.14),12,Vector3(0,0,-s*10.));ball("Satin ears",Vector3(s*.165,.36,.045),Vector3(.10,.36,.05),9,Vector3(0,0,-s*10.))
 			ball("Fluff bunny",Vector3(0,-.08,0),Vector3(.78,.66,.56),16);_cheeks(-.06,.265,.16,.085)
 			bow("Satin bow",X(Vector3(.22,.20,.20),Vector3(-15,10,-16)),.34)
-		"crescent":
+		"crescent","moon":
 			moon("Glow stars",X(Vector3.ZERO,Vector3(0,0,-18)),1.05);star("Gold trim",X(Vector3(.20,.10,.04)),.30);cord("Gold trim",[Vector3(.20,.22,.04),Vector3(.20,.42,.02)],.010,false,5)
 		"star":
 			star("Glow stars",X(Vector3.ZERO),1.05);_cheeks(.0,.165,.11,.065)

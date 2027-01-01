@@ -32,17 +32,8 @@ func _model(job:String)->Node3D:
 	who.rotation.y=2.7 if spot in ["shared_back","shared_cape","shared_tail"] else 0.
 	return who
 
-func run()->void:
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(Things.DIR))
-	var only:=OS.get_cmdline_user_args()
-	var mesh_only:=only.has("--meshes-only")
-	if mesh_only:
-		only.remove_at(only.find("--meshes-only"))
-	elif DisplayServer.get_name()=="headless":
-		push_error("Full play art bake needs a rendering display; use --meshes-only only for logic tests.")
-		quit(1)
-		return
-	var meshes_written:=0
+## One source of truth for the authoring command and release asset inventory.
+static func authored_jobs()->Array:
 	var jobs:=[]
 	for id in Things.DISHES:jobs.append(["dish",id])
 	for id in Things.FISH:jobs.append(["fish",id])
@@ -85,6 +76,20 @@ func run()->void:
 	for id in Boutique.Brew.charms():
 		if id not in Things.Craft.CHARMS:jobs.append(["tool","charm_"+id])
 	for id in Boutique.Frames.STYLES:for form in Boutique.Frames.SHAPES:jobs.append(["frame",id+"_"+form])
+	return jobs
+
+func run()->void:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(Things.DIR))
+	var only:=OS.get_cmdline_user_args()
+	var mesh_only:=only.has("--meshes-only")
+	if mesh_only:
+		only.remove_at(only.find("--meshes-only"))
+	elif DisplayServer.get_name()=="headless":
+		push_error("Full play art bake needs a rendering display; use --meshes-only only for logic tests.")
+		quit(1)
+		return
+	var meshes_written:=0
+	var jobs:=authored_jobs()
 	var view:=SubViewport.new()
 	view.size=Vector2i(512,512)
 	view.transparent_bg=true
