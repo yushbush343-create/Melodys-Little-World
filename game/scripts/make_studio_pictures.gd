@@ -19,7 +19,8 @@ func run()->void:
 		if sets:b.build(id)
 		else:b.strike(id)
 		main.room.get_character().visible=not sets
-		b.far=1. if sets else .74
+		var frame:=Vector2(1.,0.) if sets else Poses.postcard_frame(id)
+		b.far=frame.x;b.postcard_lift=frame.y
 		for i in 30:await process_frame
 		RenderingServer.render_loop_enabled=true
 		for i in 2:await RenderingServer.frame_post_draw

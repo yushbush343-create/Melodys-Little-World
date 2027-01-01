@@ -20,7 +20,8 @@ const GROUPS := {"cute":"Cute","silly":"Silly","sit":"Sitting","star":"Showtime"
 # id: [name, group, seconds, pose, how far it sways from there, options]
 const TABLE := {
 	"peace":["Peace!","cute",1.9,{"R":EYE,"L":HIP,"h":Vector3(-3,0,13),"e":Vector3(0,0,7),"kL":1.,"m":1.2},{"h":Vector3(2,4,4),"b":Vector3(0,0,3)},{"fx":["a","#F6CF6B","pop"]}],
-	"bigheart":["Big heart","cute",2.2,{"L":Vector3(.27,.31,.13),"R":Vector3(.27,.31,.13),"h":Vector3(-4,0,5),"eyes":1.,"m":1.2},{"b":Vector3(0,0,5),"h":Vector3(0,0,-10)},{"fx":["h","#EF8FA8","rise"]}],
+	# Two-link Collector arms: reach in front of the lower cheeks, not into the hood.
+	"bigheart":["Big heart","cute",2.2,{"L":Vector3(.22,.16,.24),"R":Vector3(.22,.16,.24),"h":Vector3(-4,0,5),"eyes":1.,"m":1.2},{"b":Vector3(0,0,5),"h":Vector3(0,0,-10)},{"fx":["h","#EF8FA8","rise"]}],
 	"tinyheart":["Tiny heart","cute",2.4,{"L":HEART,"R":HEART,"h":Vector3(-2,0,8),"e":Vector3(0,0,6),"m":1.},{"h":Vector3(3,0,-6)},{"fx":["h","#F28BA6","pop"]}],
 	"cheeks":["Squishy cheeks","cute",2.0,{"L":CHEEK,"R":CHEEK,"h":Vector3(5,0,7),"m":1.1},{"h":Vector3(0,0,-14),"e":Vector3(0,0,8)},{}],
 	"coy":["Look back","cute",2.8,{"b":Vector3(0,-58,3),"h":Vector3(-4,44,6),"L":BEHIND,"R":CHIN,"e":Vector3(0,0,8),"m":.8},{"h":Vector3(3,4,4),"b":Vector3(0,3,2)},{}],
@@ -80,6 +81,19 @@ const TABLE := {
 	"bestbear":["Me and teddy","hold",2.4,{"L":HEART+Vector3(.03,-.02,.02),"R":HEART+Vector3(.03,-.02,.02),"h":Vector3(9,0,10),"eyes":1.,"m":1.1},{"b":Vector3(0,0,6),"h":Vector3(0,0,-6)},{"prop":"teddy","hand":"2","fx":["h","#EF8FA8","rise"]}],
 	"surprise":["Gift for a friend","hold",2.0,{"L":TWO+Vector3(0,.03,.02),"R":TWO+Vector3(0,.03,.02),"h":Vector3(-4,0,8),"e":Vector3(0,0,8),"m":1.3},{"s":Vector3(0,.02,0),"h":Vector3(0,0,-7)},{"prop":"gift","hand":"2","fx":["s","#F6CF6B","pop"]}],
 }
+## Distance and vertical framing (in Melody heights) of exceptional square
+## menu cards. Move an airborne pose UP in camera space instead of making
+## the whole character tiny; low handheld props get room below the paws.
+const POSTCARD_FRAME := {
+	"dab":Vector2(.82,.045),"storytime":Vector2(.84,-.095),
+	"superhero":Vector2(.85,.195),"rocket":Vector2(.84,.170),
+	"bouquet":Vector2(.80,-.065),"balloony":Vector2(.88,.210),
+	"nod":Vector2(.84,-.115),"picnic":Vector2(.83,-.105),
+	"floorsit":Vector2(.82,-.105),"kicky":Vector2(.83,-.105),
+}
+static func postcard_frame(id:String)->Vector2:
+	return POSTCARD_FRAME.get(id,Vector2(.74,0.))
+
 static var ROWS := _rows()
 
 static func _rows()->Dictionary:

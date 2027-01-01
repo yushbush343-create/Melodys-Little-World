@@ -13,6 +13,7 @@ var yaw:=.0
 var pitch:=.06
 var far:=1.
 var facing:=0.
+var postcard_lift:=0. # set only by the offline menu-picture baker
 var _dome:MeshInstance3D
 var _floor:=Node3D.new()
 var _light:=OmniLight3D.new()
@@ -113,7 +114,7 @@ func tick(dt:float)->void:
 	# The lens sits above the buttons, so the whole view is moved up by as much.
 	var shift:=.5-(LENS.position.y+LENS.size.y*.5)
 	cam.v_offset=-shift*2.*away*tan(deg_to_rad(cam.fov*.5))
-	var at:=stage.global_position+mid
+	var at:=stage.global_position+mid+Vector3.UP*postcard_lift*u
 	var from:=Vector3(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch))*away
 	from.y=maxf(from.y,.06*u-mid.y)
 	cam.global_position=at+from

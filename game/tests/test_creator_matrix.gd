@@ -4,9 +4,15 @@ extends SceneTree
 ## Batch all 61 with one process: -- all. Shards: -- all 0/4 (then 1/4, 2/4, 3/4).
 ## Each model starts in a fresh real main scene; any partial exercise fails its shard.
 ## Run with a display and -- MODEL pictures OUTPUT_DIRECTORY to record actual 3D shots.
+## Check one real baked card in isolation: -- card /path/to/pose_dab.res
 ## Fresh user data directory required. MODEL is original or atelier_01 .. atelier_60.
 const StudioData = preload("res://play/studio_data.gd")
 const Poses = preload("res://scene/atelier_poses.gd")
+# Independent of the producer's override table: deleting a recipe must not
+# silently delete the corresponding regression case.
+const FRAMING_REGRESSIONS := [
+	"dab","storytime","superhero","rocket","bouquet","balloony","nod","picnic","floorsit","kicky"
+]
 var checked := 0
 var failed := 0
 var args := OS.get_cmdline_user_args()
@@ -101,6 +107,73 @@ func check_menu_picture(asset_dir: String, key: String, expected: Vector2i, seen
 	var fingerprint := hash(img.get_data())
 	check(not seen.has(fingerprint), "duplicate menu pixels: " + key + " vs " + str(seen.get(fingerprint,"")))
 	seen[fingerprint] = key
+	if key.begins_with("pose_"):
+		# The actual Original-model bake is pink on pale paper. A wide run
+		# of saturated hood/prop pixels at the crop edge is not confetti.
+		# The original Dab, Superhero and Rocket lost ear tips; Storytime
+		# lost the book. This gate complements inspection of non-pink props.
+		for edge in ["top", "bottom", "left", "right"]:
+			var run := 0
+			var longest := 0
+			var horizontal: bool = edge == "top" or edge == "bottom"
+			for i in range(img.get_width() if horizontal else img.get_height()):
+				var x: int = i if horizontal else (0 if edge == "left" else img.get_width()-1)
+				var y: int = (0 if edge == "top" else img.get_height()-1) if horizontal else i
+				var c := img.get_pixel(x, y)
+				run = run + 1 if c.r-c.g > 80.0/255.0 and c.b-c.g > 15.0/255.0 else 0
+				longest = maxi(longest, run)
+			check(longest < 5, "card detail cut by %s boundary: %s (%d pixels)" % [edge,key,longest])
+		if key == "pose_bouquet":
+			# The real green flower stem is only three pixels wide, so it
+			# would not be detected by the saturated pink-material check.
+			var bottom_green := 0
+			for x in range(img.get_width()/4, 3*img.get_width()/4):
+				var c := img.get_pixel(x, img.get_height()-1)
+				if c.g-c.r > 8.0/255.0 and c.g-c.b > 8.0/255.0: bottom_green += 1
+			check(bottom_green == 0, "bouquet stem cut by bottom boundary (%d pixels)" % bottom_green)
+
+## An editor export can wrap a partly clipped image in a perfectly valid .res.
+## Check the Original's actual meshes AND detachable photo prop in the producer's
+## square lens, for the raised and low poses that failed real image inspection.
+func check_postcard_geometry(game: Node, stage: Node, id: String) -> void:
+	var restore_far: float = stage.far
+	var restore_lift: float = stage.postcard_lift
+	var recipe: Vector2 = Poses.postcard_frame(id)
+	stage.far = recipe.x
+	stage.postcard_lift = recipe.y
+	stage.tick(0.)
+	var lens: Rect2 = stage.lens()
+	lens.position.x += (lens.size.x-lens.size.y)*.5
+	lens.size.x = lens.size.y
+	lens = lens.grow(-4.)
+	var cam: Camera3D = stage.cam
+	var vp: Vector2 = cam.get_viewport().get_visible_rect().size
+	var meshes := game.room._model.find_children("*","MeshInstance3D",true,false) as Array
+	var prop: Node3D = game.room._motion._active_prop
+	if is_instance_valid(prop):
+		meshes.append_array(prop.find_children("*","MeshInstance3D",true,false))
+		if prop is MeshInstance3D: meshes.append(prop)
+	elif Poses.TABLE[id][5].has("prop"):
+		check(false, "handheld mesh missing from " + id)
+	var lo := Vector2(INF,INF)
+	var hi := Vector2(-INF,-INF)
+	var projected := 0
+	for m: MeshInstance3D in meshes:
+		if not m.is_visible_in_tree() or m.mesh == null: continue
+		for surf in m.mesh.get_surface_count():
+			var verts: PackedVector3Array = m.mesh.surface_get_arrays(surf)[Mesh.ARRAY_VERTEX]
+			# All vertices, not a node origin or an oversized rotated AABB.
+			for vertex in verts:
+				var world: Vector3 = m.global_transform * vertex
+				var pos: Vector2 = (cam.unproject_position(world)*stage.size/vp-lens.position)/lens.size*160.
+				lo = lo.min(pos)
+				hi = hi.max(pos)
+				projected += 1
+	check(projected > 100, "measured visible geometry " + id)
+	check(lo.x>=1. and lo.y>=1. and hi.x<=159. and hi.y<=159., "postcard actor/prop exceeds square crop: %s lo=%s hi=%s" % [id,lo,hi])
+	stage.far = restore_far
+	stage.postcard_lift = restore_lift
+	stage.tick(0.)
 
 func record(stage: Node, out_dir: String, key: String, full_size := false) -> void:
 	# This is always the game's own 3D snap under a real rendering backend.
@@ -111,6 +184,16 @@ func record(stage: Node, out_dir: String, key: String, full_size := false) -> vo
 
 func run() -> void:
 	var requested: String = args[0] if args.size() else "original"
+	if requested == "card":
+		if not check(args.size() == 2, "use card PATH/pose_ID.res or PATH/set_ID.res"):
+			finish()
+			return
+		var p := args[1]
+		var key := p.get_file().get_basename()
+		if check(p.get_extension()=="res" and (key.begins_with("pose_") or key.begins_with("set_")), "expected a pose/set native card"):
+			check_menu_picture(p.get_base_dir()+"/",key,Vector2i(160,160) if key.begins_with("pose_") else Vector2i(224,168),{})
+		finish()
+		return
 	if requested == "catalog":
 		catalog(false)
 		finish()
@@ -202,6 +285,10 @@ func exercise(model: String, pictures: bool, out_dir: String) -> bool:
 		var cam: Camera3D = stage.cam
 		var mid: Vector3 = game.room.get_character().global_position + Vector3.UP * game.room.get_tall() * 0.55
 		check(cam.is_current() and not cam.is_position_behind(mid) and stage.lens().has_point(cam.unproject_position(mid)), "character inside camera lens: " + id)
+		if model == "original" and id in FRAMING_REGRESSIONS:
+			# Match the production bake's 30-frame pose phase before measuring.
+			await frames(22)
+			check_postcard_geometry(game,stage,id)
 		if pictures: await record(stage, out_dir, model + "-pose-" + id, id in ["peace", "floorsit", "bigheart"])
 	sheet.close()
 	await frames(6)
