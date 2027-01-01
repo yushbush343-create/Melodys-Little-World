@@ -32,7 +32,7 @@ func _run() -> void:
 		for surface in item[4]:
 			tris += int((surface[1] if surface[1] > 0 else surface[0])/3.0)
 	check(original.size() == 119 and tris == 142214,"exact full 119 meshes / 142214 triangles")
-	var expected := {"high":[60,1.0,true,true,true],"balanced":[60,0.8,true,true,false],"battery":[30,0.65,false,true,false]}
+	var expected := {"high":[60,1.0,true,true,true],"balanced":[60,1.0,true,true,false],"battery":[30,0.65,false,true,false]}
 	for preset: String in ["high","battery","balanced","high"]:
 		var options := graphics.apply({"preset":preset})
 		var row: Array = expected[preset]
@@ -46,6 +46,13 @@ func _run() -> void:
 		check(room.get_node("AfternoonKey").visible == row[3],"lighting "+preset)
 		check(room.get_node("OptionalWindowDust").visible == row[4],"dust effects "+preset)
 		check(_signature(subject) == original,"same visible meshes/resources/materials "+preset)
+	check(Graphics.default_options().preset=="balanced","Medium on first load")
+	graphics.apply({"preset":"ultra"})
+	check(root.scaling_3d_scale==1.5,"Ultra sampling")
+	graphics.apply({"scale":2.0,"msaa":true})
+	check(root.scaling_3d_scale==2.0 and root.msaa_3d==Viewport.MSAA_DISABLED,"2x supersampling")
+	graphics.apply({"preset":"high","msaa":true})
+	check(root.msaa_3d==Viewport.MSAA_2X,"Native MSAA")
 	var custom := graphics.apply({"preset":"custom","fps":30,"scale":0.65,"shadows":false,"lighting":false,"effects":true,"reduced_motion":true,"audio":false,"volume":0.4,"haptics":true,"diagnostics":true})
 	check(not room.get_node("AfternoonKey").visible,"custom lighting off")
 	check(custom.audio == false and custom.volume == 0.4 and custom.haptics,"preference pass-through")
@@ -58,7 +65,7 @@ func _run() -> void:
 	check(stats.count > 0 and stats.average_ms > 0 and stats.p95_ms > 0,"local frame samples")
 	check("unavailable (headless)" in graphics.get_diagnostics(),"no false GPU data")
 	var changed := graphics.apply({"fps":"bad","scale":NAN,"preset":"typo","volume":INF,"shadows":"off"})
-	check(changed == Graphics.default_options(),"invalid fields fall back to high")
+	check(changed == Graphics.default_options(),"invalid fields fall back to medium")
 	check(graphics.frame_stats().count == 0 and graphics.get_diagnostics() == "Diagnostics off","disabled diagnostics reset")
 	check(_signature(subject) == original,"no character geometry changes after custom")
 	print("GRAPHICS_PHASE0_RESULT checks=%d failed=%d" % [checks, errors])

@@ -81,6 +81,9 @@ The complete [approved research and development plan](CHARACTER-COLLECTION-PLAN.
 - [ ] Perform all twenty neutral and fully styled front/side/back review, actual animation and cloth/prop fit matrix, full frozen source and exact signed Android package regressions, public code/docs only and private deliverables. Physical phone test remains open.
 
 ## Phase 3 — All room templates and cottage
+
+See the [gpt1 cottage editor guide](../game/docs/PHASE3.md) for controls, save compatibility and test coverage. Headless development checks passed with QA2.1 resources. The checkboxes below remain open for full-bundle visual and Android acceptance.
+
 - [ ] Kitchen, tea nook, bathroom, nursery, hobby room, porch and garden.
 - [ ] Household furniture, containers, opening objects, shelf and drawer organization.
 - [ ] Room connections, template selection, wall/floor editing and multi-room saves.
@@ -88,12 +91,17 @@ The complete [approved research and development plan](CHARACTER-COLLECTION-PLAN.
 - [ ] Custom house layout with room links, cutaway and garden layout.
 
 ## Phase 4 — Living world and cozy activities
-- [ ] Weather, time and seasons with manual override.
-- [ ] Interactive baking, tea parties, gardening, naps and other cozy solo activities.
-- [ ] Optional routines, gentle animation and original/cleared audio.
-- [ ] Local photography if desired, no required network.
+- [ ] Weather, time and seasons with manual override. Built in 0.3.17, awaiting visual/Android acceptance.
+- [ ] Interactive baking, tea parties, gardening, naps and other cozy solo activities. Built (tea parties in 0.3.17), awaiting visual/Android acceptance.
+- [ ] Optional routines, gentle animation and original/cleared audio. Built in 0.3.17, awaiting visual/Android acceptance.
+- [ ] Local photography if desired, no required network. Built (Photo page, saved on the device), awaiting visual/Android acceptance.
+
+## Next: updates v16 to v21
+The owner chose these over Phase 5 on 2026-12-31. See [UPDATE-PLAN.md](UPDATE-PLAN.md). Each one starts only when the owner says so.
 
 ## Phase 5 — Quality and release readiness
+On hold, owner decision 2026-12-31.
+
 - [ ] Optimize render settings, repeated furniture, materials, physics and load time; stress tests on the target phone. Do not decrease My Melody’s triangle count.
 - [ ] Save migrations, multiple independent worlds, recovery, accessibility and settings.
 - [ ] Device acceptance checklist and regression evidence for every build.
@@ -130,6 +138,9 @@ No live code, build or test claims without evidence. Keep plan, memo, design and
 
 ## Reference plush atelier (2026-12-30)
 - [x] Build and verify twenty additional reference-inspired private models IDs 61–80 with individually tailored costumes, plush materials, separate optional props and new signature motions. [Plush atelier QA](REFERENCE-PLUSH-ATELIER-QA.md).
+- [x] Collector 1-60 in the QA22B game: picker, clothing, dyes, saves, run/sneak/skip, shared hats, back pieces, dresses, shoes and held things, 9 moods, 26 idles, 49 emotes, 968 handmade designs (24 matching sets with rings, new ears, ear charms, skins, coats and petticoats, 69 more stickers, auras, halos, wings, outfits, jewellery, patches, capes, belts, tails, earrings, gloves, socks, little friends, floor pieces) with size, side and glow controls, packed APK 0.3.14, joined with the Phase 3 cottage. Phone check and models 61-80 stay open.
+- [x] Playground: every catalog piece interactive, 45 dishes, 14 crops, 16 fish, 14 games, notebook, painting and photos on the wall, eight houses, light switch and time of day, walking buttons (phone check pending)
+- [x] 3D jobs and livelier Melody (0.3.16): cooking, cleaning and fishing by hand on a 3D table, 88 more furniture pieces in 22 families with shower, toilet, basin and washer, running water, fire and screens, 12 toys with physics and a settings switch, livelier motion on all 60 models, ninth house. Phone check still open.
 - [ ] Integrate all 80 current models (collector IDs 1–60 plus plush atelier IDs 61–80) with optional equipment, wardrobe, all-camera animation/emote controls, autonomy and appearance persistence into private QA22B game. Build and verify Android APK/device.
 
 ### Reference reconstruction visual gate (supersedes draft acceptance)

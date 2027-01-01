@@ -55,6 +55,8 @@ const PALETTES := [
 ]
 ## Explicit physical colour groups. Every authored primitive is tagged at its call site.
 ## Entries: stable part ID, human label, reference palette role (or fixed RGB).
+const CottageCatalog=preload("res://scene/cottage_catalog.gd")
+static var extras=CottageCatalog.entries()
 const COLOR_PARTS := {
 	"ribbon_stool": [["frame","Turned legs",3],["valance","Scalloped seat base",4],["seat","Cushion fabric",0],["piping","Piping and stitches",4],["ribbon","Ribbon bow",2]],
 	"scallop_dresser": [["legs","Turned feet",3],["cabinet","Cabinet body",0],["top","Tabletop and crown",2],["drawers","Lower drawer fronts",0],["handles","Knobs and rosettes",5],["tray","Open drawer interior",3],["upper_drawer","Upper drawer face",0],["bow","Upper drawer bow",2]],
@@ -175,6 +177,7 @@ static func get_defs() -> Array[Dictionary]:
 
 static func get_def(id: String) -> Dictionary:
 	_init_defs()
+	if extras.has(id):return extras[id].duplicate(true)
 	for def in _definitions:
 		if def.id==id:
 			return def.duplicate(true)
@@ -194,11 +197,29 @@ static func _init_defs() -> void:
 			"thumbnail_region":Rect2i((index%8)*160,int(index/8)*160,160,160),
 			"blocks_walk":row[12],"blocks_navigation":row[12]})
 
+	for id in extras:
+		_definitions.append(extras[id])
+
+static func _specs(id:String)->Array:
+	if extras.has(id):
+		var parts=[["body","Enamel",0],["trim","Lining",2],["wood","Frame",3],["metal","Details",5]]
+		if extras[id].interactive=="lamp":parts.append(["bulb","Light",2])
+		return parts
+	return COLOR_PARTS.get(id,[])
+
 static func _primitive(kind: String) -> Mesh:
 	if _primitives.has(kind):
 		return _primitives[kind]
 	var mesh: Mesh
 	match kind:
+		"flat":mesh=BoxMesh.new()
+		"seed":
+			var seed=SphereMesh.new()
+			seed.radius=.5
+			seed.height=1.
+			seed.radial_segments=10
+			seed.rings=4
+			mesh=seed
 		"ball":
 			var sphere := SphereMesh.new()
 			sphere.radius=.5
@@ -660,8 +681,8 @@ static func _tiny_bloom(b:Builder,p:Vector3,r:float,petals:Color,center:Color,fr
 			_tiny_bead(b,p+Vector3(cos(ang)*r*.47,0,sin(ang)*r*.47),Vector3(r*.82,r*.18,r*.54),petals,Vector3(0,-ang,0))
 	_tiny_bead(b,p,Vector3(r*.52,r*.52,r*.22) if front else Vector3(r*.52,r*.22,r*.52),center)
 
-static func _template(id:String,variant:int,_style:String)->Dictionary:
-	var key:="%s/%s"%[id,variant]
+static func _template(id:String,variant:int,_style:String,original:=false)->Dictionary:
+	var key:="%s/%s"%[id,variant] + ("/original" if original else "")
 	if _templates.has(key):
 		return _templates[key]
 	var colors: Array = PALETTES[variant]
@@ -671,7 +692,7 @@ static func _template(id:String,variant:int,_style:String)->Dictionary:
 	var move:=Builder.new()
 	var bulb:=Builder.new()
 	var light_pos:=Vector3.ZERO
-	var specs:Array=COLOR_PARTS.get(id,[])
+	var specs:Array=_specs(id)
 	if specs.is_empty():return {}
 	b.configure_parts(specs)
 	move.configure_parts(specs)
@@ -1751,7 +1772,12 @@ static func _template(id:String,variant:int,_style:String)->Dictionary:
 				b.use_part("screws")
 				_garden_bead(b,Vector3(x,.10,.022),Vector3(.025,.025,.009),dark)
 		_:
-			return {}
+			if not extras.has(id):return {}
+			var def:Dictionary=extras[id]
+			var baker=CottageCatalog.new()
+			baker.original=original
+			baker.bake(def,b,move,bulb,_primitive,colors)
+			light_pos=Vector3(0,def.height*.64,0)
 	var lift:=-minf(b.get_bottom(),minf(move.get_bottom(),bulb.get_bottom()))
 	b.shift_y(lift)
 	move.shift_y(lift)
@@ -1770,7 +1796,7 @@ static func _part_anchor(spec:Array,variant:int)->Color:
 static func get_color_parts(id:String,variant:int=0)->Array[Dictionary]:
 	var result:Array[Dictionary]=[]
 	if variant<0 or variant>=PALETTES.size():return result
-	for spec in COLOR_PARTS.get(id,[]):
+	for spec in _specs(id):
 		result.append({"id":spec[0],"label":spec[1],"default":"#"+_part_anchor(spec,variant).to_html(false).to_upper()})
 	return result
 
@@ -1788,8 +1814,8 @@ static func _valid_rgb(raw:Variant)->bool:
 	return true
 
 static func is_valid_part_colors(id:String,raw:Variant)->bool:
-	if not COLOR_PARTS.has(id) or not raw is Dictionary:return false
-	var specs:Array=COLOR_PARTS[id]
+	if _specs(id).is_empty() or not raw is Dictionary:return false
+	var specs:Array=_specs(id)
 	if raw.size()>specs.size():return false
 	for key in raw:
 		if not key is String or not _valid_rgb(raw[key]):return false
@@ -1804,7 +1830,7 @@ static func is_valid_part_colors(id:String,raw:Variant)->bool:
 static func validate_part_colors(id:String,raw:Variant)->Dictionary:
 	if not is_valid_part_colors(id,raw):return {}
 	var clean:Dictionary={}
-	for spec in COLOR_PARTS[id]:
+	for spec in _specs(id):
 		if raw.has(spec[0]):
 			clean[spec[0]]=str(raw[spec[0]]).to_upper()
 	return clean
@@ -1861,10 +1887,10 @@ static func _colored_mesh(mesh:ArrayMesh,regions:PackedByteArray,specs:Array,var
 	if result.get_surface_count()!=1 or result.surface_get_format(0)!=format:return null
 	return result
 
-static func _mesh_set(id:String,variant:int,style:String,part_colors:Dictionary)->Dictionary:
-	var template:=_template(id,variant,style)
+static func _mesh_set(id:String,variant:int,style:String,part_colors:Dictionary,original:=false)->Dictionary:
+	var template:=_template(id,variant,style,original)
 	if template.is_empty() or template.body==null:return {}
-	var specs:Array=COLOR_PARTS[id]
+	var specs:Array=_specs(id)
 	var result:=template.duplicate()
 	for section in ["body","drawer","bulb"]:
 		if template[section]!=null:
@@ -1910,16 +1936,17 @@ static func _mesh_node(label:String,mesh:Mesh,style:String)->MeshInstance3D:
 	node.material_override=_material(style)
 	return node
 
-static func create(id:String,variant:int=0,style:String="plush",state:bool=false,part_colors:Dictionary={},patterns:Dictionary={})->Node3D:
+static func create(id:String,variant:int=0,style:String="plush",state:bool=false,part_colors:Dictionary={},patterns:Dictionary={},original:=false)->Node3D:
 	var def:=get_def(id)
 	if def.is_empty() or variant<0 or variant>=PALETTES.size() or not style in STYLES or not is_valid_part_colors(id,part_colors):
 		return null
 	if not patterns.is_empty() and not FabricPatterns.is_valid(id,patterns):return null
 	var clean:=validate_part_colors(id,part_colors)
-	var template:=_mesh_set(id,variant,style,clean)
+	var template:=_mesh_set(id,variant,style,clean,original)
 	if template.is_empty() or template.body==null:return null
 	var root:=Node3D.new()
 	root.name=id
+	if original:root.set_meta("original_mesh",true)
 	root.set_meta("catalog_id",id)
 	root.set_meta("variant",variant)
 	root.set_meta("style",style)
@@ -1953,6 +1980,23 @@ static func apply_state(node:Node3D,id:String,state:bool)->bool:
 		var drawer:=node.get_node_or_null("Drawer") as Node3D
 		if drawer==null:return false
 		drawer.position.z=.19 if state else 0.0
+	elif def.interactive in ["window","fold","curtain","blind"]:
+		var moving:=node.get_node_or_null("Drawer") as Node3D
+		if not moving:return false
+		moving.transform=Transform3D.IDENTITY
+		if state:
+			match def.interactive:
+				"window":moving.position.x=def.size.x*.45
+				"curtain":
+					moving.scale.x=.2
+					moving.position.x=-def.size.x*.39
+				"blind":
+					moving.scale.y=.16
+					moving.position.y=def.height*.74
+				"fold":
+					var pivot=Vector3(0,def.height*.67,def.size.y*.005)
+					moving.rotation.x=PI*.5
+					moving.position=pivot-moving.basis*pivot
 	elif def.interactive=="lamp":
 		var bulb:=node.get_node_or_null("Bulb") as MeshInstance3D
 		var light:=node.get_node_or_null("LampLight") as OmniLight3D
@@ -1976,7 +2020,7 @@ static func apply_state(node:Node3D,id:String,state:bool)->bool:
 static func _apply_appearance(node:Node3D,id:String,variant:int,style:String,part_colors:Dictionary)->bool:
 	if not is_instance_valid(node) or node.get_meta("catalog_id","")!=id or variant<0 or variant>=PALETTES.size() or not style in STYLES or not is_valid_part_colors(id,part_colors):return false
 	var clean:=validate_part_colors(id,part_colors)
-	var template:=_mesh_set(id,variant,style,clean)
+	var template:=_mesh_set(id,variant,style,clean,node.get_meta("original_mesh",false))
 	if template.is_empty():return false
 	var parts:Dictionary={}
 	for label in ["Body","Drawer","Bulb"]:
@@ -2013,7 +2057,7 @@ static func apply_patterns(node:Node3D,id:String,patterns:Dictionary)->bool:
 	var designs:=FabricPatterns.canonical(id,patterns)
 	var variant:int=node.get_meta("variant",0)
 	var style:String=node.get_meta("style","plush")
-	var t:=_template(id,variant,style)
+	var t:=_template(id,variant,style,node.get_meta("original_mesh",false))
 	if t.is_empty():return false
 	var atlas:ImageTexture
 	var repeats:=Vector4.ONE
@@ -2023,7 +2067,7 @@ static func apply_patterns(node:Node3D,id:String,patterns:Dictionary)->bool:
 		for key in designs:
 			repeats[slot]=float(designs[key]["repeat"])
 			slot+=1
-	var specs:Array=COLOR_PARTS[id]
+	var specs:Array=_specs(id)
 	var base:=_material(style)
 	var pending:Dictionary={}
 	for section in ["body","drawer"]:

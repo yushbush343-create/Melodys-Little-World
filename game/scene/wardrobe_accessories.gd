@@ -200,14 +200,209 @@ static func _cape(b:Builder,primary:Color,trim:Color)->void:
 		_tube(b,seam,.014,trim,false,6)
 		_bow(b,Vector3(sign*.635,-.16,-.35),.19,trim,primary)
 
+# Both head garments sit on the measured convex hood between ear roots.
+# The little sleep bonnet follows the hood surface, while the lace sunbonnet
+# flares out over the forehead with a shaped visor.
+static func _hood_y(x:float,z:float)->float:
+	return -.98+.96*sqrt(maxf(.02,1-pow(x/1.36,2.0)-pow(z/.82,2.0)))
+
+static func _hat_canopy(b:Builder,primary:Color,trim:Color,sun:bool)->void:
+	var count:=36;var rows:=6
+	var p0:=Vector3(.13,0,.18)
+	var start:=b.v.size()
+	var rim:=PackedVector3Array();var binding:=PackedVector3Array()
+	for j in range(rows+1):
+		var f:=lerpf(.024,1.0,j/float(rows))
+		for i in count:
+			var a:=TAU*i/count;var ripple:float=(.012 if sun else .023)*cos(a*8)*f
+			var x:=p0.x+(.36+ripple if sun else .30+ripple)*sin(a)*f
+			var z:=p0.z+(.26+(.14 if sun else .035)*maxf(0,cos(a)))*cos(a)*f
+			var y:=_hood_y(x,z)+.026+.156*(1-f*f)
+			if sun:y+=.046*f*f
+			var norm:=Vector3(.25*sin(a)*f,1,.40*cos(a)*f).normalized()
+			b.v.append(Vector3(x,y,z));b.n.append(norm);b.c.append(trim if sun and f>.76 else primary.lightened(.04*cos(a*8)*f))
+			if j==rows:rim.append(Vector3(x,y,z))
+			if j==rows-1:binding.append(Vector3(x,y+.013,z))
+	for j in rows:
+		for i in count:
+			var a:=start+j*count+i;var q:=start+j*count+(i+1)%count
+			b.ix.append_array(PackedInt32Array([a,q,a+count,q,q+count,a+count]))
+	# Close the tiny first ring rather than exposing a pinhole of the old hood.
+	var cap:=b.v.size()
+	b.v.append(Vector3(p0.x,_hood_y(p0.x,p0.z)+.182,p0.z))
+	b.n.append(Vector3.UP);b.c.append(primary)
+	for i in count:b.ix.append_array(PackedInt32Array([cap,start+i,start+(i+1)%count]))
+	_tube(b,rim,.013,trim,true,7)
+	_tube(b,binding,.010,primary if sun else trim,true,6)
+	if sun:
+		for i in range(0,count,3):
+			_s(b,rim[i]+Vector3(0,.009,0),Vector3(.060,.026,.052),trim,Vector3.ZERO,"pearl")
+		_bow(b,Vector3(p0.x+.30,_hood_y(p0.x+.30,.23)+.09,.20),.18,primary,trim)
+	else:
+		# Sculpted cloud cushion crowning the cap, small tucked crescent charm.
+		for i in 3:
+			var x:=p0.x+(i-1)*.087
+			_s(b,Vector3(x,.17+.028*sin(i*PI/2),p0.z),Vector3(.13,.103,.115),trim,Vector3.ZERO,"pearl")
+		var moon:=PackedVector3Array()
+		for i in 14:
+			var a:=TAU*i/17+.40
+			moon.append(Vector3(p0.x+.077*cos(a),_hood_y(p0.x,.41)+.101+.056*sin(a),.419))
+		_tube(b,moon,.010,trim,false,6)
+
+static func _padded_envelope(b:Builder,p:Vector3,primary:Color,trim:Color)->void:
+	# Rounded sewn rectangular bag body; raked front seams with a flap and
+	# sealing heart raised above the face, not floating in front of it.
+	var outline:=PackedVector3Array()
+	var start:=b.v.size();var count:=32
+	var profile:=[Vector2(-.044,.73),Vector2(-.029,1),Vector2(.050,1),Vector2(.068,.91)]
+	for j in range(profile.size()):
+		for i in count:
+			var t:=TAU*i/count
+			var x:=.179*signf(cos(t))*pow(absf(cos(t)),.44)
+			var y:=.134*signf(sin(t))*pow(absf(sin(t)),.44)
+			b.v.append(p+Vector3(x*profile[j].y,y*profile[j].y,profile[j].x))
+			b.n.append(Vector3(cos(t)*.61,sin(t)*.61,-.5 if j<2 else .6).normalized())
+			b.c.append(primary if j<2 else trim)
+			if j==2:outline.append(p+Vector3(x,y,.055))
+	for j in range(profile.size()-1):
+		for i in count:
+			var k:=start+j*count+i;var q:=start+j*count+(i+1)%count
+			b.ix.append_array(PackedInt32Array([k,q,k+count,q,q+count,k+count]))
+	for j in [0,3]:
+		var middle:=b.v.size()
+		b.v.append(p+Vector3(0,0,profile[j].x));b.n.append(Vector3(0,0,-1 if j==0 else 1));b.c.append(primary if j==0 else trim)
+		for i in count:
+			b.ix.append_array(PackedInt32Array([middle,start+j*count+i,start+j*count+(i+1)%count]))
+	_tube(b,outline,.008,primary,true,6)
+	for sg in [-1,1]:
+		_tube(b,PackedVector3Array([p+Vector3(sg*.15,.108,.070),p+Vector3(sg*.072,.044,.073),p+Vector3(0,-.017,.075)]),.010,primary,false,6)
+		_tube(b,PackedVector3Array([p+Vector3(sg*.15,-.102,.069),p+Vector3(sg*.076,-.052,.071),p+Vector3(0,-.017,.075)]),.007,primary,false,6)
+	_medallion(b,"heart",p+Vector3(0,-.01,.083),.102,.093,.025,primary,trim)
+
+static func _collar_new(b:Builder,primary:Color,trim:Color,shawl:bool)->void:
+	# Curved shoulder piece in Hood_ties coordinate system. The cloth avoids
+	# the central front strawberry. Rear hem short enough to coexist with dress.
+	var count:=32;var rows:=4
+	for sg in [-1,1]:
+		var start:=b.v.size()
+		var seam:=PackedVector3Array();var inset:=PackedVector3Array()
+		for j in range(rows+1):
+			var s:=j/float(rows)
+			for i in count:
+				var a:=lerpf(.38,PI,i/float(count-1))
+				var y:=lerpf(-.081,-.265-.042*cos(a*7) if shawl else -.22,s)
+				var ell:=sqrt(maxf(.14,1-pow((y+.42)/.57,2.0)))
+				var pos:=Vector3(sg*(.72*ell+.052+.018*s)*sin(a),y,-.56+(.53*ell+.058+.023*s)*cos(a))
+				var norm:=Vector3(sg*sin(a),.21,cos(a)).normalized()
+				b.v.append(pos);b.n.append(norm);b.c.append(primary.lerp(trim,.16+.19*cos(a*7)*s if shawl else .03))
+				if j==rows:seam.append(pos)
+				if j==rows-1:inset.append(pos+norm*.006)
+		for j in rows:
+			for i in range(count-1):
+				var k:=start+j*count+i;b.ix.append_array(PackedInt32Array([k,k+1,k+count,k+1,k+count+1,k+count]))
+		_tube(b,seam,.014,trim,false,5)
+		_tube(b,inset,.008,trim,false,5)
+		if shawl:
+			for i in [5,11,17,23,29]:
+				_s(b,seam[i]+Vector3(0,-.015,.008),Vector3(.08,.069,.041),trim,Vector3.ZERO,"pearl")
+		else:
+			_bow(b,Vector3(sg*.60,-.13,-.26),.155,trim,primary)
+
 static func _template(slot:String,choice:String,primary:Color,trim:Color)->ArrayMesh:
 	# Bound the cache: user can pick arbitrary colors. Templates are immutable.
 	var key:="%s/%s/%s/%s"%[slot,choice,primary.to_html(false),trim.to_html(false)]
 	if _cache.has(key):return _cache[key]
 	var b:=Builder.new()
 	match choice:
-		"berry_market_apron","picnic_check_dress","moonbeam_bed_jacket","tulip_tea_frock":
+		"berry_market_apron","picnic_check_dress","moonbeam_bed_jacket","tulip_tea_frock","almond_bakery_pinafore","ribbon_ballet_tutu","rain_garden_coat","sailor_day_dress","cloud_sleep_set":
 			if slot!="dress" or not Garments.build(b,choice,primary,trim):return null
+		"cloud_sleep_cap":
+			_hat_canopy(b,primary,trim,false)
+		"lace_sunbonnet":
+			_hat_canopy(b,primary,trim,true)
+		"almond_biscuit_brooch":
+			# Scalloped sandwich biscuit with almond glaze and little almond slivers.
+			var p:=Vector3(0,.031,.265)
+			_disk(b,p,Vector3(.34,.078,.282),primary.darkened(.12),Vector3(PI/2,0,0))
+			_disk(b,p+Vector3(0,0,.026),Vector3(.323,.016,.267),trim,Vector3(PI/2,0,0))
+			_disk(b,p+Vector3(0,0,.044),Vector3(.310,.034,.252),primary,Vector3(PI/2,0,0))
+			_oval(b,p+Vector3(0,0,.061),.139,.109,.009,trim,false,24)
+			for i in 12:
+				var a:=TAU*i/12
+				_s(b,p+Vector3(.145*cos(a),.110*sin(a),.025),Vector3(.050,.049,.061),primary,Vector3.ZERO,"pearl")
+			for i in 6:
+				var a:=TAU*i/6+.15
+				_s(b,p+Vector3(.063*cos(a),.052*sin(a),.065),Vector3(.049,.022,.014),trim,Vector3(0,0,a+.5),"pearl")
+			_s(b,p+Vector3(0,0,.065),Vector3(.035,.032,.020),Color("#E3AB89"),Vector3.ZERO,"pearl")
+		"butterfly_ribbon":
+			var p:=Vector3(0,.04,.278)
+			for sg in [-1,1]:
+				_s(b,p+Vector3(sg*.090,.055,0),Vector3(.210,.141,.068),primary,Vector3(0,0,sg*.55))
+				_s(b,p+Vector3(sg*.080,-.058,.010),Vector3(.153,.098,.065),trim,Vector3(0,0,-sg*.49))
+				var stitch:=PackedVector3Array([p+Vector3(sg*.025,.035,.030),p+Vector3(sg*.104,.083,.035),p+Vector3(sg*.150,.115,.022)])
+				_tube(b,stitch,.009,trim,false,5)
+				_tube(b,PackedVector3Array([p+Vector3(sg*.010,.054,.02),p+Vector3(sg*.025,.126,.02),p+Vector3(sg*.054,.148,.02)]),.005,trim,false,6)
+				_s(b,p+Vector3(sg*.054,.148,.020),Vector3(.030,.030,.030),trim,Vector3.ZERO,"pearl")
+				_s(b,p+Vector3(sg*.122,.058,.034),Vector3(.041,.031,.013),trim,Vector3(0,0,sg*.55),"pearl")
+			_s(b,p+Vector3(0,0,.044),Vector3(.051,.153,.048),trim)
+		"shell_macaron_purse":
+			var p:=Vector3(.012,-.023,.195)
+			_s(b,p+Vector3(0,0,-.021),Vector3(.350,.302,.112),primary)
+			_s(b,p+Vector3(0,0,.032),Vector3(.345,.296,.057),trim)
+			_s(b,p+Vector3(0,0,.063),Vector3(.317,.281,.079),primary)
+			_oval(b,p+Vector3(0,-.005,.072),.157,.133,.009,trim,false,28)
+			for i in range(7):
+				var a:float=PI*.15+PI*.70*i/6
+				var start:=p+Vector3(.016*cos(a),-.095,.101)
+				var upper:=p+Vector3(.104*cos(a),.121*sin(a),.101)
+				_tube(b,PackedVector3Array([start,start.lerp(upper,.50)+Vector3(0,0,.008),upper]),.007,trim,false,6)
+			for x in [-.075,.075]:_oval(b,p+Vector3(x,.167,.019),.039,.056,.010,trim,false,16)
+			_s(b,p+Vector3(0,-.085,.113),Vector3(.052,.042,.025),Color("#D5B477"),Vector3.ZERO,"pearl")
+		"love_letter_pouch":
+			var p:=Vector3(.013,-.02,.203)
+			_padded_envelope(b,p,primary,trim)
+		"sailor_lace_collar":
+			_collar_new(b,primary,trim,false)
+		"cloud_shawl":
+			_collar_new(b,primary,trim,true)
+		"candy_daisy_cuff","ribbon_bell_cuff":
+			var sg:float=-1.0 if slot=="wrist_left" else 1.0
+			var a:=PackedVector3Array();var q:=PackedVector3Array()
+			for i in 30:
+				var t:=TAU*i/30
+				a.append(Vector3(.235*cos(t),.236*sin(t),.035))
+				q.append(Vector3(.239*cos(t),.239*sin(t),.111))
+			_tube(b,a,.020,primary,true,7);_tube(b,q,.013,trim,true,6)
+			for i in 12:
+				var t:=TAU*i/12
+				_s(b,Vector3(.238*cos(t),.240*sin(t),.077),Vector3(.050,.050,.079),primary if i%2 else trim,Vector3.ZERO,"pearl")
+			if choice=="candy_daisy_cuff":
+				_petals(b,Vector3(sg*.26,.002,.123),.094,trim,Color("#DFB06B"),false)
+				_s(b,Vector3(sg*.26,.002,.159),Vector3(.041,.041,.032),primary,Vector3.ZERO,"pearl")
+			else:
+				_bow(b,Vector3(sg*.247,.015,.127),.167,primary,trim)
+				_s(b,Vector3(sg*.25,-.075,.134),Vector3(.072,.086,.073),trim,Vector3.ZERO,"pearl")
+				_disk(b,Vector3(sg*.25,-.106,.134),Vector3(.065,.014,.062),trim.darkened(.21))
+		"moonfelt_patch":
+			_s(b,Vector3.ZERO,Vector3(.215,.210,.046),primary)
+			_oval(b,Vector3(0,0,.021),.100,.098,.007,trim,false,28)
+			var cres:=PackedVector3Array()
+			for i in range(19):
+				var t:=.22+PI*1.47*i/18
+				cres.append(Vector3(.062*cos(t)-.009,.073*sin(t),.027))
+			_tube(b,cres,.014,trim,false,7)
+			for p in [Vector3(.035,.033,.029),Vector3(.046,-.015,.028)]:
+				_s(b,p,Vector3(.023,.023,.018),trim,Vector3.ZERO,"pearl")
+		"berry_ribbon_patch":
+			_s(b,Vector3.ZERO,Vector3(.198,.184,.046),primary)
+			_oval(b,Vector3(0,-.007,.024),.091,.078,.006,trim,false,24)
+			_s(b,Vector3(0,-.045,.030),Vector3(.135,.099,.025),primary.darkened(.09),Vector3.ZERO,"pearl")
+			for i in range(5):
+				var t:=float(i-2)*.43
+				_s(b,Vector3(.043*sin(t),.035+.025*cos(t),.029),Vector3(.079,.029,.016),Color("#95B18A"),Vector3(0,0,t+PI*.38),"pearl")
+			for p in [Vector3(-.032,-.014,.043),Vector3(.033,-.018,.043),Vector3(.004,-.058,.045)]:
+				_s(b,p,Vector3(.016,.024,.010),trim,Vector3.ZERO,"pearl")
+			_bow(b,Vector3(.041,.066,.031),.079,trim,primary)
 		"berry_beret":
 			var center:=Vector3(.09,.020,.055)
 			_disk(b,center+Vector3(0,-.012,0),Vector3(.53,.059,.45),trim)

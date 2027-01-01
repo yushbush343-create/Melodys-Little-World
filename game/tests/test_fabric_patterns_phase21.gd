@@ -65,7 +65,7 @@ func schema()->void:
 func regions()->void:
 	var eligible:=0
 	var section_count:=0
-	for def in Catalog.get_defs():
+	for def in Catalog.get_defs().filter(func(d):return not d.id.begins_with("home_")):
 		var sku:String=def.id
 		var parts:=Catalog.get_pattern_parts(sku)
 		var specs:Array=Catalog.COLOR_PARTS[sku]

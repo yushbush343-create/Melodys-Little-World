@@ -2,10 +2,11 @@ extends Node3D
 ## Transactional free-build layout: canonical room-local metre coordinates.
 ## No physics bodies are necessary for static decor. One support graph, OBB
 ## collision and navigation-clearance update are validated before publishing.
+const Finish=preload("res://core/item_finish.gd")
 const Catalog = preload("res://scene/catalog.gd")
 const FabricPatterns = preload("res://core/fabric_patterns.gd")
 const SurfaceStickers = preload("res://scene/surface_stickers.gd")
-const FLOOR := Rect2(-3.4,-2.48,6.8,4.96)
+var footprint := Rect2(-3.4,-2.48,6.8,4.96)
 const FLOOR_Y := 0.045
 const MAX_ITEMS := 256
 const HISTORY_LIMIT := 32
@@ -183,7 +184,7 @@ func _canonical(input:Array,fix_y:bool)->Dictionary:
 		if not value is Dictionary:
 			_fail("Invalid layout record"); return {}
 		var r:Dictionary=value
-		if r.size()!=11+int(r.has("part_colors"))+int(r.has("patterns"))+int(r.has("stickers")):
+		if r.size()!=11+int(r.has("part_colors"))+int(r.has("patterns"))+int(r.has("stickers"))+int(r.has("mirror"))+int(r.has("locked"))+int(r.has("finish"))+int(r.has("tray")):
 			_fail("Unknown layout fields");return {}
 		for key in ["id","catalog","support","group"]:
 			if not _ident(r.get(key),key=="group"):
@@ -195,7 +196,7 @@ func _canonical(input:Array,fix_y:bool)->Dictionary:
 				_fail("Invalid numeric transform");return {}
 		if float(r.scale)<MIN_SCALE or float(r.scale)>MAX_SCALE or float(r.variant)!=floorf(float(r.variant)) or int(r.variant) not in range(4) or not r.get("state") is bool:
 			_fail("Invalid scale, variant or interaction");return {}
-		if absf(float(r.x))>4.0 or absf(float(r.z))>3.5 or absf(float(r.y))>4.0:
+		if absf(float(r.x))>4.5 or absf(float(r.z))>3.5 or absf(float(r.y))>4.0:
 			_fail("Item outside room");return {}
 		var d:Dictionary=Catalog.get_def(r.catalog)
 		if d.is_empty():
@@ -218,6 +219,7 @@ func _canonical(input:Array,fix_y:bool)->Dictionary:
 		if not stickers is Array or (not stickers.is_empty() and not SurfaceStickers.is_valid(r.catalog,stickers)):
 			_fail("Invalid furniture stickers");return {}
 		if not stickers.is_empty():normalized["stickers"]=SurfaceStickers.canonical(r.catalog,stickers)
+		if not Finish.read(r,normalized):return {}
 		rows.append(normalized)
 		by_id[r.id]=normalized
 		defs[r.id]=d
@@ -241,7 +243,7 @@ func _canonical(input:Array,fix_y:bool)->Dictionary:
 				if d.mount!="wall":
 					_fail("Only wall decor fits here");return {}
 				var wall_yaw:=0.0 if s=="wall_back" else 90.0
-				var fixed:float=FLOOR.position.y+float(d.size.y)*r.scale*.5 if s=="wall_back" else FLOOR.position.x+float(d.size.y)*r.scale*.5
+				var fixed:float=footprint.position.y+float(d.size.y)*r.scale*.5 if s=="wall_back" else footprint.position.x+float(d.size.y)*r.scale*.5
 				if not fix_y and (absf(wrapf(r.yaw-wall_yaw,-180,180))>EPS or absf((r.z if s=="wall_back" else r.x)-fixed)>EPS):
 					_fail("Wall mount transform is not flush");return {}
 				var was:=_xz(r)
@@ -278,7 +280,7 @@ func _canonical(input:Array,fix_y:bool)->Dictionary:
 				_fail("Saved item height does not match support");return {}
 			r.y=y
 			var rect:=_rect(r,d)
-			if rect.position.x<FLOOR.position.x-EPS or rect.end.x>FLOOR.end.x+EPS or rect.position.y<FLOOR.position.y-EPS or rect.end.y>FLOOR.end.y+EPS or r.y+float(d.height)*r.scale>WALL_MAX_Y+EPS:
+			if rect.position.x<footprint.position.x-EPS or rect.end.x>footprint.end.x+EPS or rect.position.y<footprint.position.y-EPS or rect.end.y>footprint.end.y+EPS or r.y+float(d.height)*r.scale>WALL_MAX_Y+EPS:
 				_fail("Item extends outside room");return {}
 			depths[r.id]=stack_depth
 			resolved[r.id]=true;progress=true
@@ -295,6 +297,9 @@ func _canonical(input:Array,fix_y:bool)->Dictionary:
 		var da:Dictionary=defs[a.id]
 		var rect:=_rect(a,da)
 		if a.support=="floor":
+			if da.blocks_navigation:
+				for threshold in doorways:
+					if threshold.intersects(rect):return _blocked_door()
 			for fixed in static_blocks:
 				if fixed.intersects(rect):
 					_fail("Existing bedroom furniture occupies that spot");return {}
@@ -323,9 +328,10 @@ func _canonical(input:Array,fix_y:bool)->Dictionary:
 				_fail("Two items would overlap");return {}
 	return {"rows":rows,"blocks":blocks}
 
-func _make(r:Dictionary,style:String)->Node3D:
-	var prop:Node3D=Catalog.create(r.catalog,r.variant,style,r.state,r.get("part_colors",{}),r.get("patterns",{}))
+func _make(r:Dictionary,style:String,original:=false)->Node3D:
+	var prop:Node3D=Catalog.create(r.catalog,r.variant,style,r.state,r.get("part_colors",{}),r.get("patterns",{}),original)
 	if prop:
+		Finish.apply(prop,r.get("finish",0))
 		prop.name="Item_"+r.id
 		prop.position=_pos(r)
 		prop.rotation_degrees.y=r.yaw
@@ -334,13 +340,28 @@ func _make(r:Dictionary,style:String)->Node3D:
 		# is not in the live tree yet, so failure cannot partially publish an edit.
 		if r.has("stickers") and not SurfaceStickers.attach(prop,r.catalog,r.stickers):
 			prop.free()
+			if not original and str(r.catalog).begins_with("home_"):return _make(r,style,true)
 			return null
+		if r.state and Catalog.get_def(r.catalog).get("trays",1)>1:
+			_extend_tray(prop,r)
 	return prop
+
+var protected_ids:Array=[]
+var doorways:Array[Rect2]=[]
 
 func _commit(input:Array,fix_y:bool,style:String,record_history:bool)->bool:
 	var clean:=_canonical(input,fix_y)
 	if clean.is_empty(): return false
 	var rows:Array[Dictionary]=clean.rows
+	if record_history:
+		for old in _layout:
+			if old.get("locked",false):
+				var candidate=_find(rows,old.id)
+				var unlocked=old.duplicate(true)
+				unlocked.erase("locked")
+				if candidate!=old and candidate!=unlocked:return _fail("Unlock the item before changing it")
+		for id in protected_ids:
+			if _find(rows,id).is_empty():return _fail("Empty the drawer before removing it")
 	var blocks:Array[Rect2]=clean.blocks
 	if rows==_layout and style==_style:
 		last_error=""
@@ -348,7 +369,7 @@ func _commit(input:Array,fix_y:bool,style:String,record_history:bool)->bool:
 	var staged:Dictionary={}
 	for r in rows:
 		var prev:=_find(_layout,r.id)
-		if not _nodes.has(r.id) or prev.get("catalog")!=r.catalog or prev.get("variant")!=r.variant or style!=_style or prev.get("state")!=r.state or prev.get("part_colors",{})!=r.get("part_colors",{}) or prev.get("patterns",{})!=r.get("patterns",{}) or prev.get("stickers",[])!=r.get("stickers",[]):
+		if not _nodes.has(r.id) or prev.get("tray",0)!=r.get("tray",0) or prev.get("finish",0)!=r.get("finish",0) or prev.get("catalog")!=r.catalog or prev.get("variant")!=r.variant or style!=_style or prev.get("state")!=r.state or prev.get("part_colors",{})!=r.get("part_colors",{}) or prev.get("patterns",{})!=r.get("patterns",{}) or prev.get("stickers",[])!=r.get("stickers",[]):
 			var node:=_make(r,style)
 			if not node:
 				for v in staged.values(): v.free()
@@ -373,7 +394,7 @@ func _commit(input:Array,fix_y:bool,style:String,record_history:bool)->bool:
 		var n:Node3D=_nodes[r.id]
 		n.position=_pos(r)
 		n.rotation_degrees.y=r.yaw
-		n.scale=Vector3.ONE*float(r.scale)
+		n.scale=Vector3(-1 if r.get("mirror",false) else 1,1,1)*float(r.scale)
 	_layout=rows
 	_style=style
 	var keep:Array[String]=[]
@@ -549,14 +570,14 @@ func target_from_ray(camera:Camera3D,screen:Vector2,catalog:String="")->Dictiona
 	if spec.mount=="wall":
 		for wall in ["wall_back","wall_left"]:
 			var axis:=2 if wall=="wall_back" else 0
-			var h:=FLOOR.position.y if axis==2 else FLOOR.position.x
+			var h:=footprint.position.y if axis==2 else footprint.position.x
 			var q:Variant=_plane_hit(o,d,axis,h)
-			if q is Vector3 and q.y>=WALL_MIN_Y and q.y<=WALL_MAX_Y and q.x>=FLOOR.position.x-EPS and q.x<=FLOOR.end.x+EPS and q.z>=FLOOR.position.y-EPS and q.z<=FLOOR.end.y+EPS:
+			if q is Vector3 and q.y>=WALL_MIN_Y and q.y<=WALL_MAX_Y and q.x>=footprint.position.x-EPS and q.x<=footprint.end.x+EPS and q.z>=footprint.position.y-EPS and q.z<=footprint.end.y+EPS:
 				var t:float=o.distance_to(q)
 				if t<best: p=q;support=wall;best=t
 	else:
 		p=_plane_hit(o,d,1,FLOOR_Y)
-		if p is Vector3 and FLOOR.has_point(Vector2(p.x,p.z)):
+		if p is Vector3 and footprint.has_point(Vector2(p.x,p.z)):
 			best=o.distance_to(p);support="floor"
 		if spec.mount=="table":
 			var ignore_ids:Array[String]=[]
@@ -602,8 +623,8 @@ func move_selected(to:Vector3,support:String="")->bool:
 		var spec:Dictionary=Catalog.get_def(anchor.catalog)
 		var wall_yaw:=0.0 if effective=="wall_back" else 90.0
 		wall_turn=wall_yaw-float(anchor.yaw)
-		if effective=="wall_back":target.z=FLOOR.position.y+float(spec.size.y)*float(anchor.scale)*.5
-		else:target.x=FLOOR.position.x+float(spec.size.y)*float(anchor.scale)*.5
+		if effective=="wall_back":target.z=footprint.position.y+float(spec.size.y)*float(anchor.scale)*.5
+		else:target.x=footprint.position.x+float(spec.size.y)*float(anchor.scale)*.5
 	var delta:=target-center
 	var rows:=get_layout()
 	for r in rows:
@@ -802,6 +823,10 @@ func add_sticker_from_ray(camera:Camera3D,screen:Vector2,kind:String,color:Strin
 		if other==id:continue
 		var blocker:Dictionary=SurfaceStickers.hit_ray(_nodes[other],origin,direction,float(picked.distance)-EPS)
 		if not blocker.is_empty():return _fail("Another belonging covers that spot")
+	if picked.section=="Drawer" and r.state:
+		var def=Catalog.get_def(r.catalog)
+		if def.get("trays",1)>1 and int(picked.p[1]*def.trays/def.height)==r.get("tray",0):
+			picked.p[2]-=.19
 	records.append({"id":_next_sticker_id(records),"kind":kind,"color":color,"size":size,"angle":angle,
 		"section":picked.section,"p":picked.p,"n":picked.n})
 	return _save_stickers(rows,r,records)
@@ -872,3 +897,125 @@ func redo()->bool:
 
 func can_undo()->bool: return not _undo.is_empty()
 func can_redo()->bool: return not _redo.is_empty()
+
+var copied_finish:Dictionary={}
+func finish_action(action:String,index:=0)->bool:
+	var rows=get_layout()
+	if action=="room_finish":
+		for item in rows:
+			if not item.get("locked",false):item.finish=index
+		return _edit(rows)
+	if _selected.size()!=1:return _fail("Select a single item")
+	var r=_find(rows,_selected[0])
+	match action:
+		"lock":r.locked=not r.get("locked",false)
+		"mirror":r.mirror=not r.get("mirror",false)
+		"finish":r.finish=index
+		"copy_finish":
+			copied_finish=r.duplicate(true)
+			return true
+		"paste_finish":
+			if copied_finish.is_empty():return _fail("Copy an appearance first")
+			r.variant=copied_finish.variant
+			r.finish=copied_finish.get("finish",0)
+			for field in ["part_colors","patterns"]:
+				if r.catalog==copied_finish.catalog:
+					r[field]=copied_finish.get(field,{}).duplicate(true)
+		"reset_finish":
+			for field in ["finish","patterns","part_colors","stickers"]:r.erase(field)
+			r.variant=0
+		_:return false
+	return _edit(rows)
+
+
+func _blocked_door()->Dictionary:
+	_fail("Keep the doorway clear")
+	return {}
+
+func fits_doors(rows:Array,thresholds:Array[Rect2])->bool:
+	for item in rows:
+		var spec=Catalog.get_def(item.catalog)
+		if spec.is_empty():return false
+		if not spec.blocks_navigation or item.support!="floor":continue
+		var rect=_rect(item,spec)
+		for threshold in thresholds:
+			if threshold.intersects(rect):return false
+	return true
+
+var ghost:Node3D
+var ghost_material:StandardMaterial3D
+
+func clear_preview():
+	if is_instance_valid(ghost):
+		ghost.free()
+		ghost=null
+
+func preview_item(camera:Camera3D,screen:Vector2,sku:String):
+	var target=target_from_ray(camera,screen,sku)
+	if target.is_empty():
+		clear_preview()
+		return
+	if not is_instance_valid(ghost) or ghost.get_meta("catalog_id")!=sku:
+		clear_preview()
+		ghost=Catalog.create(sku)
+		if not ghost:return
+		ghost_material=StandardMaterial3D.new()
+		ghost_material.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+		for child in ghost.get_children():
+			if child is MeshInstance3D:
+				child.material_override=ghost_material
+				child.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(ghost)
+	var point=_snap_position(_to_room(target.position),target.support)
+	var rows=get_layout()
+	rows.append({"id":"preview","catalog":sku,"x":point.x,"y":point.y,"z":point.z,"yaw":0.,"scale":1.,"variant":0,"support":target.support,"group":"","state":false})
+	var previous=last_error
+	var result=_canonical(rows,true)
+	last_error=previous
+	ghost.position=point if result.is_empty() else _pos(result.rows.back())
+	ghost.rotation_degrees.y=90 if target.support=="wall_left" else 0
+	ghost_material.albedo_color=Color("#ea5a7199") if result.is_empty() else Color("#65cca9bc")
+
+func capture_palette()->Array:
+	var info=get_selected_info()
+	var palette=[]
+	for part in info.get("color_parts",[]):
+		if part.id=="bulb":continue
+		palette.append(info.part_colors.get(part.id,part.default))
+		if palette.size()==6:break
+	return palette
+
+func apply_palette(palette:Array,whole:bool)->bool:
+	if palette.is_empty():return false
+	var rows=get_layout()
+	for item in rows:
+		if not whole and item.id not in _selected:continue
+		if item.get("locked",false):continue
+		var colors={}
+		for part in Catalog.get_color_parts(item.catalog,item.variant):
+			if part.id!="bulb":colors[part.id]=palette[colors.size()%palette.size()]
+		item.part_colors=colors
+	return _edit(rows)
+
+
+# Chest faces and their trays occupy disjoint height bands. Copy the instance
+# mesh so a second chest with the same SKU remains closed and independently dyed.
+func _extend_tray(prop:Node3D,row:Dictionary):
+	var drawer:MeshInstance3D=prop.get_node("Drawer")
+	var spec=Catalog.get_def(row.catalog)
+	var step:float=spec.height/spec.trays
+	var selected=int(row.get("tray",0))
+	var arrays=drawer.mesh.surface_get_arrays(0)
+	var vertices:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+	for i in vertices.size():
+		if int(vertices[i].y/step)==selected:vertices[i].z+=.19
+	arrays[Mesh.ARRAY_VERTEX]=vertices
+	var mesh=ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	drawer.mesh=mesh
+	drawer.position.z=0
+	for patch in drawer.get_children():
+		if not patch.has_meta(SurfaceStickers.MARK):continue
+		for sticker in row.get("stickers",[]):
+			if sticker.id==patch.get_meta(SurfaceStickers.MARK) and int(sticker.p[1]/step)==selected:
+				patch.position.z+=.19

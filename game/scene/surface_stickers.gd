@@ -71,7 +71,7 @@ static func is_valid(sku:String, raw:Variant) -> bool:
    if typeof(r[field])!=TYPE_STRING: return false
   if not _id_ok(r.id) or seen.has(r.id) or not r.kind in KINDS or not r.section in SECTIONS: return false
   seen[r.id] = true
-  if r.section=="Drawer" and def.interactive!="drawer": return false
+  if r.section=="Drawer" and def.interactive not in ["drawer","fold","blind","curtain","window"]: return false
   if r.section=="Bulb" and def.interactive!="lamp": return false
   if not _vec_ok(r.p) or not _vec_ok(r.n) or not _number(r.angle) or not _number(r.size): return false
   var p := _vec(r.p)
@@ -205,10 +205,10 @@ static func _anchor(mesh:Mesh,p:Vector3,n:Vector3)->Dictionary:
 
 ## For disk recovery only: a plausible but empty interior point must not hide
 ## a good backup. Appearance/patterns change materials, never base topology.
-static func valid_anchors(sku:String,stickers:Variant) -> bool:
+static func valid_anchors(sku:String,stickers:Variant,original:=false) -> bool:
  if not is_valid(sku,stickers): return false
  if stickers.is_empty(): return true
- var item:=Catalog.create(sku)
+ var item:=Catalog.create(sku,0,"plush",false,{},{},original)
  if item==null: return false
  var ok:=true
  for r in stickers:
@@ -217,6 +217,7 @@ static func valid_anchors(sku:String,stickers:Variant) -> bool:
    ok=false
    break
  item.free()
+ if not ok and not original and sku.begins_with("home_"):return valid_anchors(sku,stickers,true)
  return ok
 
 static func _leader(parent:Array[int],index:int)->int:

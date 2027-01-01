@@ -221,16 +221,16 @@ func run()->void:
 		hud.open_phase2("cameras")
 		await process_frame
 		verify()
-		check(button("first").disabled and button("third").disabled,"edit prevents follow camera")
+		check(button("first").disabled and button("third").disabled and button("free").disabled,"edit prevents follow camera")
 		hud.close_menu()
 		hud.set_editing(false)
-		for view in ["dollhouse","overhead","first","third"]:
+		for view in ["dollhouse","overhead","free","first","third"]:
 			hud.open_phase2("cameras")
 			await process_frame
 			verify()
 			press(button(view))
 			check(calls[-1]==["view",view] and not hud.is_menu_open(),"actual camera signal "+view)
-		check(hud._current_view=="third","fourth camera state retained")
+		check(hud._current_view=="third","third person camera state retained")
 		hud.open_phase2("cozy")
 		await process_frame
 		verify()

@@ -16,6 +16,8 @@ var _selected_world := ""
 var _context: Dictionary = {}
 var _mode := ""
 var _category := "All"
+var _filter_key:="category"
+var _choosing:=false
 var _favorite_only := false
 var _search := ""
 var _field: LineEdit
@@ -87,6 +89,7 @@ func _clear_panel() -> void:
 		child.queue_free()
 	_buttons.clear()
 	_entry_rows.clear()
+	_preview_cards.clear()
 	_body_controls.clear()
 	_title = null
 	_heading_mark = null
@@ -158,7 +161,7 @@ func _rebuild() -> void:
 			_header("Fabric & furniture")
 			_field = _line_edit("Search items",_search)
 			_field.text_changed.connect(func(value): _search=value; _refresh_catalog())
-			_button("category",_category,"Cycle catalog category",_cycle_category)
+			_button("category",_category,"Filter by category, collection, color or material",_choose_filter)
 			_button("favorites","Favorites","Show favorite catalog items",func():
 				get_viewport().set_input_as_handled()
 				_favorite_only = not _favorite_only
@@ -173,8 +176,8 @@ func _rebuild() -> void:
 			_field = _line_edit("World name","")
 			_field.max_length = 48
 			_button("template","Blank bedroom","Choose new world template",func():
-				_template="furnished" if _template=="blank" else "blank"
-				_buttons["template"].text="Blank bedroom" if _template=="blank" else "Furnished")
+				_template={"blank":"furnished","furnished":"cottage","cottage":"blank"}[_template]
+				_buttons["template"].text={"blank":"Blank bedroom","furnished":"Furnished","cottage":"Cottage"}[_template])
 			_make_scroll()
 			_button("prev","Up","Scroll previous worlds",func(): _scroll(-1))
 			_button("next","Down","Scroll more worlds",func(): _scroll(1))
@@ -291,20 +294,39 @@ func _clear_list() -> void:
 		_list.remove_child(child)
 		child.queue_free()
 	_entry_rows.clear()
+	_preview_cards.clear()
 
 func _categories() -> Array[String]:
-	var names: Array[String] = ["All"]
+	var names: Array[String] = ["All","Recent"]
 	for d in _defs:
 		var c := str(d.get("category","Other"))
 		if not c in names:
 			names.append(c)
 	return names
 
-func _cycle_category() -> void:
+func _choose_filter() -> void:
 	get_viewport().set_input_as_handled()
-	var names := _categories()
-	_category = names[(names.find(_category)+1)%names.size()]
-	_refresh_catalog()
+	if _choosing:
+		_refresh_catalog()
+		return
+	_choosing=true
+	_clear_list()
+	_buttons["category"].text="Back to items"
+	_status.text="Choose one filter"
+	var available={}
+	for key in ["category","collection","hue","material"]:
+		for d in _defs:
+			if d.has(key):available[d[key]]=key
+	for tag in ["All","Recent"]+available.keys():
+		var label:String=available.get(tag,"").capitalize()
+		var pick=_list_button((label+" · " if not label.is_empty() else "")+tag,tag,func():
+			_category=tag
+			_filter_key=available.get(tag,"category")
+			_refresh_catalog(),tag==_category)
+		pick.clip_text=true
+		pick.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		_list.add_child(pick)
+	_scroller.scroll_vertical=0
 
 # Native ScrollContainer mouse-drag emulation is deliberately off. Track
 # genuine screen drags in the list, suppress the button release only when
@@ -340,10 +362,11 @@ func _scroll(dir:int) -> void:
 func _catalog_matches(d:Dictionary) -> bool:
 	if _favorite_only and not str(d.get("id","")) in _favorites:
 		return false
-	if _category!="All" and str(d.get("category",""))!=_category:
+	if _category=="Recent" and d.id not in _recent:return false
+	if _category not in ["All","Recent"] and str(d.get(_filter_key,""))!=_category:
 		return false
 	var needle := _search.strip_edges().to_lower()
-	return needle.is_empty() or needle in (str(d.get("name",""))+" "+str(d.get("id",""))+" "+str(d.get("category",""))+" "+str(d.get("mount",""))).to_lower()
+	return needle.is_empty() or needle in (str(d.get("name",""))+" "+str(d.get("id",""))+" "+str(d.get("category",""))+" "+str(d.get("mount",""))+" "+str(d.get("collection",""))+" "+str(d.get("hue",""))+" "+str(d.get("material",""))).to_lower()
 
 func _list_button(text:String,hint:String,fn:Callable,active:bool=false) -> Button:
 	var v := Button.new()
@@ -384,7 +407,7 @@ func _catalog_label(parent:Control,text:String,font_size:int,color:Color,top:flo
 func _catalog_card(item:Button,d:Dictionary,title:String,mount:String) -> void:
 	# An actual model thumbnail sits on a little sewn paper swatch. The whole
 	# item still has one accessible hit target; all child visuals ignore touch.
-	item.icon=_motif(d)
+	item.icon=_icons.get(d.id) if d.has("collection") else _motif(d)
 	item.expand_icon=true
 	item.add_theme_constant_override("icon_max_width",48)
 	for state in ["icon_normal_color","icon_hover_color","icon_pressed_color","icon_focus_color","icon_hover_pressed_color"]:
@@ -404,6 +427,7 @@ func _catalog_card(item:Button,d:Dictionary,title:String,mount:String) -> void:
 	patch.size=Vector2(60,66)
 	var art:=TextureRect.new()
 	art.texture=item.icon
+	if d.has("collection") and item.icon==null:_preview_cards[d.id]=art
 	art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	art.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -414,8 +438,8 @@ func _catalog_card(item:Button,d:Dictionary,title:String,mount:String) -> void:
 	var interactive:=str(d.get("interactive","none"))
 	var feature:=""
 	if interactive=="lamp": feature=" · Lights up"
-	elif interactive=="drawer": feature=" · Opens"
-	var placement:="On "+mount.to_lower()+feature
+	elif interactive!="none": feature=" · Opens"
+	var placement:=str(d.get("collection","On "+mount.to_lower()))+feature
 	var dimensions:="%.2f x %.2f m"%[size.x,size.y] if size.x>0 and size.y>0 else "Original furnishing"
 	_catalog_label(item,title,15,INK,6,23).name="ItemName"
 	_catalog_label(item,placement,12,MUTED,30,19).name="ItemPlacement"
@@ -427,8 +451,9 @@ func _refresh_catalog() -> void:
 	if not is_instance_valid(_list):
 		return
 	_clear_list()
+	_choosing=false
 	_buttons["category"].text = "All categories" if _category=="All" else _category
-	_buttons["category"].accessibility_name="Category: "+_category+". Tap to cycle."
+	_buttons["category"].accessibility_name="Category: "+_category+". Tap to filter."
 	_buttons["favorites"].text = "Kept only" if _favorite_only else "All items"
 	_buttons["favorites"].accessibility_name="Show only kept items" if not _favorite_only else "Show all items"
 	_style(_buttons["favorites"],_favorite_only)
@@ -447,6 +472,9 @@ func _refresh_catalog() -> void:
 		var item:=_list_button(title+"  ·  "+mount,"Add "+title+" ("+mount+")",func():
 			get_viewport().set_input_as_handled()
 			dismiss()
+			_recent.erase(id)
+			_recent.push_front(id)
+			if _recent.size()>20:_recent.pop_back()
 			catalog_item_requested.emit(id))
 		_catalog_card(item,d,title,mount)
 		item.alignment=HORIZONTAL_ALIGNMENT_LEFT
@@ -560,6 +588,7 @@ func _refresh_tools() -> void:
 	var has_selection:=selected>0
 	var has_pending:=not str(_context.get("pending_label","")).is_empty() or bool(_context.get("moving",false))
 	var multi:=bool(_context.get("multi",false))
+	_tool_row(["cottage"],["Cottage map, finishes & storage"],[true])
 	_tool_row(["move","redo"],["Move item","Redo"],[has_selection,bool(_context.get("can_redo",false))])
 	_tool_section("How it moves")
 	_tool_row(["rotate_step","snap"],["Rotate: %d°" % roundi(float(_context.get("rotate_step",45))),"Snap: "+str(_context.get("snap_mode","grid")).capitalize()],[true,true])
@@ -569,6 +598,9 @@ func _refresh_tools() -> void:
 	_tool_row(["snap_step","multi"],["Grid: %.2f" % float(_context.get("snap_step",.1)),"Multi: "+("on" if multi else "off")],[true,true])
 	_tool_row(["group","ungroup"],["Group","Ungroup"],[selected>1,has_selection])
 	_tool_section("Finishing touches")
+	_tool_row(["lock","mirror"],["Lock / unlock","Mirror"],[selected==1,selected==1])
+	_tool_row(["copy_finish","paste_finish"],["Copy look","Paste look"],[selected==1,selected==1])
+	_tool_row(["reset_finish"],["Reset appearance"],[selected==1])
 	if selected==1 and not _context.get("color_parts",[]).is_empty():
 		var colors:=_list_button("Color threads","Change selected item's individual part colors",func():
 			get_viewport().set_input_as_handled()
@@ -666,3 +698,20 @@ func _motif(d:Dictionary) -> Texture2D:
 	var texture:=ImageTexture.create_from_image(img)
 	_icons[id]=texture
 	return texture
+
+const Thumb=preload("res://ui/cottage_preview.gd")
+var _recent:Array[String]=[]
+var _preview_cards:Dictionary={}
+
+func _process(_delta:float):
+	if not visible or _mode!="catalog" or not is_instance_valid(_scroller):return
+	var visible_area=_scroller.get_global_rect()
+	for id in _preview_cards:
+		var art:TextureRect=_preview_cards[id]
+		if not art.get_global_rect().intersects(visible_area):continue
+		var tex=ImageTexture.create_from_image(Thumb.render(id))
+		_icons[id]=tex
+		art.texture=tex
+		_entry_rows[id][0].icon=tex
+		_preview_cards.erase(id)
+		break

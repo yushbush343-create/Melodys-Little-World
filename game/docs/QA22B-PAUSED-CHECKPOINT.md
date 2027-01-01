@@ -1,0 +1,9 @@
+# QA22B — unreleased working checkpoint
+
+Owner requested standing-first defaults, direct Animate menu accessible across all camera views, and optional independent random idle, emote and movement choices during autonomous mode. Later the owner clarified that the ten model designs must be fundamentally distinct, not recolors or slightly changed ears, and none should share a forced central strawberry or identical pose. The owner requested research and planning before rebuilding. The QA22B correction is preserved, **not a released APK, and not a public Git commit**. The project stays paused at the redesign approval gate.
+
+Read the separate private Character Collection Research and Plan. The currently existing QA22B silhouettes still share the original body and strawberry, so do not present those prior standing renders as redesigned assets. No further implementation until the owner approves.
+
+Baseline QA22 source/packed 29,036 / 29,035 assertions green across 37 suites, signed APK deliberately undelivered. QA22B targeted Main integration 76, motion 251, legacy character 44, UI total 17,255, live matrix 1,776, storage and runtime 607; zero errors in their final isolated runs. Full final QA22B export/regression not run. Minor bakery skip cloth/toe proxy overlap remains; do not claim zero clipping. Original full-detail source GLB unchanged. Original asset/model, QA APK, visual proofs, local worlds and signing material remain private. Only approved source and docs may be public.
+
+Current code is standing/default upright, per-world manual preferences and sparse autonomy booleans; transient random actions do not overwrite persistent selections. Preserve user-authored independent settings and v2–v4 readers. A new full varied actual body/hood topology, open-paw poses, optional props, expanded mix/match wardrobe and per-look local slots are PLAN ONLY.

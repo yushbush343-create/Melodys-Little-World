@@ -39,8 +39,8 @@ func _initialize()->void:
 	call_deferred("run")
 func run()->void:
 	var baseline:Dictionary=JSON.parse_string(BASELINE_JSON)
-	ck(Catalog.get_defs().size()==40 and baseline.size()==40,"all archived SKUs accounted")
-	for def in Catalog.get_defs():
+	ck(Catalog.get_defs().filter(func(d):return not d.id.begins_with("home_")).size()==40 and baseline.size()==40,"all archived SKUs accounted")
+	for def in Catalog.get_defs().filter(func(d):return not d.id.begins_with("home_")):
 		var sku:String=def.id
 		var schema:=Catalog.get_color_parts(sku)
 		ck(schema.size()>=3,"multiple named real parts "+sku)

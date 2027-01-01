@@ -9,7 +9,7 @@ const PROP_IDS := ["berry_cushion","honey_basket","ribbon_stool"]
 const MAX_DEPTH := 12
 const MAX_VALUES := 4096
 const BOOL_SETTINGS := ["shadows","lighting","effects","reduced_motion","audio","haptics","diagnostics"]
-const PRESETS := ["high","balanced","battery","custom"]
+const PRESETS := preload("res://core/graphics.gd").PRESETS
 
 var last_status := "missing"
 var _path: String
@@ -85,12 +85,18 @@ func _validated(data: Dictionary) -> Dictionary:
 		return {}
 	if not (fps is int or fps is float) or (fps != 30 and fps != 60):
 		return {}
-	if not (scale_factor is int or scale_factor is float) or (scale_factor != 0.65 and scale_factor != 0.8 and scale_factor != 1.0):
+	if not (scale_factor is int or scale_factor is float) or float(scale_factor) not in preload("res://core/graphics.gd").SCALES:
 		return {}
 	var volume: Variant = settings.get("volume")
 	if not _number(volume) or volume < 0.0 or volume > 1.0:
 		return {}
 	var canonical := {"preset":preset,"fps":int(fps),"scale":float(scale_factor),"volume":float(volume)}
+	if settings.has("physics"):
+		if not settings.physics is bool:return {}
+		canonical["physics"]=settings.physics
+	if settings.has("msaa"):
+		if not settings.msaa is bool:return {}
+		if settings.msaa and scale_factor==1.0:canonical["msaa"]=true
 	for key in BOOL_SETTINGS:
 		if not settings.get(key) is bool:
 			return {}

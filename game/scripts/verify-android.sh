@@ -18,7 +18,7 @@ grep -Fxq 'Verified using v2 scheme (APK Signature Scheme v2): true' <<<"$sig"
 grep -Fxq 'Verified using v3 scheme (APK Signature Scheme v3): true' <<<"$sig"
 "$tools/zipalign" -c -P 16 4 "$apk"
 badging="$("$tools/aapt" dump badging "$apk")"
-grep -Fq "package: name='dev.melodyslittleworld.personal.qa21' versionCode='7' versionName='0.3.1-qa21'" <<<"$badging"
+grep -Fq "package: name='dev.melodyslittleworld.personal.qa22b' versionCode='33' versionName='0.3.27-qa22b'" <<<"$badging"
 grep -Fxq "native-code: 'arm64-v8a'" <<<"$badging"
 grep -Fxq "targetSdkVersion:'36'" <<<"$badging"
 grep -Fxq "sdkVersion:'24'" <<<"$badging"
@@ -62,6 +62,7 @@ with ZipFile(p) as z:
     for notice in notices:
         assert len(z.read('assets/'+notice))>100,'missing/empty notice '+notice
     assert not any(k.startswith(('assets/tests/','assets/scene/qa_', 'assets/ui/tests/')) for k in n), 'QA source file included'
+    assert not any(k.startswith(('assets/scripts/','assets/qa_visual','assets/qa_viewport')) for k in n), 'QA-only harness leaked into production'
     assert all(not k.endswith(('.keystore','.jks','.idsig','.apk')) for k in n),'unexpected nested build file'
     assert all('bluebell' not in k.lower() for k in n),'old original character accidentally included'
     def exact_import(rel,suffix):
@@ -97,8 +98,8 @@ with ZipFile(p) as z:
     print('Catalog atlas and all four material previews match fresh source import stamps and packed bytes.')
     for shader in ('room_clay.gdshader','room_anime.gdshader','room_toy.gdshader','fabric_ink.gdshader','fabric_ink_toon.gdshader','fabric_ink.gdshaderinc'):
         assert any(shader in k for k in n),'missing visual style shader '+shader
-    for script in ('scene/wardrobe','scene/wardrobe_accessories','core/fabric_patterns','scene/surface_stickers','scene/wardrobe_garments','ui/stitch_canvas','ui/stitch_studio'):
-        assert any('assets/'+script+suffix in n for suffix in ('.gdc','.gd')),'missing QA21 runtime '+script
+    for script in ('scene/wardrobe','scene/wardrobe_accessories','core/fabric_patterns','scene/surface_stickers','scene/wardrobe_garments','ui/stitch_canvas','ui/stitch_studio','scene/character_motion','scene/character_collection','ui/character_studio'):
+        assert any('assets/'+script+suffix in n for suffix in ('.gdc','.gd')),'missing required runtime '+script
     for clip in ('breeze','invalid','pet','place','select'):
         assert any(k.startswith('assets/.godot/imported/'+clip+'.wav-') and k.endswith('.sample') for k in n),'packaged audio missing '+clip
     for font in ('Fraunces','Nunito'):

@@ -1,6 +1,7 @@
 extends Node
 ## Rendering presets are deliberately independent of the character asset and geometry.
-const PRESETS := ["high","balanced","battery","custom"]
+const PRESETS := ["high","balanced","battery","ultra","custom"]
+const SCALES := [0.65,0.8,1.0,1.5,2.0]
 const BOOL_KEYS := ["shadows","lighting","effects","reduced_motion","audio","haptics","diagnostics"]
 const SAMPLE_LIMIT := 180
 
@@ -17,14 +18,14 @@ var _last_tick := 0
 var _options: Dictionary = default_options()
 
 static func default_options() -> Dictionary:
-	return {"preset":"high","fps":60,"scale":1.0,"shadows":true,"lighting":true,"effects":true,
+	return {"preset":"balanced","fps":60,"scale":1.0,"shadows":true,"lighting":true,"effects":false,
 		"reduced_motion":false,"audio":true,"volume":0.7,"haptics":false,"diagnostics":false}
 
 static func preset_options(preset: String) -> Dictionary:
 	var result := default_options()
 	match preset:
-		"balanced":
-			result.merge({"preset":"balanced","scale":0.8,"effects":false}, true)
+		"high","ultra":
+			result.merge({"preset":preset,"scale":1.5 if preset=="ultra" else 1.0,"effects":true},true)
 		"battery":
 			result.merge({"preset":"battery","fps":30,"scale":0.65,"shadows":false,"effects":false}, true)
 		"custom":
@@ -43,16 +44,16 @@ func setup(room: Node3D) -> void:
 
 func apply(options: Dictionary) -> Dictionary:
 	# Inputs are effective fields; if only a preset is supplied, use its defaults.
-	var preset: Variant = options.get("preset","high")
+	var preset: Variant = options.get("preset","balanced")
 	if not preset is String or not preset in PRESETS:
-		preset = "high"
+		preset = "balanced"
 	var normalized := preset_options(preset)
 	var fps: Variant = options.get("fps",normalized.fps)
 	if typeof(fps) == TYPE_INT and fps in [30,60]:
 		normalized.fps = fps
 	var scale: Variant = options.get("scale",normalized.scale)
 	if (scale is float or scale is int) and is_finite(float(scale)):
-		for allowed in [0.65,0.8,1.0]:
+		for allowed in SCALES:
 			if is_equal_approx(float(scale),allowed):
 				normalized.scale = allowed
 	var volume: Variant = options.get("volume",normalized.volume)
@@ -61,6 +62,9 @@ func apply(options: Dictionary) -> Dictionary:
 	for key in BOOL_KEYS:
 		if options.has(key) and typeof(options[key]) == TYPE_BOOL:
 			normalized[key] = options[key]
+	if options.get("physics") is bool:normalized["physics"]=options.physics
+	if options.get("msaa") is bool and options.msaa and normalized.scale==1.0:
+		normalized["msaa"]=true
 	_options = normalized
 	Engine.max_fps = _options.fps
 	if is_instance_valid(_room):
@@ -70,8 +74,8 @@ func apply(options: Dictionary) -> Dictionary:
 			vp.scaling_3d_scale = _options.scale
 			# High, Balanced and Battery all render original full-resolution mesh.
 			vp.mesh_lod_threshold = 0.0
-			# Keep MSAA off: sub-native scale + MSAA has caused a Mali memory leak.
-			vp.msaa_3d = Viewport.MSAA_DISABLED
+			# Native only. Sub-native MSAA can leak memory on Mali GPUs.
+			vp.msaa_3d = Viewport.MSAA_2X if _options.get("msaa",false) else Viewport.MSAA_DISABLED
 		if is_instance_valid(_sun):
 			_sun.shadow_enabled = _options.shadows
 			_sun.light_energy = 0.55 if _options.lighting else 0.0

@@ -8,14 +8,12 @@ signal closed
 signal worlds_requested
 signal styles_requested
 signal wardrobe_requested
+signal character_requested
 signal cameras_requested
 signal cozy_requested
 
-const PRESETS := {
-	"high": {"fps": 60, "scale": 1.0, "shadows": true, "lighting": true, "effects": true},
-	"balanced": {"fps": 60, "scale": 0.8, "shadows": true, "lighting": true, "effects": false},
-	"battery": {"fps": 30, "scale": 0.65, "shadows": false, "lighting": true, "effects": false},
-}
+const Graphics=preload("res://core/graphics.gd")
+const PRESETS := ["ultra","high","balanced","battery"]
 const PAPER := Color("#fff6e8")
 const INK := Color("#47283c")
 const MUTED := Color("#705161")
@@ -204,11 +202,15 @@ func _render() -> void:
 	_panel.add_child(_heading_mark)
 	if _page == "home":
 		_row([_title, _button("close", "Close", "Return to the room", dismiss)], 0, [2.4, 1])
-		_row([_button("resume", "Return to room", "Return to your room", dismiss, true),
+		_row([_button("resume", "Return", "Return to your room", dismiss, true),
 			_button("wardrobe", "Wardrobe", "Customize Melody", func():
 				get_viewport().set_input_as_handled()
 				dismiss()
-				wardrobe_requested.emit())], 1)
+				wardrobe_requested.emit()),
+			_button("character", "Character", "Open Melody’s Character Studio", func():
+				get_viewport().set_input_as_handled()
+				dismiss()
+				character_requested.emit())], 1)
 		_row([_button("arrange", "Arrange room" if not _editing else "Keep arranging",
 			"Edit movable room items", func():
 				dismiss()
@@ -242,22 +244,23 @@ func _render() -> void:
 			_button("tab_details", "Details", "Rendering detail toggles", func(): _navigate("details"), _page == "details"),
 			_button("tab_comfort", "Comfort", "Audio, motion and touch", func(): _navigate("comfort"), _page == "comfort")], 1)
 		if _page == "graphics":
-			_row([_button("high", "High", "High graphics preset", func(): _preset("high")),
-				_button("balanced", "Balanced", "Balanced graphics preset", func(): _preset("balanced")),
-				_button("battery", "Battery", "Battery graphics preset", func(): _preset("battery"))], 2)
+			_row([_button("battery", "Low", "Battery saver", func(): _preset("battery")),
+				_button("balanced", "Medium", "Medium graphics preset", func(): _preset("balanced")),
+				_button("high", "High", "Native resolution with 2× MSAA", func(): _preset("high")),
+				_button("ultra","Ultra","150% rendering",func():_preset("ultra"))],2,[.85,1.24,.93,.98])
 			_row([_button("fps", "", "Toggle frame rate cap", _fps), _button("scale", "", "Cycle rendering resolution", _scale)], 3)
 			_status = _label("")
 			_row([_status], 4)
 		elif _page == "details":
 			_row([_toggle_button("shadows", "Toggle shadows"), _toggle_button("lighting", "Toggle lighting")], 2)
 			_row([_toggle_button("effects", "Toggle visual effects"), _toggle_button("diagnostics", "Toggle live diagnostics")], 3)
-			_status = _label("Geometry and model detail never change.")
-			_row([_status], 4)
+			_status = _label("")
+			_row([_toggle_button("msaa","2× edge smoothing at native resolution"),_status],4)
 		else:
 			_row([_toggle_button("reduced_motion", "Toggle reduced motion"), _toggle_button("audio", "Toggle audio")], 2)
 			_row([_toggle_button("haptics", "Toggle haptics"), _button("volume", "", "Cycle audio volume", _cycle_volume)], 3)
-			_status = _label("Sound and vibration are optional.")
-			_row([_status], 4)
+			_status = _label("Toys bounce and roll")
+			_row([_toggle_button("physics", "Toggle toy physics"), _status], 4)
 	_refresh()
 	_relayout()
 
@@ -265,14 +268,16 @@ func _toggle_button(key: String, hint: String) -> Button:
 	return _button(key, "", hint, func(): _toggle(key))
 
 func _preset(name: String) -> void:
-	for key in PRESETS[name]:
-		_settings[key] = PRESETS[name][key]
+	var profile=Graphics.preset_options(name)
+	for key in ["fps","scale","shadows","lighting","effects"]:
+		_settings[key]=profile[key]
+	_settings.msaa=name=="high"
 	_settings["preset"] = name
 	_emit()
 
 func _toggle(key: String) -> void:
 	_settings[key] = not bool(_settings[key])
-	if key in ["shadows", "lighting", "effects"]:
+	if key in ["shadows", "lighting", "effects","msaa"]:
 		_settings["preset"] = "custom"
 	_emit()
 
@@ -283,7 +288,8 @@ func _fps() -> void:
 
 func _scale() -> void:
 	var scale := float(_settings["scale"])
-	_settings["scale"] = 0.65 if is_equal_approx(scale,1.0) else (0.8 if is_equal_approx(scale,0.65) else 1.0)
+	_settings["scale"] = Graphics.SCALES[(Graphics.SCALES.find(scale)+1)%Graphics.SCALES.size()]
+	_settings.msaa=false
 	_settings["preset"] = "custom"
 	_emit()
 
@@ -308,18 +314,23 @@ func _refresh() -> void:
 			_buttons[name].accessibility_name = _buttons[name].text + (" selected" if preset == name else " graphics preset")
 		_buttons["fps"].text = "%d FPS cap" % int(_settings["fps"])
 		_buttons["scale"].text = "%d%% resolution" % roundi(float(_settings["scale"]) * 100)
-		_status.text = ("Custom graphics" if preset == "custom" else preset.capitalize() + " profile") + " · same model detail"
+		var pixels=Vector2(get_viewport().size)*float(_settings.scale)
+		_status.text="3D target  %d × %d"%[roundi(pixels.x),roundi(pixels.y)]
 	elif _page == "details":
+		_buttons.msaa.disabled=float(_settings.scale)!=1.
+		_toggle_caption("msaa","2× MSAA")
+		_status.text="Needs 100%" if _buttons.msaa.disabled else "Smooth edges"
 		for key in ["shadows", "lighting", "effects", "diagnostics"]:
 			_toggle_caption(key, key.capitalize())
 	else:
 		_toggle_caption("reduced_motion", "Less motion")
 		_toggle_caption("audio", "Audio")
+		_toggle_caption("physics", "Toy physics")
 		_toggle_caption("haptics", "Haptics")
 		_buttons["volume"].text = "%d%% volume" % roundi(float(_settings.get("volume",0.7)) * 100)
 
 func _toggle_caption(key: String, label: String) -> void:
-	var value := bool(_settings[key])
+	var value := bool(_settings.get(key,false))
 	var b: Button = _buttons[key]
 	b.text = "%s: %s" % [label, "On" if value else "Off"]
 	b.accessibility_name = b.text + ", toggle"
