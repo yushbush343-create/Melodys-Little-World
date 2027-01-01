@@ -94,6 +94,33 @@ Part 1 (0.3.20) and part 2 (0.3.21) are built and tested on a computer; a phone 
 - [x] Asked for on the way: a little bar (85 drinks), cafe (42), potions (42) and herb clinic (65 cures) with mixing by hand and an effect for each, 64 more dishes, cooking without ingredients, six waters to fish, and no more floating sleep.
 - [x] New clothes and furniture for v20: 2 clothing sets, 6 stickers and 24 furniture pieces.
 
+## Bugs to fix first, at the start of v21
+
+Found on 2027-01-01 from the owner's photo and video, then by running the game files from the v20-2 APK on a computer (not on a phone). Nothing here is fixed yet.
+
+**Melody and furniture**
+
+- [ ] Original Melody flies off the swing bench, hammock, moon cradle and pony. Her side movement is never reset, so it adds up every frame (`scene/room.gd`, `_animate_plush` resets only `position.y`). Measured: 3.2 m on the swing, 2.4 m on the pony, 11 m on the hammock, 12.8 m on the moon cradle. Collector models are fine.
+- [ ] After that she stays shifted, so she stands and sits beside every chair until the model changes.
+- [ ] Original Melody floats above every bed when she naps. Same cause. The v20-2 sleep fix only works for Collector models.
+- [ ] She sinks into 15 kinds of seats, by 9 to 25 cm. Worst: breakfast stool 25, ribbon stool 20, swing bench 20, studio bench 18, ottoman 18, bean bag 16. The seat search in `play/playground.gd` `_sit` starts at 62% of the height, which is inside the cushion.
+- [ ] The swing bench does not move while she swings, and her head goes through its roof.
+- [ ] Bouncing on the canopy bed puts her head through the roof.
+- [ ] Napping on the sofa and below the star mobile leaves her 22 to 26 cm above the seat.
+- [ ] She cannot walk to 74 of 663 usable pieces in the ready-made houses, such as the bedroom reading chair, nightstand and lamps, so she uses them from across the room or jumps there. For 18 more she stops over 1.3 m away.
+
+**Camera and screen**
+
+- [ ] The camera behind her gets stuck in door frames and shows an empty grey slab (the owner's photo).
+- [ ] In tight corners the camera sits too close and her head fills the screen, or it looks straight down.
+- [ ] Wide phones get black bars on both sides.
+
+**Tests**
+
+- [ ] The old tests only check that she sat down, not where. Add checks for seat height, drift, roof and reach, with original Melody and a Collector model.
+
+Checked with no fault found: 50 menu pages at two screen sizes, moving or deleting the chair she sits on, changing rooms, model or view while seated, and jumping off a seat.
+
 ## v21: Creator mode
 
 - [ ] Photo studio: 60 poses, 40 backdrops, 100 stickers, 30 frames and an album.
