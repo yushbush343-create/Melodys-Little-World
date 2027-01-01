@@ -175,6 +175,11 @@ The checks with a box still open are habits for every release, not one-time work
 
 The owner asked to stop here. The code is committed but **not finished, not fully tested, and not in any APK**. The last APK is 0.3.28 (code 34). Continue only when the owner says so.
 
+**Handing over to someone else**
+- The models, art and songs (6,429 files, 1.4 GB) are not in Git. The owner has them as five private zips, `Melody-game-files-1-of-5.zip` to `5-of-5.zip`. Unzip all five into the repository root, so they land in `game/`. Without them the game cannot be built.
+- Use Godot 4.8 stable, Android ARM64, package `dev.melodyslittleworld.personal.qa22b`. Sign with the owner's own key, or the new APK will not install over the old one.
+- This repository is public. Never commit the zips, the key, its password or an APK.
+
 **Written, and looked at in pictures**
 - Studio (`play/studio.gd`, `play/studio_data.gd`): 40 places, 60 poses (`scene/atelier_poses.gd`), faces, zoom, turn and snap. Seen on original Melody and two Collector models.
 - Decorating, album and share-code pages (`ui/play/studio_pages.gd`, `ui/play/photo_view.gd`, `play/album.gd`): walked through at 1600x720 and 1066x800.
