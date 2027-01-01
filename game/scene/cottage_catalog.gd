@@ -445,5 +445,5 @@ static func material_family(kind:String)->String:
 	if kind in ["mirror","frame","window","bottle","jar","aquarium"]:return "Glass"
 	if kind in ["cup","pot","plate","sink","tub","fountain","shower","toilet","basin"]:return "Ceramic"
 	if kind in ["pond","path","plant","hedge"]:return "Garden stone"
-	if kind in ["cake","book","tower","tv","trampoline","slide","ballpit","airhockey","dancefloor","kartseat","painteasel","yarnnook","mooncradle","canfountain"]:return "Mixed"
+	if kind in ["cake","book","tower","tv","trampoline","slide","ballpit","airhockey","dancefloor","kartseat","painteasel","yarnnook","mooncradle","canfountain","photobooth","backdrop","albumtable"]:return "Mixed"
 	return "Wood"

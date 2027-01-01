@@ -3,7 +3,7 @@ extends "res://scripts/atelier_tailor_two.gd"
 ## at the origin, facing +Z. motif() scales them onto anything.
 
 # Colours a motif brings along, unless its theme repaints them.
-const PAINT := {"Can":"#7FC6B4","Can rim":"#F6D58A","Water":"#A9DDF6","Clay pot":"#E29A6E","Clay rim":"#F0B48C","Sprout":"#86CB7C","Sprout light":"#B9E59A","Bellflower":"#8FA8F0","Bellflower light":"#C9D6FF","Pillow":"#FFE3EC","Pillow piping":"#F29CB6","Sheep wool":"#FFFDF7","Sheep face":"#F3D9C4","Night cloth":"#7C76CF","Night band":"#FFF6E6","Spool wood":"#E3B07C","Thread":"#F0718F","Thread light":"#F9A9BE","Button":"#F6C95B","Button rim":"#E9A93A","Stitch holes":"#7A4B3A","Silver blade":"#DCE4EE","Handles":"#8FD0C8","Palette wood":"#EBC79A","Pencil":"#FFD257","Pencil stripe":"#F2B02F","Pencil tip":"#F3D6AE","Glass jar":"#DDF1FA","Paint":"#7FB4F2","Shiny pony":"#FFF9F2","Mane":"#F58FA8","Saddle":"#8A5FA8","Popcorn":"#FFF3CF","Popcorn box":"#F0566F","Shiny dragon":"#8EDDD0","Dragon belly":"#FFF3D6","Dragon mane":"#F7A1A8","Bun":"#FFFAF2","Bun blush":"#FFB3BE","Bamboo":"#D9A96B","Eyes":"#3A2B35","Glow shine":"#FFFFFF","Blush":"#FFA9B8","Strawberry":"#F0566F","Seeds":"#FFE9A8","Leaves":"#7CC08A","Stem":"#7BB36A",
+const PAINT := {"Camera":"#F7A1B8","Camera light":"#FFF3EE","Camera lens":"#4A4468","Film can":"#8ECFC4","Film can rim":"#F6CF6B","Film":"#4E4468","Film window":"#FFD9E4","Photo paper":"#FFFDF8","Photo sky":"#A9DCF6","Photo hill":"#A5D99A","Photo heart":"#F0718F","Can":"#7FC6B4","Can rim":"#F6D58A","Water":"#A9DDF6","Clay pot":"#E29A6E","Clay rim":"#F0B48C","Sprout":"#86CB7C","Sprout light":"#B9E59A","Bellflower":"#8FA8F0","Bellflower light":"#C9D6FF","Pillow":"#FFE3EC","Pillow piping":"#F29CB6","Sheep wool":"#FFFDF7","Sheep face":"#F3D9C4","Night cloth":"#7C76CF","Night band":"#FFF6E6","Spool wood":"#E3B07C","Thread":"#F0718F","Thread light":"#F9A9BE","Button":"#F6C95B","Button rim":"#E9A93A","Stitch holes":"#7A4B3A","Silver blade":"#DCE4EE","Handles":"#8FD0C8","Palette wood":"#EBC79A","Pencil":"#FFD257","Pencil stripe":"#F2B02F","Pencil tip":"#F3D6AE","Glass jar":"#DDF1FA","Paint":"#7FB4F2","Shiny pony":"#FFF9F2","Mane":"#F58FA8","Saddle":"#8A5FA8","Popcorn":"#FFF3CF","Popcorn box":"#F0566F","Shiny dragon":"#8EDDD0","Dragon belly":"#FFF3D6","Dragon mane":"#F7A1A8","Bun":"#FFFAF2","Bun blush":"#FFB3BE","Bamboo":"#D9A96B","Eyes":"#3A2B35","Glow shine":"#FFFFFF","Blush":"#FFA9B8","Strawberry":"#F0566F","Seeds":"#FFE9A8","Leaves":"#7CC08A","Stem":"#7BB36A",
 	"Fluff white":"#FFFFFF","Cream":"#FFF8EC","Porcelain":"#FFFDFA","Gold trim":"#EDC062","Silver trim":"#DDE6F2","Glow stars":"#FFE58A","Petals":"#FFB7D3","Petal hearts":"#F8C44E","Daisies":"#FFFFFF",
 	"Pearl beads":"#FFF6EE","Shells":"#FFC7B8","Starfish":"#FF9D7A","Shiny whale":"#7DB6E8","Fluff bunny":"#FFFFFF","Satin ears":"#FFB3C6","Honey":"#FFCB4D","Stripes":"#6A4A3F","Glass wings":"#BFD8FF","Glass honey":"#FFB938",
 	"Shiny cap":"#E9566B","Snail shell":"#D9A06B","Skin":"#F8DFC2","Acorn":"#B9793F","Acorn cap":"#7B4A2C","Porcelain ghost":"#FFFFFF","Glow face":"#FFD35C","Pumpkin":"#FF9A4D","Velvet bat":"#6F5A9C",
@@ -325,6 +325,42 @@ func _draw(id:String)->void:
 			for q in [[-.10,-14.,"Red arc"],[.02,3.,"Yellow arc"],[.13,17.,"Blue arc"]]:put(X(Vector3(q[0],.18,0),Vector3(0,0,-q[1])),func():
 				cord("Stick",[Vector3.ZERO,Vector3(0,.24,0)],.026,false,6);ball("Gold trim",Vector3(0,.25,0),Vector3(.07,.08,.07),7);ball(q[2],Vector3(0,.34,0),Vector3(.10,.17,.08),8))
 			look(Vector3(0,-.20,.310),.10,.062)
+		"toycamera":
+			ball("Camera",Vector3(0,-.04,0),Vector3(.88,.62,.36),18)
+			ball("Camera light",Vector3(0,-.16,.01),Vector3(.90,.22,.37),16)
+			ball("Camera",Vector3(0,.27,0),Vector3(.34,.22,.24),12)
+			ball("Glow shine",Vector3(0,.28,.105),Vector3(.20,.11,.05),8)
+			ball("Gold trim",Vector3(.29,.27,0),Vector3(.15,.10,.15),9)
+			cord("Gold trim",ring(.205,26).map(func(q):return Vector3(q.x,q.z-.03,.185)),.034,true,7)
+			ball("Camera lens",Vector3(0,-.03,.17),Vector3(.35,.35,.13),14)
+			ball("Glow shine",Vector3(-.06,.04,.232),Vector3(.10,.08,.03),7)
+			look(Vector3(-.30,.05,.150),.075,.052)
+			bow("Satin bow",X(Vector3(-.30,.30,.06),Vector3(0,0,14)),.24)
+			cord("Satin bow",smooth([Vector3(-.43,.02,0),Vector3(-.56,-.20,.02),Vector3(-.40,-.44,.03),Vector3(-.22,-.36,.06)]),[.026,.024,.022,.020],false,6)
+		"filmroll":
+			ball("Film can",Vector3(-.14,0,0),Vector3(.54,.70,.50),16)
+			for y in [-.31,.31]:
+				cord("Film can rim",ring(.185,24).map(func(q):return q+Vector3(-.14,y,0)),.045,true,7)
+				ball("Film can rim",Vector3(-.14,y*1.18,0),Vector3(.16,.13,.16),9)
+			var strip:=[Vector3(.10,0,.16),Vector3(.26,.03,.14),Vector3(.38,-.02,.06),Vector3(.50,-.05,.10),Vector3(.60,.02,.15)]
+			for i in 4:
+				var mid:Vector3=(strip[i]+strip[i+1])*.5
+				var tilt:=Vector3(0,rad_to_deg(atan2(-(strip[i+1].z-strip[i].z),strip[i+1].x-strip[i].x)),rad_to_deg(atan2(strip[i+1].y-strip[i].y,.14)))
+				ball("Film",mid,Vector3(.21,.50,.05),9,tilt)
+				ball("Film window",mid+Vector3(0,0,.022),Vector3(.12,.25,.03),8,tilt)
+				for k in [-1.,1.]:ball("Photo paper",mid+Vector3(0,k*.185,.018),Vector3(.045,.040,.03),5)
+			look(Vector3(-.16,.02,.245),.10,.066)
+		"snapshot":
+			for k in 2:
+				var x:=X(Vector3(.10-.14*k,.05-.05*k,-.06+.09*k),Vector3(0,0,-13+19*k),1.)
+				petal("Photo paper",x*X(Vector3(0,-.44,0)),.66,.86,.05)
+				ball("Photo paper",x*Vector3(0,-.03,0),Vector3(.66,.80,.07),12,Vector3(0,0,-13+19*k))
+				ball("Photo sky",x*Vector3(0,.06,.026),Vector3(.50,.48,.05),12,Vector3(0,0,-13+19*k))
+				ball("Photo hill",x*Vector3(0,-.08,.034),Vector3(.44,.19,.05),10,Vector3(0,0,-13+19*k))
+			for k in [-1.,1.]:ball("Photo heart",Vector3(-.04+k*.045,.135,.085),Vector3(.125,.165,.06),10,Vector3(0,0,k*34.))
+			look(Vector3(-.01,-.085,.088),.085,.056)
+			ball("Gold trim",Vector3(-.06,.40,.08),Vector3(.12,.17,.08),8,Vector3(0,0,8))
+			for q in [[-.40,.30,.09],[.42,-.30,.07]]:ball("Pearl beads",Vector3(q[0],q[1],.06),Vector3.ONE*q[2],7)
 		"wateringcan":
 			ball("Can",Vector3(.04,-.10,0),Vector3(.60,.56,.46),16)
 			cord("Can rim",ring(.205,24).map(func(q):return q+Vector3(.04,.15,0)),.034,true,7)

@@ -36,6 +36,7 @@ var decor:=Node3D.new()
 var works:=Works.new()
 var toys:=Toys.new()
 var outfits # the outfit book
+var album # photos that can be decorated again
 var keeps:=preload("res://play/keepsakes.gd").new()
 var shop:=preload("res://play/workshop.gd").new(self)
 var weather:=Weather.new()
@@ -89,6 +90,7 @@ func setup(owner_:Node,folder:="user://play/")->void:
 	pets.setup_pet()
 	life.deliver()
 	outfits=preload("res://play/outfits.gd").new(self)
+	album=preload("res://play/album.gd").new(store)
 
 func _today()->int:return int(Time.get_unix_time_from_system()+Time.get_time_zone_from_system().bias*60)/86400
 func now()->int:return int(Time.get_unix_time_from_system())

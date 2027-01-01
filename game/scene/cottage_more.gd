@@ -16,7 +16,8 @@ const ROWS := {
 	"Fair":[["Claw cabinet","clawcab",84,78,200],["Pinball table","pinball",70,122,146],["Hockey table","airhockey",92,150,104],["Dance stage","dancefloor",164,122,176],
 		["Macaron kart","kartseat",84,124,86],["Popcorn cart","popcart",112,66,170],["Prize cabinet","prizecase",112,46,190]],
 	"Craft":[["Sewing table","sewtable",118,68,122],["Potter's wheel","potwheel",96,84,98],["Yarn nook","yarnnook",104,52,155],["Painting easel","painteasel",92,78,158],["Craft cabinet","craftcab",108,49,186],["Market stall","stallstand",172,99,210]],
-	"Dream":[["Moon cradle","mooncradle",150,84,168],["Cloud daybed","cloudbed",186,104,118],["Snoozing clock","snoozeclock",66,48,196],["Mushroom tea table","mushtable",112,104,88],["Watering can fountain","canfountain",112,95,138],["Star mobile","starmobile",104,84,182]]
+	"Dream":[["Moon cradle","mooncradle",150,84,168],["Cloud daybed","cloudbed",186,104,118],["Snoozing clock","snoozeclock",66,48,196],["Mushroom tea table","mushtable",112,104,88],["Watering can fountain","canfountain",112,95,138],["Star mobile","starmobile",104,84,182]],
+	"Photo":[["Studio camera","bigcamera",86,92,170],["Photo booth","photobooth",150,86,204],["Backdrop stand","backdrop",176,84,196],["Album table","albumtable",104,74,112],["String of photos","photoline",164,44,176]]
 }
 # Trim, handles and ears that reach past the frame each family is drawn to, in cm.
 const TRIM := {"snoozeclock":Vector3(0,0,1),"sewtable":Vector3(0,0,2),"yarnnook":Vector3(0,1,0),"craftcab":Vector3(0,0,3),"stallstand":Vector3(0,0,1),"shower":Vector3(2,4,3),"toilet":Vector3(0,9,4),"washer":Vector3(0,7,2),"bunk":Vector3(2,0,2),"vending":Vector3(0,13,4),"hammock":Vector3(1,0,0),"sofa":Vector3(5,0,0),"beanbag":Vector3(0,8,0),"tv":Vector3(0,10,3),"gramophone":Vector3(7,6,2),"fireplace":Vector3(0,3,4),"aquarium":Vector3(0,0,3),"piano":Vector3(0,21,0),"arcade":Vector3(3,10,0),"slide":Vector3(0,3,0),"pony":Vector3(0,2,2),"ballpit":Vector3(3,0,4),"telescope":Vector3(0,0,8),"clawcab":Vector3(0,0,10),"pinball":Vector3(0,0,26),"airhockey":Vector3(3,0,0),"dancefloor":Vector3(0,0,2),"kartseat":Vector3(3,0,5),"prizecase":Vector3(0,0,2)}
@@ -1669,3 +1670,206 @@ func starmobile(w:float,d:float,h:float):
 	q(.185,1.120,0,.032,.032,.032,MILK,"body")
 	for s in [-1,1]:petals(.03+s*.19,.27,-.12+s*.05,.040,Color(SWEETS[host.shape+1]))
 	toy(-.10,.22,.10,.060,contrast,host.shape)
+
+# --- the photo corner -------------------------------------------------------
+const SHOTS := [["#A9DCF6","#A5D99A"],["#FFD3DF","#F7A1B8"],["#6E6BB8","#C9B0EE"],["#FFE7A8","#F7A678"]]
+# A small photo with a white edge: sky, hill, and someone smiling in it.
+func photo(x,y,z,s,i,angle:=0.):
+	q(x,y,z,s*1.0,s*1.16,.014,MILK,"body",angle)
+	var c:Array=SHOTS[i%4]
+	q(x,y+s*.09,z+.008,s*.80,s*.76,.012,Color(c[0]),"body",angle)
+	q(x,y-s*.13,z+.013,s*.70,s*.28,.010,Color(c[1]),"body",angle)
+	for k in [-1,1]:q(x+k*s*.11,y+s*.25,z+.016,s*.11,s*.34,.010,ROSE if i%2 else MILK,"body",-k*.14)
+	q(x,y+s*.03,z+.018,s*.40,s*.34,.012,ROSE if i%2 else MILK,"body")
+	for k in [-1,1]:q(x+k*s*.085,y+s*.03,z+.026,s*.055,s*.08,.008,COCOA)
+	q(x,y-s*.035,z+.026,s*.07,s*.045,.008,HONEY)
+
+func bigcamera(w:float,d:float,h:float):
+	# Three turned legs, a bellows body with a face, and a flash like a flower.
+	for k in 3:
+		var a:=PI*.5+TAU*k/3.
+		var lean:=Vector3(-sin(a)*.24,0,cos(a)*.24)
+		p(cos(a)*w*.25,.47,sin(a)*d*.24,.060,.96,.060,2,"box",lean)
+		p(cos(a)*w*.38,.045,sin(a)*d*.36,.10,.09,.10,3,"ball")
+		p(cos(a)*w*.245,.50,sin(a)*d*.235,.080,.05,.080,3,"ball")
+	p(0,.93,0,.26,.07,.26,3,"disk")
+	p(0,.99,0,.14,.09,.14,2,"disk")
+	p(0,1.24,-.06,.62,.46,.34,0)
+	p(0,1.24,-.06,.645,.10,.355,1)
+	for k in 4:p(0,1.24,.13+k*.045,.48-.035*k,.38-.030*k,.050,3 if k%2 else 2)
+	p(0,1.24,.315,.30,.30,.09,3,"disk",Vector3(PI*.5,0,0))
+	p(0,1.24,.345,.235,.235,.08,2,"disk",Vector3(PI*.5,0,0))
+	q(0,1.24,.390,.19,.19,.03,Color("#4A4468"),"body")
+	q(-.035,1.28,.405,.060,.050,.012,MILK,"body")
+	for k in [-1,1]:
+		q(k*.215,1.30,.118,.036,.050,.020,COCOA)
+		q(k*.245,1.235,.116,.060,.034,.016,ROSE)
+	p(-.20,1.50,-.06,.10,.06,.10,3,"disk")
+	p(-.20,1.545,-.06,.075,.05,.075,1,"ball")
+	p(.19,1.52,-.06,.035,.13,.035,3,"disk")
+	for i in 8:
+		var t:=TAU*i/8.
+		p(.19+cos(t)*.085,1.615+sin(t)*.065,-.03,.085,.070,.045,1,"ball")
+	q(.19,1.615,.0,.085,.085,.050,Color("#FFF3B8"),"body")
+	motif(0,1.515,.085,.060)
+	# The cloth she ducks under, and the bulb she squeezes.
+	for k in 5:p((k-2)*.125,1.20-.03*(k%2),-.30,.17,.56,.10,1,"ball")
+	for k in 5:q(.33+.020*sin(k*1.6),1.10-k*.075,.03,.020,.085,.020,COCOA,"body")
+	q(.335,.70,.03,.085,.115,.085,ROSE,"body")
+
+func photobooth(w:float,d:float,h:float):
+	# A little house for four quick photos: curtain, stool, lights and a slot.
+	p(0,.05,0,w,.10,d,2)
+	p(-w*.27,1.0,-d*.02,w*.42,1.80,d*.86,0)
+	p(w*.455,1.0,-d*.02,w*.07,1.80,d*.86,0)
+	p(w*.18,1.0,-d*.42,w*.52,1.80,.06,1)
+	p(0,1.90,-d*.02,w*.99,.13,d*.93,3)
+	scallops(1.82,d*.445,w*.96,11,.11,1)
+	# Inside: a round stool.
+	p(w*.18,.30,-.02,.10,.42,.10,3,"disk")
+	p(w*.18,.53,-.02,.36,.10,.36,2,"disk")
+	# The curtain is drawn half way.
+	p(w*.18,1.74,d*.38,w*.50,.030,.030,3)
+	for k in 5:
+		p(w*(.290+.034*k),1.18,d*.38,.070,1.08,.065,1 if k%2 else 2,"disk")
+		q(w*(.290+.034*k),1.74,d*.38,.040,.055,.050,HONEY)
+	# The front: a window, the strip that just came out, and lights around it.
+	var z:=d*.415
+	p(-w*.27,1.36,z,.46,.50,.03,3)
+	p(-w*.27,1.36,z+.012,.39,.43,.03,1)
+	photo(-w*.27,1.36,z+.032,.30,1)
+	for i in 10:
+		var t:=TAU*i/10.
+		q(-w*.27+cos(t)*.265,1.36+sin(t)*.285,z+.018,.046,.046,.040,[HONEY,Color("#FFF3B8")][i%2],"body")
+	p(-w*.355,.80,z,.17,.46,.03,3)
+	q(-w*.355,.80,z+.018,.115,.40,.014,MILK,"body")
+	for i in 3:photo(-w*.355,.925-i*.125,z+.024,.095,i+1)
+	p(-w*.17,.86,z,.17,.10,.04,3)
+	q(-w*.17,.86,z+.022,.11,.030,.016,COCOA,"body")
+	q(-w*.17,.70,z+.008,.075,.075,.045,ROSE,"body")
+	motif(-w*.27,.42,z+.020,.085)
+	# The sign on top is a camera with its eyes open.
+	p(0,1.985,d*.30,.15,.05,.05,3)
+	p(-w*.27,1.985,d*.10,.42,.07,.18,2)
+	for i in 5:motif((i-2)*w*.20,1.905,d*.455,.036)
+
+func backdrop(w:float,d:float,h:float):
+	# Painted cloth on a roller, running down onto the floor, and two lamps.
+	for k in [-1,1]:
+		p(k*w*.455,.93,-d*.34,.050,1.80,.050,2,"disk")
+		p(k*w*.455,.03,-d*.34,.13,.06,.36,3)
+		p(k*w*.455,1.87,-d*.34,.10,.10,.10,3,"ball")
+	p(0,1.82,-d*.34,w*.93,.10,.10,3,"disk",Vector3(0,0,PI*.5))
+	p(0,1.02,-d*.345,w*.80,1.56,.030,1)
+	p(0,.03,.02,w*.80,.030,d*.72,1)
+	p(0,.13,-d*.315,w*.80,.20,.09,1,"ball")
+	p(0,.033,d*.37,w*.81,.040,.05,3)
+	# Each shape is painted with another view.
+	var zz:=-d*.345+.022
+	var c:Array=SHOTS[host.shape]
+	for i in 6:q((i-2.5)*w*.118,1.22,zz,w*.19,1.05,.016,Color(c[0]).lightened(.05*(i%3)),"body")
+	for i in 5:q((i-2)*w*.145,.50+.05*sin(i*1.9),zz+.006,w*.25,.48,.018,Color(c[1]).lightened(.07*(i%2)),"body")
+	match host.shape:
+		0:
+			for g in 5:
+				var r:=.56-.055*g
+				for i in 13:
+					var t:=PI*(i+.5)/13.
+					q(cos(t)*r,.72+sin(t)*r,zz+.016,.055,r*.27,.012,[ROSE,Color("#F7A678"),HONEY,Color("#9BD9C0"),Color("#A9C8F5")][g],"body",t)
+			for k in [-1,1]:
+				for j in 3:q(k*.52+(j-1)*.09,.72+.04*(j%2),zz+.024,.15,.13,.014,MILK,"body")
+		1:
+			for i in 9:heart(-.50+.25*(i%5)+(.125 if i>4 else 0.),1.62-.24*(i/5)-.03*(i%2),zz+.018,.060,[ROSE,MILK][i%2])
+			for i in 5:petals((i-2)*.25,.62+.07*(i%2),zz+.022,.070,MILK)
+		2:
+			q(-.30,1.45,zz+.016,.30,.30,.014,Color("#FFF0B8"),"body")
+			q(-.22,1.49,zz+.022,.25,.25,.012,Color(c[0]),"body")
+			for i in 10:star(-.55+.12*i,1.10+.22*(i%4),zz+.018,.030+.010*(i%3),HONEY)
+		_:
+			q(.30,1.46,zz+.016,.24,.24,.014,HONEY,"body")
+			for i in 10:q(.30+cos(TAU*i/10.)*.17,1.46+sin(TAU*i/10.)*.17,zz+.016,.075,.024,.012,HONEY,"body",TAU*i/10.)
+			for i in 6:
+				q(-.50+.2*i,.66,zz+.020,.014,.30,.010,LEAF,"body")
+				petals(-.50+.2*i,.83+.05*(i%2),zz+.024,.055,[ROSE,MILK,HONEY][i%3])
+	for k in [-1,1]:
+		p(k*w*.44,.60,d*.24,.035,1.16,.035,2,"disk")
+		p(k*w*.44,.025,d*.24,.22,.05,.22,3,"disk")
+		p(k*w*.425,1.24,d*.22,.21,.21,.17,0,"ball")
+		p(k*w*.405,1.24,d*.245,.17,.17,.06,1,"ball")
+		q(k*w*.395,1.24,d*.262,.10,.10,.045,Color("#FFF3B8"),"body")
+	motif(0,1.84,-d*.34+.065,.055)
+
+func albumtable(w:float,d:float,h:float):
+	# A round table with the big album open on it, glue, ribbon and a tiny camera.
+	p(0,.05,0,.56,.10,.56,2,"disk")
+	p(0,.34,0,.16,.56,.16,2,"disk")
+	for y in [.18,.50]:p(0,y,0,.21,.06,.21,3,"disk")
+	p(0,.66,0,w*.96,.07,d*.96,0,"disk")
+	for i in 16:
+		var t:=TAU*i/16.
+		p(cos(t)*w*.462,.625,sin(t)*d*.455,.19,.13,.10,1,"ball",Vector3(0,-t+PI*.5,0))
+	p(0,.705,.02,.66,.030,.44,3)
+	for k in [-1,1]:
+		q(k*.165,.735,.02,.31,.035,.41,MILK,"body")
+		# The photos lie flat in it.
+		for j in 2:
+			var x:float=k*.165+(j-.5)*.145
+			var zz:float=.02+(.07 if j==(0 if k<0 else 1) else -.07)
+			var c:Array=SHOTS[(j+k+1)%4]
+			q(x,.756,zz,.135,.012,.155,Color("#FFFFFF"),"body")
+			q(x,.762,zz-.008,.110,.010,.110,Color(c[0]),"body")
+			q(x,.766,zz+.018,.100,.010,.050,Color(c[1]),"body")
+			q(x,.770,zz-.006,.052,.010,.050,ROSE if j else MILK,"body")
+	for i in 5:q(0,.755,-.14+i*.08,.026,.030,.020,HONEY)
+	# Glue with a cap like a strawberry.
+	q(-.38,.775,-.10,.080,.14,.080,Color("#FFF1C9"),"body")
+	q(-.38,.868,-.10,.070,.085,.070,ROSE,"body")
+	q(-.38,.905,-.10,.065,.022,.065,LEAF,"body")
+	# A roll of ribbon, scissors' place taken by a heart, and the camera.
+	p(.385,.725,.10,.13,.05,.13,1,"disk")
+	p(.385,.755,.10,.055,.03,.055,3,"disk")
+	p(.34,.79,-.14,.19,.13,.09,0)
+	q(.34,.79,-.088,.085,.085,.045,Color("#4A4468"),"body")
+	q(.325,.805,-.062,.026,.022,.010,MILK,"body")
+	for k in [-1,1]:q(.34+k*.065,.815,-.090,.014,.020,.012,COCOA)
+	p(.34,.868,-.14,.070,.035,.060,3)
+	# A lamp shaped like a flower bends over the work.
+	for i in 7:
+		var t:=i/6.
+		p(-.26+.18*t,.70+.34*sin(t*PI*.62),-.25+.03*t,.030,.075,.030,3,"ball")
+	for i in 7:
+		var t:=TAU*i/7.
+		p(-.06+cos(t)*.060,1.02,-.20+sin(t)*.060,.075,.060,.075,1,"ball")
+	q(-.06,.992,-.20,.075,.065,.075,Color("#FFF3B8"),"body")
+	motif(0,.63,d*.485,.050)
+
+func photoline(w:float,d:float,h:float):
+	# Two branches in pots, a cord between them, and the week's photos pegged up.
+	for k in [-1,1]:
+		p(k*w*.43,.13,0,.22,.24,.22,0,"disk")
+		p(k*w*.43,.245,0,.255,.055,.255,3,"disk")
+		q(k*w*.43,.275,0,.19,.030,.19,COCOA,"body")
+		for i in 6:p(k*(w*.43-.012*i*(i%2)),.38+i*.235,0,.055-.004*i,.26,.055-.004*i,2,"disk",Vector3(0,0,k*.07*(1 if i%2 else -1)))
+		for i in 7:
+			var t:=i*2.4
+			q(k*w*.43+cos(t)*.075,.62+i*.165,sin(t)*.065,.095,.055,.050,LEAF.lightened(.12*(i%3)),"body",t)
+		petals(k*w*.43,1.66,.045,.060,[ROSE,HONEY,MILK,Color("#C9B0EE")][host.shape])
+		motif(k*w*.43,.13,.115,.045)
+		for j in 2:petals(k*(w*.43-.05),.98+.36*j,.05,.034,MILK)
+	for row in 2:
+		var y:float=1.52-row*.58
+		var n:=17
+		var last:=Vector2.ZERO
+		for i in n:
+			var t:float=i/float(n-1)*2.-1.
+			var at:=Vector2(t*w*.415,y-.11*(1.-t*t))
+			if i:
+				var mid:=(at+last)*.5
+				q(mid.x,mid.y,.02,at.distance_to(last)*1.15,.014,.014,Color("#B98A62"),"body",(at-last).angle())
+			last=at
+		for i in 4:
+			var t:float=(i+.5)/4.*2.-1.
+			var x:float=t*w*.36
+			var top:float=y-.11*(1.-pow(t*.87,2.))
+			photo(x,top-.145,.030,.215,i+row*3+host.shape,[-.06,.05,-.03,.07][(i+row)%4])
+			q(x,top-.012,.050,.026,.065,.030,[HONEY,ROSE,Color("#9BD9C0"),Color("#A9C8F5")][(i+row)%4],"body")

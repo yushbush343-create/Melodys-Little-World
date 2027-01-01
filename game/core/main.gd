@@ -1129,9 +1129,22 @@ func move_into(plan:String)->void:
 	if _dirty and not world_save.get_active_id().is_empty() and not _save_room(false):
 		hud.notify_status("Save your current room before moving")
 		return
-	var id:String=world_save.create_house(Houses.PLANS[plan][0],Houses.plan(plan))
-	if id.is_empty() or not _switch_world(id):hud.notify_status("The house could not be built")
-	else:hud.notify_status("Welcome home to the %s"%Houses.PLANS[plan][0])
+	_arrive_in(world_save.create_house(Houses.PLANS[plan][0],Houses.plan(plan)),Houses.PLANS[plan][0])
+
+## A friend's room or home, opened as a world of its own. She keeps her own look.
+func move_to_state(name_:String,state:Dictionary)->bool:
+	if _dirty and not world_save.get_active_id().is_empty() and not _save_room(false):
+		hud.notify_status("Save your current room before moving")
+		return false
+	var own:=_capture_state()
+	for key in ["settings","character_design","atelier_looks","wardrobe","idle","mood","locomotion","autonomy"]:
+		if own.has(key):state[key]=own[key]
+	return _arrive_in(world_save._new_world(name_,state),name_)
+
+func _arrive_in(id:String,name_:String)->bool:
+	var good:=not id.is_empty() and _switch_world(id)
+	hud.notify_status("Welcome home to the %s"%name_ if good else "The house could not be built")
+	return good
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:

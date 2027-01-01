@@ -415,7 +415,7 @@ func apply(idle_id:String,idle_time:float,emote_id:String,emote_progress:float,w
  # to the same stance. Default standing stays fully planted through locomotion,
  # stationary emotes, and reduced-motion changes. Intentional seated/rest
  # selections remain selectable whenever grounded and not traveling.
- var stand:=gait_weight if idle_id in SITTING else 1.0
+ var stand:=gait_weight if idle_id in SITTING or Moves.Poses.sits(idle_id.trim_prefix("seat_")) else 1.0
  if jump>=0.0:stand=maxf(stand,sin(PI*clampf(jump,0.0,1.0)))
  if reduced:
   if stand>0.0:_merge(target,sample_stance(),stand)
@@ -433,7 +433,7 @@ func apply(idle_id:String,idle_time:float,emote_id:String,emote_progress:float,w
   return
  _merge(target,sample_stance(),stand)
  var expression_weight:=idle_weight*(1.0-emote_blend)
- if idle_id in SITTING:expression_weight*=1.0-stand
+ if idle_id in SITTING or Moves.Poses.sits(idle_id.trim_prefix("seat_")):expression_weight*=1.0-stand
  _merge(target,sample_idle(idle_id,idle_time),expression_weight)
  _merge(target,subdued,1.0-.92*emote_blend)
  var local_scale:=1.0/maxf(.05,absf(_model.scale.x))

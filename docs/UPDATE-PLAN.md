@@ -171,6 +171,45 @@ The checks with a box still open are habits for every release, not one-time work
 - [ ] Course builder: 40 parts for obstacle runs and marble tracks.
 - [ ] Share codes: copy a room or outfit as text and send it to a friend.
 
+### v21 part 1: paused on 2027-01-01, work in progress
+
+The owner asked to stop here. The code is committed but **not finished, not fully tested, and not in any APK**. The last APK is 0.3.28 (code 34). Continue only when the owner says so.
+
+**Written, and looked at in pictures**
+- Studio (`play/studio.gd`, `play/studio_data.gd`): 40 places, 60 poses (`scene/atelier_poses.gd`), faces, zoom, turn and snap. Seen on original Melody and two Collector models.
+- Decorating, album and share-code pages (`ui/play/studio_pages.gd`, `ui/play/photo_view.gd`, `play/album.gd`): walked through at 1600x720 and 1066x800.
+- 101 stickers, 30 frames and the 100 menu pictures.
+
+**Written, never run or looked at**
+- Share codes (`play/codes.gd`): only the page was opened. No code was copied, read back or opened as a world.
+- Five furniture families, 4 shapes each, in group "Photo" (`scene/cottage_more.gd`), and their actions in `play/things.gd`.
+- Ten photo emotes at the top of `EMOTES` in `scene/atelier_moves.gd`.
+- "Photo booth" clothes set with three new motifs. It was sewn without errors, but nobody has looked at it.
+
+**Left to do**
+- [ ] Parse every changed file again. The last full check was before the last fixes.
+- [ ] The photo page showed the plain photo just after "Done", while the saved file was decorated. Find out if it refreshes, and fix it if not.
+- [ ] Look at the "Big heart" pose again on original Melody. Her paws were hidden, and the new paw spot is not checked. Bake the pose pictures again after that.
+- [ ] Look at the furniture, clothes set and emotes on original Melody and a Collector model. Fix what looks wrong.
+- [ ] Bake menu pictures for the new furniture and clothes, if their menus need them.
+- [ ] Change the count in `tests/test_cottage_catalog.gd` from 648 to 668, and the group count if it changes.
+- [ ] Add play tests: every pose and place, snap, decorate, save and load, broken album files, a full album, throwing photos away. For codes: outfit, room and home there and back, line breaks, missing end, damaged letters, oversized and unknown data, and no photos or own prints inside.
+- [ ] Measure how long room and home codes get, for chat apps.
+- [ ] Add feel tests for the sitting poses and the studio camera.
+- [ ] Run all suites, then set version 0.3.29 (code 35), build, and test the APK files with all 60 models.
+- [ ] Update `game/README.md`, this plan, the pull request and the four private download pages. Send the phone checklist.
+
+**Making the art again** (it stays out of Git; run in `game/`, with a display for the third line)
+
+```
+node scripts/make-stickers.js OUT_DIR
+godot --headless --script res://scripts/pack_stickers.gd -- OUT_DIR
+godot --resolution 1280x720 --fixed-fps 60 --script res://scripts/make_studio_pictures.gd -- poses 0 60   (then: sets 0 40)
+godot --headless --script res://scripts/make_atelier_shared.gd -- sets
+```
+
+Part 2 (little movies and the course builder) is not started.
+
 ## Known risks
 
 - Pets and town places add work for the phone. Watch lag and heat.

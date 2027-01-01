@@ -88,7 +88,7 @@ static func build(id:String)->Node3D:
 
 static func sprite(shape:String,color:Color,size:float)->Node3D:
 	var out:=Node3D.new()
-	_mesh(out,shape,_material(color,""),Vector3.ZERO,Vector3(size,size,size if shape=="s" else size*.3),Vector3.ZERO)
+	_mesh(out,shape,_material(color,""),Vector3.ZERO,Vector3(size,size,size if shape=="s" else size*.3),Vector3.ZERO).cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF # no smudges on faces
 	return out
 
 static func _material(color:Color,part:String)->StandardMaterial3D:

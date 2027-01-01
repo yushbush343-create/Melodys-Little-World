@@ -325,7 +325,7 @@ func _perch_transform()->Transform3D:
 	if _perch.clip=="hammock":
 		var sway:=0. if _reduced_motion else sin(_clock*1.5)*.13
 		return Transform3D(Basis(Vector3.BACK,sway)*flat,Vector3(-sway*.5,up+.06*tall,.58*tall))
-	if _perch.clip in ["bounce","boing","shower","climb","work"]:return Transform3D(Basis.IDENTITY,Vector3(0,up,0))
+	if _perch.clip in ["bounce","boing","shower","climb","work"] or _perch.clip.begins_with("pose_") and not Atelier.Moves.Poses.sits(_perch.clip):return Transform3D(Basis.IDENTITY,Vector3(0,up,0))
 	var rock:=0. if _reduced_motion else ({"swing":sin(_clock*1.9)*.10,"ride":sin(_clock*4.2)*.16}.get(_perch.clip,0.) as float)
 	return Transform3D(Basis(Vector3.RIGHT,rock),Vector3(0,up-(.185*tall if _atelier else .03),rock*.5))
 

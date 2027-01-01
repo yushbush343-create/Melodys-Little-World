@@ -349,13 +349,24 @@ func gallery()->Array:
 func keep_picture(image:Image,photo:=false)->String:
 	var name:="%d_%03d.%s"%[int(Time.get_unix_time_from_system()),Time.get_ticks_msec()%1000,"jpg" if photo else "png"]
 	if (image.save_jpg(root+"gallery/"+name,.93) if photo else image.save_png(root+"gallery/"+name))!=OK:return ""
-	if photo: # a small copy, so the gallery opens quickly
-		var small:Image=image.duplicate()
-		var k:=320./maxi(image.get_width(),image.get_height())
-		if k<1.:small.resize(maxi(1,int(image.get_width()*k)),maxi(1,int(image.get_height()*k)),Image.INTERPOLATE_LANCZOS)
-		DirAccess.make_dir_recursive_absolute(root+"gallery/small")
-		small.save_jpg(root+"gallery/small/"+name,.85)
+	if photo:_small(image,name)
 	return name
+
+## A small copy, so the gallery opens quickly.
+func _small(image:Image,name:String)->void:
+	var small:Image=image.duplicate()
+	var k:=320./maxi(image.get_width(),image.get_height())
+	if k<1.:small.resize(maxi(1,int(image.get_width()*k)),maxi(1,int(image.get_height()*k)),Image.INTERPOLATE_LANCZOS)
+	DirAccess.make_dir_recursive_absolute(root+"gallery/small")
+	small.save_jpg(root+"gallery/small/"+name,.85)
+
+## The same photo with other decorations. The old one stays until the new one is safe.
+func change_picture(name:String,image:Image)->bool:
+	if not name.is_valid_filename() or not name.ends_with(".jpg"):return false
+	var path:=root+"gallery/"+name
+	if image.save_jpg(path+".tmp",.93)!=OK or DirAccess.rename_absolute(path+".tmp",path)!=OK:return false
+	_small(image,name)
+	return true
 
 func picture(name:String,small:=false)->ImageTexture:
 	var image:=load_picture(name,small)

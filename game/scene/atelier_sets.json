@@ -631,6 +631,29 @@
 				"Sheep face": "#F3D9C4",
 				"Glow stars": "#FFE58A"
 			}
+		],
+		"photobooth": [
+			"Photo booth petal gown",
+			{
+				"Satin main": "#F7A8BE",
+				"Satin light": "#FFF8F4",
+				"Satin accent": "#8ECFC4",
+				"Photo paper": "#FFFDF8",
+				"Photo sky": "#A9DCF6",
+				"Photo hill": "#A5D99A",
+				"Photo heart": "#F0718F",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Gold trim": "#F2C560",
+				"Pearl beads": "#FFF9F2",
+				"Leaves": "#7CC08A",
+				"Glow gem": "#FFE9A8",
+				"Camera": "#F7A1B8",
+				"Camera light": "#FFF3EE",
+				"Camera lens": "#4A4468",
+				"Satin bow": "#F4809F"
+			}
 		]
 	},
 	"shared_hat": {
@@ -1218,6 +1241,32 @@
 				"Fluff clouds": "#FFFFFF",
 				"Satin accent": "#FFC2D4"
 			}
+		],
+		"photobooth": [
+			"Photo booth mini top hat",
+			{
+				"Velvet dark": "#57507E",
+				"Gold trim": "#F2C560",
+				"Satin accent": "#8ECFC4",
+				"Pearl beads": "#FFF9F2",
+				"Camera": "#F7A1B8",
+				"Camera light": "#FFF3EE",
+				"Glow shine": "#FFFFFF",
+				"Camera lens": "#4A4468",
+				"Eyes": "#3A2B35",
+				"Blush": "#FFA9B8",
+				"Satin bow": "#F4809F",
+				"Film can": "#8ECFC4",
+				"Film can rim": "#F6CF6B",
+				"Film": "#4E4468",
+				"Film window": "#FFD9E4",
+				"Photo paper": "#FFFDF8",
+				"Photo sky": "#A9DCF6",
+				"Photo hill": "#A5D99A",
+				"Photo heart": "#F0718F",
+				"Satin main": "#F7A8BE",
+				"Satin light": "#FFF8F4"
+			}
 		]
 	},
 	"shared_halo": {
@@ -1778,6 +1827,29 @@
 				"Glow stars": "#FFE58A",
 				"Night cloth": "#7C76CF",
 				"Night band": "#FFF6E6"
+			}
+		],
+		"photobooth": [
+			"Photo booth carousel halo",
+			{
+				"Gold trim": "#F2C560",
+				"Camera": "#F7A1B8",
+				"Camera light": "#FFF3EE",
+				"Glow shine": "#FFFFFF",
+				"Camera lens": "#4A4468",
+				"Eyes": "#3A2B35",
+				"Blush": "#FFA9B8",
+				"Satin bow": "#F4809F",
+				"Glow gem": "#FFE9A8",
+				"Film can": "#8ECFC4",
+				"Film can rim": "#F6CF6B",
+				"Film": "#4E4468",
+				"Film window": "#FFD9E4",
+				"Photo paper": "#FFFDF8",
+				"Photo sky": "#A9DCF6",
+				"Photo hill": "#A5D99A",
+				"Photo heart": "#F0718F",
+				"Pearl beads": "#FFF9F2"
 			}
 		]
 	},
@@ -2382,6 +2454,32 @@
 				"Night cloth": "#7C76CF",
 				"Night band": "#FFF6E6"
 			}
+		],
+		"photobooth": [
+			"Photo booth balloon bunch",
+			{
+				"Satin light": "#FFF8F4",
+				"Camera": "#F7A1B8",
+				"Camera light": "#FFF3EE",
+				"Glow shine": "#FFFFFF",
+				"Gold trim": "#F2C560",
+				"Camera lens": "#4A4468",
+				"Eyes": "#3A2B35",
+				"Blush": "#FFA9B8",
+				"Satin bow": "#F4809F",
+				"Satin main": "#F7A8BE",
+				"Photo paper": "#FFFDF8",
+				"Photo sky": "#A9DCF6",
+				"Photo hill": "#A5D99A",
+				"Photo heart": "#F0718F",
+				"Pearl beads": "#FFF9F2",
+				"Film can": "#8ECFC4",
+				"Film can rim": "#F6CF6B",
+				"Film": "#4E4468",
+				"Film window": "#FFD9E4",
+				"Satin accent": "#8ECFC4",
+				"Shiny boots": "#F7A8BE"
+			}
 		]
 	},
 	"shared_neck": {
@@ -2902,6 +3000,27 @@
 				"Sheep face": "#F3D9C4",
 				"Glow stars": "#FFE58A"
 			}
+		],
+		"photobooth": [
+			"Photo booth lace collar",
+			{
+				"Lace": "#FFFDFB",
+				"Satin main": "#F7A8BE",
+				"Pearl beads": "#FFF9F2",
+				"Gold trim": "#F2C560",
+				"Camera": "#F7A1B8",
+				"Camera light": "#FFF3EE",
+				"Glow shine": "#FFFFFF",
+				"Camera lens": "#4A4468",
+				"Eyes": "#3A2B35",
+				"Blush": "#FFA9B8",
+				"Satin bow": "#F4809F",
+				"Satin accent": "#8ECFC4",
+				"Photo paper": "#FFFDF8",
+				"Photo sky": "#A9DCF6",
+				"Photo hill": "#A5D99A",
+				"Photo heart": "#F0718F"
+			}
 		]
 	},
 	"shared_face": {
@@ -3420,6 +3539,26 @@
 				"Pillow piping": "#F29CB6",
 				"Fluff clouds": "#FFFFFF",
 				"Gold trim": "#F0CE7A"
+			}
+		],
+		"photobooth": [
+			"Photo booth pearl spectacles",
+			{
+				"Velvet dark": "#57507E",
+				"Glass lenses": "#FFE9A8",
+				"Camera": "#F7A1B8",
+				"Camera light": "#FFF3EE",
+				"Glow shine": "#FFFFFF",
+				"Gold trim": "#F2C560",
+				"Camera lens": "#4A4468",
+				"Eyes": "#3A2B35",
+				"Blush": "#FFA9B8",
+				"Satin bow": "#F4809F",
+				"Pearl beads": "#FFF9F2",
+				"Photo paper": "#FFFDF8",
+				"Photo sky": "#A9DCF6",
+				"Photo hill": "#A5D99A",
+				"Photo heart": "#F0718F"
 			}
 		]
 	},
@@ -3977,6 +4116,31 @@
 				"Night band": "#FFF6E6",
 				"Pearl beads": "#FFF9F2"
 			}
+		],
+		"photobooth": [
+			"Photo booth barrettes",
+			{
+				"Satin main": "#F7A8BE",
+				"Gold trim": "#F2C560",
+				"Camera": "#F7A1B8",
+				"Camera light": "#FFF3EE",
+				"Glow shine": "#FFFFFF",
+				"Camera lens": "#4A4468",
+				"Eyes": "#3A2B35",
+				"Blush": "#FFA9B8",
+				"Satin bow": "#F4809F",
+				"Satin light": "#FFF8F4",
+				"Film can": "#8ECFC4",
+				"Film can rim": "#F6CF6B",
+				"Film": "#4E4468",
+				"Film window": "#FFD9E4",
+				"Photo paper": "#FFFDF8",
+				"Satin accent": "#8ECFC4",
+				"Photo sky": "#A9DCF6",
+				"Photo hill": "#A5D99A",
+				"Photo heart": "#F0718F",
+				"Pearl beads": "#FFF9F2"
+			}
 		]
 	},
 	"shared_wrist": {
@@ -4479,6 +4643,22 @@
 				"Cork": "#C08A55",
 				"Sheep face": "#F3D9C4",
 				"Glow stars": "#FFE58A"
+			}
+		],
+		"photobooth": [
+			"Photo booth bangles",
+			{
+				"Satin main": "#F7A8BE",
+				"Gold trim": "#F2C560",
+				"Satin accent": "#8ECFC4",
+				"Glow gem": "#FFE9A8",
+				"Camera": "#F7A1B8",
+				"Camera light": "#FFF3EE",
+				"Glow shine": "#FFFFFF",
+				"Camera lens": "#4A4468",
+				"Eyes": "#3A2B35",
+				"Blush": "#FFA9B8",
+				"Satin bow": "#F4809F"
 			}
 		]
 	},
@@ -5023,6 +5203,27 @@
 				"Night cloth": "#7C76CF",
 				"Night band": "#FFF6E6",
 				"Satin accent": "#FFC2D4"
+			}
+		],
+		"photobooth": [
+			"Photo booth plush slippers",
+			{
+				"Fluff main": "#F7A8BE",
+				"Satin light": "#FFF8F4",
+				"Fluff trim": "#FFF8F4",
+				"Camera": "#F7A1B8",
+				"Camera light": "#FFF3EE",
+				"Glow shine": "#FFFFFF",
+				"Gold trim": "#F2C560",
+				"Camera lens": "#4A4468",
+				"Eyes": "#3A2B35",
+				"Blush": "#FFA9B8",
+				"Satin bow": "#F4809F",
+				"Photo paper": "#FFFDF8",
+				"Photo sky": "#A9DCF6",
+				"Photo hill": "#A5D99A",
+				"Photo heart": "#F0718F",
+				"Pearl beads": "#FFF9F2"
 			}
 		]
 	},
@@ -5639,6 +5840,32 @@
 			},
 			"flutter",
 			12
+		],
+		"photobooth": [
+			"Photo booth aura",
+			{
+				"Camera": "#F7A1B8",
+				"Camera light": "#FFF3EE",
+				"Glow shine": "#FFFFFF",
+				"Gold trim": "#F2C560",
+				"Camera lens": "#4A4468",
+				"Eyes": "#3A2B35",
+				"Blush": "#FFA9B8",
+				"Satin bow": "#F4809F",
+				"Photo paper": "#FFFDF8",
+				"Photo sky": "#A9DCF6",
+				"Photo hill": "#A5D99A",
+				"Photo heart": "#F0718F",
+				"Pearl beads": "#FFF9F2",
+				"Glow gem": "#FFE9A8",
+				"Film can": "#8ECFC4",
+				"Film can rim": "#F6CF6B",
+				"Film": "#4E4468",
+				"Film window": "#FFD9E4",
+				"Glow light": "#FFE9A8"
+			},
+			"rings",
+			14
 		]
 	},
 	"shared_eyes": {
@@ -5910,6 +6137,15 @@
 				"Glow shine": "#FFFFFF",
 				"Eyelashes": "#3A2B35",
 				"Glow gem": "#E3D8FF"
+			}
+		],
+		"photobooth": [
+			"Photo booth eyes",
+			{
+				"Glow iris": "#FFE9A8",
+				"Glow shine": "#FFFFFF",
+				"Eyelashes": "#3A2B35",
+				"Satin accent": "#8ECFC4"
 			}
 		]
 	},
@@ -6526,6 +6762,33 @@
 				"Pillow piping": "#F29CB6",
 				"Fluff clouds": "#FFFFFF"
 			}
+		],
+		"photobooth": [
+			"Photo booth fluffy cloak",
+			{
+				"Velvet dark": "#57507E",
+				"Satin main": "#F7A8BE",
+				"Fluff trim": "#FFF8F4",
+				"Photo paper": "#FFFDF8",
+				"Photo sky": "#A9DCF6",
+				"Photo hill": "#A5D99A",
+				"Photo heart": "#F0718F",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Gold trim": "#F2C560",
+				"Pearl beads": "#FFF9F2",
+				"Film can": "#8ECFC4",
+				"Film can rim": "#F6CF6B",
+				"Film": "#4E4468",
+				"Film window": "#FFD9E4",
+				"Camera": "#F7A1B8",
+				"Camera light": "#FFF3EE",
+				"Camera lens": "#4A4468",
+				"Satin bow": "#F4809F",
+				"Glow gem": "#FFE9A8",
+				"Satin accent": "#8ECFC4"
+			}
 		]
 	},
 	"shared_waist": {
@@ -7116,6 +7379,28 @@
 				"Glow stars": "#FFE58A",
 				"Satin accent": "#FFC2D4"
 			}
+		],
+		"photobooth": [
+			"Photo booth charm chain",
+			{
+				"Pearl beads": "#FFF9F2",
+				"Gold trim": "#F2C560",
+				"Camera": "#F7A1B8",
+				"Camera light": "#FFF3EE",
+				"Glow shine": "#FFFFFF",
+				"Camera lens": "#4A4468",
+				"Eyes": "#3A2B35",
+				"Blush": "#FFA9B8",
+				"Satin bow": "#F4809F",
+				"Film can": "#8ECFC4",
+				"Film can rim": "#F6CF6B",
+				"Film": "#4E4468",
+				"Film window": "#FFD9E4",
+				"Photo paper": "#FFFDF8",
+				"Photo sky": "#A9DCF6",
+				"Photo hill": "#A5D99A",
+				"Photo heart": "#F0718F"
+			}
 		]
 	},
 	"shared_tail": {
@@ -7701,6 +7986,31 @@
 				"Night cloth": "#7C76CF",
 				"Night band": "#FFF6E6"
 			}
+		],
+		"photobooth": [
+			"Photo booth puff tail",
+			{
+				"Fluff main": "#F7A8BE",
+				"Fluff trim": "#FFF8F4",
+				"Camera": "#F7A1B8",
+				"Camera light": "#FFF3EE",
+				"Glow shine": "#FFFFFF",
+				"Gold trim": "#F2C560",
+				"Camera lens": "#4A4468",
+				"Eyes": "#3A2B35",
+				"Blush": "#FFA9B8",
+				"Satin bow": "#F4809F",
+				"Photo paper": "#FFFDF8",
+				"Photo sky": "#A9DCF6",
+				"Photo hill": "#A5D99A",
+				"Photo heart": "#F0718F",
+				"Pearl beads": "#FFF9F2",
+				"Film can": "#8ECFC4",
+				"Film can rim": "#F6CF6B",
+				"Film": "#4E4468",
+				"Film window": "#FFD9E4",
+				"Satin accent": "#8ECFC4"
+			}
 		]
 	},
 	"shared_earring": {
@@ -8138,6 +8448,25 @@
 				"Night cloth": "#7C76CF",
 				"Night band": "#FFF6E6"
 			}
+		],
+		"photobooth": [
+			"Photo booth bow earrings",
+			{
+				"Satin accent": "#8ECFC4",
+				"Photo paper": "#FFFDF8",
+				"Photo sky": "#A9DCF6",
+				"Photo hill": "#A5D99A",
+				"Photo heart": "#F0718F",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Gold trim": "#F2C560",
+				"Pearl beads": "#FFF9F2",
+				"Camera": "#F7A1B8",
+				"Camera light": "#FFF3EE",
+				"Camera lens": "#4A4468",
+				"Satin bow": "#F4809F"
+			}
 		]
 	},
 	"shared_mouth": {
@@ -8562,6 +8891,24 @@
 				"Glow shine": "#FFFFFF",
 				"Blush": "#FFA9B8",
 				"Gold trim": "#F0CE7A",
+				"Pearl beads": "#FFF9F2"
+			}
+		],
+		"photobooth": [
+			"Photo booth snack",
+			{
+				"Film can": "#8ECFC4",
+				"Film can rim": "#F6CF6B",
+				"Film": "#4E4468",
+				"Film window": "#FFD9E4",
+				"Photo paper": "#FFFDF8",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Photo sky": "#A9DCF6",
+				"Photo hill": "#A5D99A",
+				"Photo heart": "#F0718F",
+				"Gold trim": "#F2C560",
 				"Pearl beads": "#FFF9F2"
 			}
 		]
@@ -8997,6 +9344,23 @@
 				"Blush": "#FFA9B8",
 				"Night cloth": "#7C76CF",
 				"Night band": "#FFF6E6"
+			}
+		],
+		"photobooth": [
+			"Photo booth paw mitts",
+			{
+				"Fluff main": "#F7A8BE",
+				"Fluff trim": "#FFF8F4",
+				"Satin accent": "#8ECFC4",
+				"Photo paper": "#FFFDF8",
+				"Photo sky": "#A9DCF6",
+				"Photo hill": "#A5D99A",
+				"Photo heart": "#F0718F",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Gold trim": "#F2C560",
+				"Pearl beads": "#FFF9F2"
 			}
 		]
 	},
@@ -9534,6 +9898,27 @@
 				"Sheep face": "#F3D9C4",
 				"Glow stars": "#FFE58A",
 				"Pearl beads": "#FFF9F2"
+			}
+		],
+		"photobooth": [
+			"Photo booth ribbon stockings",
+			{
+				"Velvet dark": "#57507E",
+				"Satin accent": "#8ECFC4",
+				"Gold trim": "#F2C560",
+				"Camera": "#F7A1B8",
+				"Camera light": "#FFF3EE",
+				"Glow shine": "#FFFFFF",
+				"Camera lens": "#4A4468",
+				"Eyes": "#3A2B35",
+				"Blush": "#FFA9B8",
+				"Satin bow": "#F4809F",
+				"Glow gem": "#FFE9A8",
+				"Film can": "#8ECFC4",
+				"Film can rim": "#F6CF6B",
+				"Film": "#4E4468",
+				"Film window": "#FFD9E4",
+				"Photo paper": "#FFFDF8"
 			}
 		]
 	},
@@ -10119,6 +10504,31 @@
 				"Glow stars": "#FFE58A",
 				"Night cloth": "#7C76CF",
 				"Night band": "#FFF6E6"
+			}
+		],
+		"photobooth": [
+			"Photo booth buddy",
+			{
+				"Satin accent": "#8ECFC4",
+				"Fluff trim": "#FFF8F4",
+				"Fluff main": "#F7A8BE",
+				"Camera": "#F7A1B8",
+				"Camera light": "#FFF3EE",
+				"Glow shine": "#FFFFFF",
+				"Gold trim": "#F2C560",
+				"Camera lens": "#4A4468",
+				"Eyes": "#3A2B35",
+				"Blush": "#FFA9B8",
+				"Satin bow": "#F4809F",
+				"Film can": "#8ECFC4",
+				"Film can rim": "#F6CF6B",
+				"Film": "#4E4468",
+				"Film window": "#FFD9E4",
+				"Photo paper": "#FFFDF8",
+				"Photo sky": "#A9DCF6",
+				"Photo hill": "#A5D99A",
+				"Photo heart": "#F0718F",
+				"Pearl beads": "#FFF9F2"
 			}
 		]
 	},
@@ -10712,6 +11122,29 @@
 				"Sheep face": "#F3D9C4",
 				"Glow stars": "#FFE58A"
 			}
+		],
+		"photobooth": [
+			"Photo booth sparkle circle",
+			{
+				"Glow gem": "#FFE9A8",
+				"Camera": "#F7A1B8",
+				"Camera light": "#FFF3EE",
+				"Glow shine": "#FFFFFF",
+				"Gold trim": "#F2C560",
+				"Camera lens": "#4A4468",
+				"Eyes": "#3A2B35",
+				"Blush": "#FFA9B8",
+				"Satin bow": "#F4809F",
+				"Photo paper": "#FFFDF8",
+				"Photo sky": "#A9DCF6",
+				"Photo hill": "#A5D99A",
+				"Photo heart": "#F0718F",
+				"Pearl beads": "#FFF9F2",
+				"Film can": "#8ECFC4",
+				"Film can rim": "#F6CF6B",
+				"Film": "#4E4468",
+				"Film window": "#FFD9E4"
+			}
 		]
 	},
 	"shared_ring": {
@@ -11129,6 +11562,22 @@
 				"Eyes": "#3A2B35",
 				"Glow shine": "#FFFFFF",
 				"Blush": "#FFA9B8"
+			}
+		],
+		"photobooth": [
+			"Photo booth bow ring",
+			{
+				"Gold trim": "#F2C560",
+				"Satin accent": "#8ECFC4",
+				"Glow gem": "#FFE9A8",
+				"Photo paper": "#FFFDF8",
+				"Photo sky": "#A9DCF6",
+				"Photo hill": "#A5D99A",
+				"Photo heart": "#F0718F",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Pearl beads": "#FFF9F2"
 			}
 		]
 	},
@@ -11552,6 +12001,23 @@
 				"Cork": "#C08A55",
 				"Sheep face": "#F3D9C4",
 				"Glow stars": "#FFE58A"
+			}
+		],
+		"photobooth": [
+			"Flash bunny ears",
+			{
+				"Fluff ear": "#F7A8BE",
+				"Satin inner ear": "#FFF8F4",
+				"Photo paper": "#FFFDF8",
+				"Photo sky": "#A9DCF6",
+				"Photo hill": "#A5D99A",
+				"Photo heart": "#F0718F",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Gold trim": "#F2C560",
+				"Pearl beads": "#FFF9F2",
+				"Satin accent": "#8ECFC4"
 			}
 		]
 	},
@@ -12064,6 +12530,28 @@
 				"Pillow": "#FFE3EC",
 				"Pillow piping": "#F29CB6",
 				"Fluff clouds": "#FFFFFF"
+			}
+		],
+		"photobooth": [
+			"Photo booth ear charms",
+			{
+				"Camera": "#F7A1B8",
+				"Camera light": "#FFF3EE",
+				"Glow shine": "#FFFFFF",
+				"Gold trim": "#F2C560",
+				"Camera lens": "#4A4468",
+				"Eyes": "#3A2B35",
+				"Blush": "#FFA9B8",
+				"Satin bow": "#F4809F",
+				"Photo paper": "#FFFDF8",
+				"Photo sky": "#A9DCF6",
+				"Photo hill": "#A5D99A",
+				"Photo heart": "#F0718F",
+				"Pearl beads": "#FFF9F2",
+				"Film can": "#8ECFC4",
+				"Film can rim": "#F6CF6B",
+				"Film": "#4E4468",
+				"Film window": "#FFD9E4"
 			}
 		]
 	},
@@ -12668,6 +13156,31 @@
 				"Night band": "#FFF6E6",
 				"Satin accent": "#FFC2D4"
 			}
+		],
+		"photobooth": [
+			"Photo booth harness",
+			{
+				"Velvet dark": "#57507E",
+				"Glow gem": "#FFE9A8",
+				"Gold trim": "#F2C560",
+				"Film can": "#8ECFC4",
+				"Film can rim": "#F6CF6B",
+				"Film": "#4E4468",
+				"Film window": "#FFD9E4",
+				"Photo paper": "#FFFDF8",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Photo sky": "#A9DCF6",
+				"Photo hill": "#A5D99A",
+				"Photo heart": "#F0718F",
+				"Pearl beads": "#FFF9F2",
+				"Camera": "#F7A1B8",
+				"Camera light": "#FFF3EE",
+				"Camera lens": "#4A4468",
+				"Satin bow": "#F4809F",
+				"Satin accent": "#8ECFC4"
+			}
 		]
 	},
 	"shared_under": {
@@ -13157,6 +13670,33 @@
 				"Blush": "#FFA9B8",
 				"Gold trim": "#F0CE7A",
 				"Glow gem": "#E3D8FF"
+			}
+		],
+		"photobooth": [
+			"Photo booth ribbon streamers",
+			{
+				"Glass tulle": "#F7A8BE",
+				"Satin main": "#F7A8BE",
+				"Camera": "#F7A1B8",
+				"Camera light": "#FFF3EE",
+				"Glow shine": "#FFFFFF",
+				"Gold trim": "#F2C560",
+				"Camera lens": "#4A4468",
+				"Eyes": "#3A2B35",
+				"Blush": "#FFA9B8",
+				"Satin bow": "#F4809F",
+				"Satin accent": "#8ECFC4",
+				"Satin light": "#FFF8F4",
+				"Film can": "#8ECFC4",
+				"Film can rim": "#F6CF6B",
+				"Film": "#4E4468",
+				"Film window": "#FFD9E4",
+				"Photo paper": "#FFFDF8",
+				"Velvet dark": "#57507E",
+				"Photo sky": "#A9DCF6",
+				"Photo hill": "#A5D99A",
+				"Photo heart": "#F0718F",
+				"Pearl beads": "#FFF9F2"
 			}
 		]
 	},
@@ -13696,6 +14236,28 @@
 				"Satin accent": "#FFC2D4",
 				"Night cloth": "#7C76CF",
 				"Night band": "#FFF6E6"
+			}
+		],
+		"photobooth": [
+			"Photo booth wand",
+			{
+				"Satin light": "#FFF8F4",
+				"Satin main": "#F7A8BE",
+				"Gold trim": "#F2C560",
+				"Camera": "#F7A1B8",
+				"Camera light": "#FFF3EE",
+				"Glow shine": "#FFFFFF",
+				"Camera lens": "#4A4468",
+				"Eyes": "#3A2B35",
+				"Blush": "#FFA9B8",
+				"Satin bow": "#F4809F",
+				"Satin accent": "#8ECFC4",
+				"Glow gem": "#FFE9A8",
+				"Photo paper": "#FFFDF8",
+				"Photo sky": "#A9DCF6",
+				"Photo hill": "#A5D99A",
+				"Photo heart": "#F0718F",
+				"Pearl beads": "#FFF9F2"
 			}
 		]
 	},
@@ -14686,6 +15248,52 @@
 				"Blush": "#FFA9B8",
 				"Gold trim": "#EDC062"
 			}
+		],
+		"mini_toycamera": [
+			"Toy camera",
+			{
+				"Border": "#FFFFFF",
+				"Felt": "#D5F0DC",
+				"Camera": "#F7A1B8",
+				"Camera light": "#FFF3EE",
+				"Glow shine": "#FFFFFF",
+				"Gold trim": "#EDC062",
+				"Camera lens": "#4A4468",
+				"Eyes": "#3A2B35",
+				"Blush": "#FFA9B8",
+				"Satin bow": "#F4809F"
+			}
+		],
+		"mini_filmroll": [
+			"Film roll",
+			{
+				"Border": "#FFFFFF",
+				"Felt": "#FFE9B8",
+				"Film can": "#8ECFC4",
+				"Film can rim": "#F6CF6B",
+				"Film": "#4E4468",
+				"Film window": "#FFD9E4",
+				"Photo paper": "#FFFDF8",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8"
+			}
+		],
+		"mini_snapshot": [
+			"Snapshots",
+			{
+				"Border": "#FFFFFF",
+				"Felt": "#FFDCC8",
+				"Photo paper": "#FFFDF8",
+				"Photo sky": "#A9DCF6",
+				"Photo hill": "#A5D99A",
+				"Photo heart": "#F0718F",
+				"Eyes": "#3A2B35",
+				"Glow shine": "#FFFFFF",
+				"Blush": "#FFA9B8",
+				"Gold trim": "#EDC062",
+				"Pearl beads": "#FFF6EE"
+			}
 		]
 	},
 	"shared_skin": {
@@ -14957,6 +15565,15 @@
 				"Cream": "#FFFFFF",
 				"Trim": "#5A5296",
 				"Print": "#8F86D8"
+			}
+		],
+		"photobooth": [
+			"Flash pink skin",
+			{
+				"Fur": "#FBD0DC",
+				"Cream": "#FFFDFA",
+				"Trim": "#57507E",
+				"Print": "#F08CA8"
 			}
 		]
 	}
