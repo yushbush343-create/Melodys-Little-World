@@ -26,6 +26,8 @@ class SlowAlbum extends RefCounted:
 		get:return real.shots
 	func find(file:String)->Dictionary:return real.find(file)
 	func raw(shot:Dictionary)->Image:return real.raw(shot)
+	func has_original(shot:Dictionary)->bool:return real.has_original(shot)
+	func editable_source(shot:Dictionary)->Image:return real.editable_source(shot)
 	func finish(host:Node,shot:Dictionary,draft:Dictionary)->bool:
 		calls+=1
 		for i in 4:await host.get_tree().process_frame
@@ -88,6 +90,18 @@ func test_done()->bool:
 	expect(mock.calls==3,"closing a pending save does not relaunch it")
 	expect(real.find(shot.file).words=="Closed the album","leaving after Done preserves the submitted draft")
 	main.play.album=real
+	# The only remaining JPEG already has the caption baked in. Keep it useful,
+	# but don't offer a route that would stamp the words and stickers twice.
+	DirAccess.remove_absolute(real.store.root+"album/"+shot.raw)
+	sheet.open(detail)
+	await frames(2)
+	var actions:=[]
+	for button in sheet._body.find_children("*","Button",true,false):actions.append(button.text)
+	expect(not actions.has("Decorate") and actions.has("Hang on the wall") and actions.has("Throw away"),"finished-only photo remains usable without a misleading Decorate button")
+	sheet.open(edit)
+	await frames(2)
+	expect(sheet.page==detail and not sheet._body.find_child("Photo",true,false),"direct edit link on a missing master returns to the finished photo")
+	sheet.close()
 	real.drop(shot)
 	return true
 

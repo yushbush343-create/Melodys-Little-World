@@ -84,16 +84,25 @@ func add(photo:Image)->Dictionary:
 	_forget(s)
 	return {}
 
+## The visible JPEG may already contain its frame, colour and lettering. It is
+## safe to show, but never use it as a new editing base if the original is lost.
+func has_original(s:Dictionary)->bool:
+	return not s.raw.is_empty() and FileAccess.file_exists(_folder()+s.raw) and FileAccess.get_size(_folder()+s.raw)>0
+
+func editable_source(s:Dictionary)->Image:
+	if not has_original(s):return null
+	var image:=Image.load_from_file(_folder()+s.raw)
+	return null if image==null or image.is_empty() else image
+
 func raw(s:Dictionary)->Image:
-	var path:String=_folder()+s.raw
-	var image:Image=Image.load_from_file(path) if not s.raw.is_empty() and FileAccess.file_exists(path) else null
-	return store.load_picture(s.file) if image==null or image.is_empty() else image
+	var image:=editable_source(s)
+	return store.load_picture(s.file) if image==null else image
 
 ## Draws the decorated photo over the saved one, wherever it already hangs.
 func finish(host:Node,s:Dictionary,draft:Dictionary={})->bool:
 	var real:=find(s.get("file",""))
 	if real.is_empty() or not FileAccess.file_exists(store.root+"gallery/"+real.file):return false
-	var original:=raw(real)
+	var original:=editable_source(real)
 	var desired:=Data.shot(s if draft.is_empty() else draft)
 	if original==null or original.is_empty() or desired.is_empty() or desired.file!=real.file:return false
 	desired.raw=real.raw

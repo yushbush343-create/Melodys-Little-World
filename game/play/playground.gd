@@ -649,8 +649,8 @@ func _sit(id:String,pose:String)->void:
 		if front<0.:turn+=PI
 	var kind:String=def.get("kind","")
 	if kind=="photobooth" and pose=="sit":
-		# The booth stool sits behind the curtain, not in the middle of the cabinet.
-		spot=Vector3(def.size.x*.18,0.,-.02)
+		# The stool sits inside the open skylight, clear of the side curtains.
+		spot=Vector3(def.size.x*.03,0.,-.02)
 		turn=deg_to_rad(float(row.yaw))
 	if pose in ["lie","hammock"] and def.size.x>def.size.y*1.4:turn+=PI*.5 # along the sofa, not across it
 	if pose=="sit_floor" and def.height<.4:spot=_clear_spot(row,def)

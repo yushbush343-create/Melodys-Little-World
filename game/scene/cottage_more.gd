@@ -1746,39 +1746,48 @@ func bigcamera(w:float,d:float,h:float):
 			for k in [-1,1]:q(.371,1.36+k*.025,-.08,.037,.066,.046,ROSE,"trim",k*.65)
 
 func photobooth(w:float,d:float,h:float):
-	# A little house for four quick photos: curtain, stool, lights and a slot.
+	# Open-roof kiosk with a folded stage curtain: taller ears can extend
+	# into the skylight, not through a ceiling, without resizing the model.
 	p(0,.05,0,w,.10,d,2)
-	p(-w*.27,1.0,-d*.02,w*.42,1.80,d*.86,0)
-	p(w*.445,1.0,-d*.02,w*.07,1.80,d*.86,0)
-	p(w*.18,1.0,-d*.42,w*.52,1.80,.06,1)
-	p(0,1.90,-d*.02,w*.99,.13,d*.93,3)
+	var panel:=-w*.365
+	p(panel,1.0,-d*.015,w*.195,1.80,d*.87,0)
+	p(w*.469,1.0,-d*.025,w*.030,1.80,d*.85,0)
+	p(w*.040,1.0,-d*.468,w*.88,1.80,.037,1)
+	p(0,1.90,d*.375,w*.99,.13,d*.14,3)
+	p(0,1.90,-d*.44,w*.99,.13,d*.075,3)
+	p(panel,1.90,-d*.02,w*.195,.13,d*.82,3)
+	p(w*.469,1.90,-d*.02,w*.035,.13,d*.82,3)
 	scallops(1.82,d*.445,w*.96,11,.11,1)
-	# Inside: a round stool.
-	p(w*.18,.30,-.02,.10,.42,.10,3,"disk")
-	p(w*.18,.53,-.02,.36,.10,.36,2,"disk")
-	# The curtain is drawn half way.
-	p(w*.18,1.74,d*.38,w*.50,.030,.030,3)
-	for k in 5:
-		p(w*(.290+.034*k),1.18,d*.38,.070,1.08,.065,1 if k%2 else 2,"disk")
-		q(w*(.290+.034*k),1.74,d*.38,.040,.055,.050,HONEY)
-	# The front: a window, the strip that just came out, and lights around it.
+	# At 3% of the booth width both ears fit, not just the stool pivot.
+	p(w*.03,.30,-.02,.10,.42,.10,3,"disk")
+	p(w*.03,.53,-.02,.36,.10,.36,2,"disk")
+	p(w*.06,1.74,d*.38,w*.76,.030,.030,3)
+	for k in 6:
+		var x:=w*(.355+.018*k)
+		p(x,1.19,d*.385+.008*cos(k*.9),.043,1.06,.047,1 if k%2 else 2,"disk")
+		q(x,1.74,d*.385,.030,.047,.032,HONEY)
+	# A ribbon and two loose tails show the drape has been tied aside.
+	p(w*.403,1.13,d*.416,.152,.033,.026,3)
+	for sign_ in [-1.,1.]:
+		photo_stem(Vector3(w*.405,1.12,d*.417),Vector3(w*.405+.026*sign_,1.05,d*.420),.008,3)
 	var z:=d*.415
-	p(-w*.27,1.36,z,.46,.50,.03,3)
-	p(-w*.27,1.36,z+.012,.39,.43,.03,1)
-	photo(-w*.27,1.36,z+.032,.30,1)
+	p(panel,1.36,z,.311,.43,.03,3)
+	p(panel,1.36,z+.012,.263,.363,.03,1)
+	photo(panel,1.36,z+.032,.215,1)
 	for i in 10:
 		var t:=TAU*i/10.
-		q(-w*.27+cos(t)*.265,1.36+sin(t)*.285,z+.018,.046,.046,.040,[HONEY,Color("#FFF3B8")][i%2],"body")
-	p(-w*.355,.80,z,.17,.46,.03,3)
-	q(-w*.355,.80,z+.018,.115,.40,.014,MILK,"body")
-	for i in 3:photo(-w*.355,.925-i*.125,z+.024,.095,i+1)
-	p(-w*.17,.86,z,.17,.10,.04,3)
-	q(-w*.17,.86,z+.022,.11,.030,.016,COCOA,"body")
-	q(-w*.17,.70,z+.008,.075,.075,.045,ROSE,"body")
-	motif(-w*.27,.42,z+.020,.085)
-	# The sign on top is a camera with its eyes open.
-	p(0,1.985,d*.30,.15,.05,.05,3)
-	p(-w*.27,1.985,d*.10,.42,.07,.18,2)
+		q(panel+cos(t)*.170,1.36+sin(t)*.238,z+.018,.037,.037,.037,[HONEY,Color("#FFF3B8")][i%2],"body")
+	var strip:=panel-.050
+	p(strip,.80,z,.106,.38,.030,3)
+	q(strip,.80,z+.018,.080,.346,.014,MILK,"body")
+	for i in 3:photo(strip,.901-i*.102,z+.024,.074,i+1)
+	var button:=panel+.086
+	p(button,.86,z,.085,.081,.037,3)
+	q(button,.86,z+.022,.059,.021,.015,COCOA,"body")
+	q(button,.70,z+.008,.057,.057,.040,ROSE,"body")
+	motif(panel,.42,z+.020,.066)
+	p(0,1.985,d*.35,.15,.05,.05,3)
+	p(panel,1.985,d*.10,.248,.07,.18,2)
 	for i in 5:motif((i-2)*w*.20,1.905,d*.455,.036)
 	# Film border and four illustrated advertisements face the side of the booth.
 	# Kept inside the footprint so the kiosk still sits flush beside a wall.

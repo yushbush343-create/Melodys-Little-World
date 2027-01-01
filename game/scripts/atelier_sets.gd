@@ -128,6 +128,11 @@ static func title(spot:String,id:String)->String:
 
 func sew_set(spot:String,id:String)->Node3D:
 	var out:=start(palette(id))
+	if spot=="shared_face" and id=="photobooth":
+		# Pearl spectacles, not sunglasses: two modeled lens surfaces compound
+		# their tint. Keep both of Melody's eyes readable in a portrait.
+		var glass:StandardMaterial3D=cloth["Glass lenses"]
+		glass.albedo_color.a=.12
 	index=THEMES.keys().find(id)
 	a_=THEMES[id][7][0];b_=THEMES[id][7][1];c_=THEMES[id][7][2]
 	style=cut_of(spot,id)

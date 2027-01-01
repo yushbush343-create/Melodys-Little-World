@@ -125,9 +125,9 @@ func decorate(file:String)->void:
 	var real:Dictionary=album.find(file)
 	if real.is_empty():return photos("")
 	var work:Dictionary=real.duplicate(true)
-	var source:Image=album.raw(real)
+	var source:Image=album.editable_source(real)
 	if source==null or source.is_empty():
-		s.toast("This photo can't be read. You can still remove it from the album.")
+		s.toast("The original can't be read. Your saved photo hasn't been changed.")
 		s._show_page("shot:"+file)
 		return
 	view=View.new(work,ImageTexture.create_from_image(source),true)
@@ -309,8 +309,10 @@ func shot(file:String)->void:
 		var raw:Image=album.raw(one)
 		if raw!=null and not raw.is_empty():pic=ImageTexture.create_from_image(raw)
 		note="The saved picture can't be read."
-	if pic:
+	if pic and album.has_original(one):
 		buttons.append(s.btn("Decorate",s.open.bind("decorate:"+file),true,170))
+	elif saved:
+		note="Only the finished photo remains. You can still hang it on a wall."
 	if saved:buttons.append(s.btn("Hang on the wall",func():
 		if s.play.hang(file,""):s.close()
 		else:s.toast("Every wall is full. Take one down first"),false,170))

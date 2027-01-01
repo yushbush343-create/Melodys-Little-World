@@ -117,8 +117,18 @@ func play(model:String,dir:String)->void:
 			game._wardrobe_choice(spot,"photobooth")
 			var entry:Dictionary=actor._shared.get(spot,{})
 			expect(not entry.get("nodes",[]).is_empty(),"Collector wears baked "+spot)
+			if spot=="shared_face":
+				var found_lenses:=false
+				for joint in entry.get("nodes",[]):
+					for mesh:MeshInstance3D in joint.find_children("*","MeshInstance3D",true,false):
+						for surface in mesh.mesh.get_surface_count():
+							var mat:=mesh.get_active_material(surface) as StandardMaterial3D
+							if mat!=null and mat.resource_name=="Glass lenses":
+								found_lenses=true
+								expect(mat.transparency==BaseMaterial3D.TRANSPARENCY_ALPHA and mat.albedo_color.a<=.16,"Photo spectacles reveal eyes through their two padded sides")
+				expect(found_lenses,"Photo spectacles have real translucent lenses")
 			pieces+=1
-		expect(pieces>=3,"several actual Collector pieces were fitted")
+		expect(pieces==5,"all five Photo booth pieces were fitted")
 	await tick(6)
 	var vp:SubViewport
 	var camera:Camera3D
@@ -218,7 +228,28 @@ func play(model:String,dir:String)->void:
 		var c:Vector3=game.room.get_character().global_position
 		c.y=game.room._perch.get("seat",0.)
 		var local:=node.to_local(c)
-		expect(Vector2(local.x-def.size.x*.18,local.z+.02).length()<.035,"booth seated on actual stool center "+str(local))
+		expect(Vector2(local.x-def.size.x*.03,local.z+.02).length()<.035,"booth seated on actual stool center "+str(local))
 		expect(absf(local.y-.58)<.035,"booth seated on stool cushion "+str(local))
+		var booth_mesh:MeshInstance3D=node.get_node("Body")
+		var solid:=booth_mesh.mesh.generate_triangle_mesh()
+		var hero:Node3D=game.room.get_character()
+		for side in ["L","R"]:
+			var eye:=hero.find_child("Eye_"+side,true,false) as Node3D
+			expect(eye!=null,"seated "+model+" has a real "+side+" eye")
+			if eye:
+				var face:=booth_mesh.to_local(eye.global_position)
+				var look_from:=Vector3(face.x,face.y,def.size.y+.35)
+				expect(solid.intersect_segment(look_from,face).is_empty(),"booth curtains and cabinet keep "+side+" eye visible")
+		# Trace through the tip itself, not the character pivot: tall Collector
+		# ears used to go straight through the opaque canopy.
+		var ear:=hero.find_child("Tall_soft_plush_ear" if model=="plush" else "Padded_ear_L",true,false) as MeshInstance3D
+		expect(ear!=null,model+" has a real outer ear for clearance")
+		if ear:
+			var hi:=Vector3(0,-INF,0)
+			for surf in ear.mesh.get_surface_count():
+				for v:Vector3 in ear.mesh.surface_get_arrays(surf)[Mesh.ARRAY_VERTEX]:
+					var pt:=booth_mesh.to_local(ear.to_global(v))
+					if pt.y>hi.y:hi=pt
+			expect(solid.intersect_segment(hi-Vector3.UP*.19,hi+Vector3.UP*.25).is_empty(),"seated ear passes freely through booth skylight")
 		game.room.unperch()
 	game.free()

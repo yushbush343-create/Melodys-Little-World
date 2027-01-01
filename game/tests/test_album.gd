@@ -102,6 +102,12 @@ func capture()->bool:
 	# A missing master uses the surviving gallery copy. Never null-dereference two missing copies.
 	DirAccess.remove_absolute(store.root+"album/"+file)
 	check(reopened.raw(found)!=null,"fallback to visible gallery image when master is missing")
+	var flattened:=FileAccess.get_file_as_bytes(store.root+"gallery/"+file)
+	var another:Dictionary=found.duplicate(true)
+	another.words="Second caption"
+	check(not reopened.has_original(found) and reopened.editable_source(found)==null,"a flattened gallery JPEG isn't mistaken for editable layers")
+	check(not await reopened.finish(root,found,another),"missing original prevents stamping decorations twice")
+	check(found.words=="Hello, garden!" and FileAccess.get_file_as_bytes(store.root+"gallery/"+file)==flattened,"a finished photo with a missing original stays viewable and byte-for-byte intact")
 	store.world("test").hung.append({"file":file,"room":0,"wall":"back","at":[.5,.5],"item":""})
 	store.dirty=true
 	check(store.save(),"wall attachment was actually persisted")
