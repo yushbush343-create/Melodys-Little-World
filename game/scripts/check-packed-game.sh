@@ -50,6 +50,7 @@ if (($#==0)) || [[ "${1:-}" == "--creator" ]]; then
   creator_run test_share_code_flow '^SHARE PAGE: ([1-9][0-9]*)/\1 passed; native clipboard=(false|true)$'
   creator_run test_studio_quiet '^STUDIO_QUIET checks=[1-9][0-9]* failed=0$'
   creator_run test_studio_collector_heart '^CREATOR_HEART models=60 passed=60 failed=0$' all
+  creator_run test_photo_motion_smoothness '^PHOTO_SMOOTH_RESULT models=60 clips=120 samples=21720 checks=544 failed=0$'
   creator_run test_photo_workshop '^PHOTO_ART_RESULT checks=[1-9][0-9]* failed=0$' art
   for model in plush atelier_21; do
     creator_run test_photo_workshop '^PHOTO_ART_RESULT checks=[1-9][0-9]* failed=0$' play "$model"
@@ -98,7 +99,7 @@ for test in "$@"; do
     tests/test_cottage*.gd|tests/test_whole_house.gd) grep -Eq '^[A-Z ]+ PASS' "$tmp/test.log" || exit 1 ;;
     ui/tests/play_motion_contract.gd) grep -Eq '^QA22B_PLAY_MOTION_UI checks=[1-9][0-9]* failed=0( |$)' "$tmp/test.log";;
     tests/test_character_studio_main_qa22.gd) grep -Eq '^QA22_CHARACTER_STUDIO_MAIN checks=[1-9][0-9]* failed=0( |$)' "$tmp/test.log";;
-    tests/test_character_live_matrix_qa22.gd) grep -Eq '^QA22_LIVE_MATRIX_RESULT checks=[1-9][0-9]* failed=0 design_count=10 pose_cases=360 samples=1080 min_idle=12 min_emote=24$' "$tmp/test.log";;
+    tests/test_character_live_matrix_qa22.gd) grep -Eq '^QA22_LIVE_MATRIX_RESULT checks=[1-9][0-9]* failed=0 design_count=10 outfit_count=11 look_cases=11 pose_cases=1287 samples=3861 min_idle=27 min_emote=90$' "$tmp/test.log";;
     tests/test_atelier.gd) grep -Eq "^ATELIER_RESULT checks=[1-9][0-9]* failed=0$" "$tmp/test.log";;
     ui/tests/character_studio_contract.gd) grep -Eq '^QA22_CHARACTER_UI_RESULT checks=[1-9][0-9]* failed=0( |$)' "$tmp/test.log";;
     tests/test_character_collection_phase22.gd) grep -Eq '^QA22_COLLECTION_RESULT checks=[1-9][0-9]* failed=0( |$)' "$tmp/test.log";;

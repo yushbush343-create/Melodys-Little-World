@@ -31,6 +31,11 @@ Other tested Creator features include 870 catalog checks, 452 reduced-motion che
 - Backup review no longer arms an import until the player explicitly confirms the reviewed token. Compressed/inflated ZIP entries and supported versioned save data are validated; interruption recovery preserves the previous valid save. Actual native migration 66/66, independent album transfer 26/26, old Playground part e 5,244/5,244. Existing QA22B data remains in its original app; GPT2 is a separately signed side-by-side install. Physical Android picker and actual personal save transfer remain owner device checks.
 - Private Creator WIP PCK (before final legacy restoration/migration changes) passed 36,624 targeted packed checks, including 31,324 all-model matrix + 3,916 all-model Studio feel. This is an immutable host game data proof, **not an APK** and not proof of the final candidate after these later changes.
 
+## Follow-up full regression findings
+
+- The inherited classic test expected only the original plus nine dresses and skipped wardrobe attachment coverage when the added Photo gown made eleven choices. The corrected exact test requires all 11 outfit IDs, ten base designs, 27 idles and 90 emotes, including the new gown; actual native suite passes 6,279/6,279, 1,287 pose cases and 3,861 samples. The old test failed on the fixed catalog, rather than a runtime geometry regression.
+- The inherited motion suite uncovered two real 60Hz paw speed spikes: Say cheese (0.063191 m) and Photobomb (0.050348 m). Adjusted only their approach keys to 1.60 and 1.00 seconds respectively, keeping final targets, pop/blink and full three-second durations. Representative peak decreased to 0.038791 and 0.037702 m. Strict 0.05 m/frame cap retained; actual all-60 Collector regression passed 544/544, 120 clips and 21,720 frame samples. The classic 6,279-check suite also passed after the timing correction. Actual before/after fitted geometry was visually inspected. Prior candidate was stopped before signing because the code changed.
+
 ## Release gates still open
 
 - Repeat the exact authored-asset audit inside the final signed APK, with its exact current-source bytes; do not carry forward the WIP PCK acceptance.
