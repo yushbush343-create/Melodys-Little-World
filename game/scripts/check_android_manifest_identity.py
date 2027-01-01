@@ -18,8 +18,12 @@ def verify_identity(path, label, badging):
     options = cfg[presets[0] + ".options"]
     expected = (json.loads(options["package/unique_name"]), options["version/code"],
                 json.loads(options["version/name"]))
-    if expected[0] != "dev.melodyslittleworld.personal.qa22b":
-        raise ValueError("Unexpected personal game package ID in export preset")
+    approved = {
+        "Android Personal QA22B": "dev.melodyslittleworld.personal.qa22b",
+        "Android Personal GPT2": "dev.melodyslittleworld.personal.gpt2",
+    }
+    if label not in approved or expected[0] != approved[label]:
+        raise ValueError("Unexpected personal game package ID for the explicit export target")
     if not re.fullmatch(r"[1-9]\d*", expected[1]) or not all(expected):
         raise ValueError("Invalid package identity in Android export preset")
     pkg_lines = [line for line in badging.splitlines() if line.startswith("package: ")]

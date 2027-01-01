@@ -125,10 +125,18 @@ func run()->void:
 				made=preload("res://scene/catalog.gd").create(job[1])
 				for m in made.find_children("*","VisualInstance3D",true,false):m.layers=1
 			_:made=Boutique.new().make(job[0],job[1])
+		if made==null:
+			failed+=1
+			push_error("No authored geometry for "+name)
+			continue
 		if job[0] in ["place","spot","find","secret","nook","tinydoor"] or job[1]=="cloud" and job[0]!="wand":TownPack.pack(made,4.5 if job[0] in ["place","secret"] else 0.)
 		for m in made.find_children("*","",true,false):m.owner=made
 		var pack:=PackedScene.new()
-		pack.pack(made)
+		if pack.pack(made)!=OK:
+			failed+=1
+			push_error("Could not pack authored geometry for "+name)
+			made.free()
+			continue
 		if job[0] not in ["wear","play"]:
 			if ResourceSaver.save(pack,Things.DIR+name+".scn",ResourceSaver.FLAG_COMPRESS)!=OK:failed+=1
 			else:meshes_written+=1

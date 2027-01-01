@@ -55,6 +55,12 @@ Physical Android testing is not represented by host Godot/WebGL proof. Test sele
 QA22B is a separately installable correction to the privately retained QA22 baseline. It uses version 0.3.3-qa22b, code 9, and the same local QA22 signing identity. Previous personal installs and their data remain untouched. The baseline gate remains fully exercised. New checks must verify the initial standing pose and animation buttons actually drive the currently controlled character outside the fitting studio, and verify modal isolation, cancellation, locomotion/jump, save behavior, and return to the desired stance. Actual physical phone test still pending.
 
 
+## GPT2 personal package (separate install)
+
+GPT2 uses the explicit Android Personal GPT2 preset and ID `dev.melodyslittleworld.personal.gpt2`. The old Android Personal QA22B preset/ID remain unchanged. Its launcher label is “Melody's Little World (GPT2)” so both can coexist; GPT2 has separate local saves, not an in-place migration or update of Claude's application. Do not uninstall either app to resolve a signing mismatch.
+
+The GPT2 target is a WIP until all release gates apply. After full verified source suites, set the GPT2 preset to code 35 and version 0.3.29-gpt2, then export, verify and repeat on the exact final APK. `scripts/export-android.sh` and `verify-android.sh` select this approved separate target; the identity gate also retains an explicit mapping for the older QA22B preset, never arbitrary application IDs. A new independent local QA signer is not the old app's signer; keep its key private, out of Git, and retain it securely for future GPT2 updates.
+
 ## Creator Part 1 release workflow
 
 1. Restore the authorized baseline with `python3 scripts/setup_atelier.py` from the project checkout. Confirm the original full-detail model hash above, 60 Collector entries and 60 corresponding separate GLBs. Keep all private geometry and artwork outside the public commit.

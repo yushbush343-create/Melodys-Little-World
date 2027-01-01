@@ -51,6 +51,25 @@ class AndroidIdentityTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             verify_identity(self.preset, self.label, self.badging())
 
+    def test_gpt2_approved_separate_target(self):
+        self.label = "Android Personal GPT2"
+        self.pkg = "dev.melodyslittleworld.personal.gpt2"
+        self.write("34", "0.3.28-gpt2-wip")
+        verify_identity(self.preset, self.label, self.badging("34", "0.3.28-gpt2-wip"))
+        self.write("35", "0.3.29-gpt2")
+        verify_identity(self.preset, self.label, self.badging("35", "0.3.29-gpt2"))
+        with self.assertRaises(ValueError):
+            verify_identity(self.preset, self.label, self.badging("35", "0.3.29-gpt2", "dev.melodyslittleworld.personal.qa22b"))
+
+    def test_cross_wired_target_is_rejected_even_when_badging_matches(self):
+        old = "dev.melodyslittleworld.personal.qa22b"
+        new = "dev.melodyslittleworld.personal.gpt2"
+        for self.label, self.pkg in [("Android Personal GPT2", old), ("Android Personal QA22B", new), ("Unreviewed Android", new)]:
+            with self.subTest(label=self.label, pkg=self.pkg):
+                self.write("35", "0.3.29-gpt2")
+                with self.assertRaises(ValueError):
+                    verify_identity(self.preset, self.label, self.badging("35", "0.3.29-gpt2"))
+
     def test_missing_or_non_android_preset_rejected(self):
         for label in ("Android (stale)", "Web"):
             with self.subTest(label=label), self.assertRaises(ValueError):

@@ -30,10 +30,13 @@ class ArtBakeDispatch(unittest.TestCase):
         self.assertIn("secret_floor_comb", owners)
 
     def test_one_prefix_per_dynamic_dispatch_domain(self):
-        for script, prefix in [("frame_tailor.gd","frame_design_"),("magic_tailor.gd","secret_floor_"),("find_tailor.gd","f_")]:
+        for script, prefix in [("frame_tailor.gd","frame_design_"),("magic_tailor.gd","secret_floor_"),("find_tailor.gd","f_"),("brew_tailor.gd","drink_glass_")]:
             source=(SCRIPTS / script).read_text()
             self.assertIn(f'call("{prefix}"+',source)
             self.assertRegex(source,rf"(?m)^func {prefix}[a-z]+\(")
+        # Prize/race intentionally dispatch zero-argument arcade pieces by g_.
+        # A future drink shape must never look like that broad tool handler.
+        self.assertNotRegex((SCRIPTS / "brew_tailor.gd").read_text(), r"(?m)^func g_")
 
 
 if __name__=="__main__":

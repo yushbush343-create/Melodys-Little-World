@@ -6,6 +6,8 @@ const Floors := preload("res://scripts/magic_tailor.gd")
 const Finds := preload("res://scripts/find_tailor.gd")
 const Frames := preload("res://scripts/frame_tailor.gd")
 const Town := preload("res://play/town_data.gd")
+const Food := preload("res://scripts/play_tailor.gd")
+const Drinks := preload("res://play/brew_data.gd")
 var checks := 0
 var failures := 0
 
@@ -22,6 +24,7 @@ func require(ok:bool, what:String)->void:
 # through the final subclass. Names, AABBs and successful serialization alone
 # would not catch pocket-size cookie finds being replaced by a frame's design.
 func geometry(model:Node3D)->PackedStringArray:
+	if model==null:return []
 	var rows:=PackedStringArray()
 	for mi:MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
 		for surf in mi.mesh.get_surface_count():
@@ -50,5 +53,15 @@ func prove()->void:
 	require(needed.is_empty(),"all at-risk collectible families have representative items")
 	for id in ["gingerhearth","cloudcastle","honeyhall"]:same_route("secret",id,Floors)
 	for style in ["biscuit","cloud","ribbon","shell","star","crown"]:same_route("frame",style+"_wide",Frames)
+	# A real kitchen bowl must dispatch the original tool, not a later
+	# two-argument drink-glass constructor selected by has_method().
+	same_route("tool","bowl",Food)
+	var shapes:={}
+	for id in Drinks.LIST:
+		var glass:String=Drinks.look(id)[0]
+		if shapes.has(glass):continue
+		shapes[glass]=true
+		require(not geometry(Final.new().make("dish",id)).is_empty(),"real drink geometry: "+glass)
+	require(shapes.size()==21,"all 21 actual drink glass families still dispatch")
 	print("ART_ROUTE checks=%d failed=%d"%[checks,failures])
 	quit(1 if failures else 0)

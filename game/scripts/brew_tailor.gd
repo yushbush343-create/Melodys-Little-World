@@ -15,7 +15,7 @@ func make(kind:String,id:String)->Node3D:
 		var d:Dictionary=Brew.LIST[id]
 		tones=d.mix.map(func(i):return "#"+Brew.tone(d.station,i).to_html(false))
 		luck=absi(hash(id))
-		call("g_"+w[0],w[3],w[4])
+		call("drink_glass_"+w[0],w[3],w[4])
 	else:secret(w)
 	finish()
 	for m in piece.find_children("*","MeshInstance3D",true,false):m.layers=1
@@ -83,34 +83,34 @@ func froth(y:float,r:float,hex:="")->void:
 	for i in 9:blob(hex if hex!="" else ("#FFFDF8" if i%3 else shade(1.)),v3(sin(i*2.4)*r*.72*sqrt(i/9.),y+.003*(i%2),cos(i*2.4)*r*.72*sqrt(i/9.)),v3(r*.66,r*.34,r*.66),"Fluff")
 
 # --- the little bar -------------------------------------------------------------------
-func g_coupe(t_:String,s_:String)->void:
+func drink_glass_coupe(t_:String,s_:String)->void:
 	lathe("#FFFFFF",[0,0,.034,0,.035,.003,.006,.008,.0045,.052,.0,.056],"Glass")
 	fill([.0045,.056,.026,.062,.046,.080,.052,.100],.060,.094);trim(.052,.101,.006,.050);crest(t_,s_,.124,v3(.052,.012,.030))
-func g_martini(t_:String,s_:String)->void:
+func drink_glass_martini(t_:String,s_:String)->void:
 	lathe("#FFFFFF",[0,0,.034,0,.035,.003,.006,.008,.0045,.056,.0,.058],"Glass")
 	fill([.0045,.058,.060,.112],.062,.106);trim(.060,.113,.006,.054);crest(t_,s_,.134,v3(.052,.012,.030))
-func g_flute(t_:String,s_:String)->void:
+func drink_glass_flute(t_:String,s_:String)->void:
 	lathe("#FFFFFF",[0,0,.030,0,.031,.003,.006,.008,.0045,.044,.0,.046],"Glass")
 	fill([.0045,.046,.020,.056,.027,.090,.025,.140],.050,.132);trim(.025,.141,.006,.040);crest(t_,s_,.162,v3(.046,.012,.026),.042)
-func g_highball(t_:String,s_:String)->void:
+func drink_glass_highball(t_:String,s_:String)->void:
 	fill([.0,0,.033,0,.035,.004,.037,.060,.038,.122],.006,.112);trim(.038,.123,.0375,.066)
 	for i in 3:put(X(v3([-.012,.014,.0][i],.104-.010*i,[.008,.004,-.012][i]),Vector3(20*i,35*i,12)),func():box("#F2FBFF",V,Vector3.ONE*.020,"Glass"))
 	crest(t_,s_,.143,v3(.054,.014,.030))
-func g_hurricane(t_:String,s_:String)->void:
+func drink_glass_hurricane(t_:String,s_:String)->void:
 	lathe("#FFFFFF",[0,0,.032,0,.033,.003,.008,.008,.008,.018,.0,.019],"Glass")
 	fill([.008,.019,.034,.040,.038,.062,.026,.096,.034,.130,.038,.138],.022,.126);trim(.038,.139,.0265,.096);crest(t_,s_,.160,v3(.054,.012,.028))
-func g_copper(t_:String,s_:String)->void:
+func drink_glass_copper(t_:String,s_:String)->void:
 	lathe("#D98A55",[0,0,.040,0,.043,.004,.044,.084,.042,.086,.040,.082,.040,.072],"Gold");lathe(shade(.9),[0,.073,.040,.073],"Shiny")
 	cord(c("#D98A55","Gold"),smooth([v3(.043,.068),v3(.074,.070),v3(.072,.022),v3(.043,.018)],6),.0045);for i in 24:blob("#F2B483",v3(sin(i*2.4)*.0442,.012+.0027*i,cos(i*2.4)*.0442),v3(.007,.007,.003),"Gold",Vector3(0,rad_to_deg(i*2.4),0))
 	for i in 3:put(X(v3([-.014,.014,.0][i],.076,[.006,.010,-.014][i]),Vector3(24*i,35*i,12)),func():box("#F2FBFF",V,Vector3.ONE*.020,"Glass"))
 	face3(v3(-.006,.042,.0445),.036);trim(.042,.087);crest(t_,s_,.112,v3(.048,.012,.044))
-func g_fishbowl(t_:String,s_:String)->void:
+func drink_glass_fishbowl(t_:String,s_:String)->void:
 	fill([.0,0,.030,0,.032,.004,.056,.026,.064,.054,.056,.084,.046,.098,.050,.104],.006,.084);trim(.050,.105,.047,.097)
 	for i in 6:blob([shade(.2),GOLDEN,"#FFFFFF"][i%3],v3(sin(i*1.05)*.034,.010,cos(i*1.05)*.034),v3(.014,.009,.014),"Candy")
 	put(X(v3(-.012,.046,.056),Vector3(0,-12,0)),func():
 		blob("#FF9A5C",V,v3(.018,.011,.006),"Shiny");petal(c("#FF9A5C","Shiny"),X(v3(.008,0),Vector3(0,0,-90)),.010,.012,.1);blob("#47283C",v3(-.005,.002,.003),Vector3.ONE*.002,"Shiny"))
 	crest(t_,s_,.126,v3(.066,.014,.034))
-func g_tiki(t_:String,s_:String)->void:
+func drink_glass_tiki(t_:String,s_:String)->void:
 	var skin:=shade(.25)
 	lathe(skin,[0,0,.034,0,.040,.006,.042,.050,.038,.096,.042,.112,.039,.113,.036,.098],"Shiny",9,.03);lathe(shade(.95),[0,.100,.037,.100],"Shiny")
 	for k in [-1.,1.]:
@@ -129,14 +129,14 @@ func _cup(r:float,h:float,skin:String,belly:=1.)->void:
 	lathe(skin,[0,.008,r*.62,.008,r*.70,.012,r*.98*belly,.008+h*.45,r,.008+h,r*.95,.009+h,r*.92,.006+h*.88],"Shiny")
 	cord(c(skin,"Shiny"),smooth([v3(r*.95,.008+h*.80),v3(r*1.55,.008+h*.84),v3(r*1.48,.008+h*.34),v3(r*.90,.008+h*.26)],6),.0042)
 	lathe(shade(.1),[0,.007+h*.88,r*.92,.007+h*.88],"Shiny")
-func g_espresso(t_:String,s_:String)->void:
+func drink_glass_espresso(t_:String,s_:String)->void:
 	_saucer("#FFF6EA");_cup(.032,.046,shade(.9));cord(c("#C98A4A","Shiny"),circ(30,.024,.051),.003,true);blob(CREAM,v3(-.046,.022,-.010),v3(.018,.010,.014),"Satin",Vector3(0,30,0))
 	face3(v3(0,.032,.032),.026);crest(t_,s_,.080,v3(.050,.022,.034),.040)
-func g_cup(t_:String,s_:String)->void:
+func drink_glass_cup(t_:String,s_:String)->void:
 	_saucer(shade(.95));_cup(.044,.058,"#FFFDF8");froth(.062,.040)
 	circle(7,.0445,.036,func(i,p_,a_):flat(["heart","flower","star"][luck%3],[shade(.5),shade(1.)][i%2],X(p_,Vector3(0,a_,0)),Vector2(.013,.013),.002,"Shiny"))
 	crest(t_,s_,.096,v3(.058,.026,.038))
-func g_latte(t_:String,s_:String)->void:
+func drink_glass_latte(t_:String,s_:String)->void:
 	_saucer("#FFF1E0");_cup(.056,.046,shade(.7),.86);lathe("#C48A5E",[0,.0505,.0505,.0505],"Soft")
 	# Foam art: a heart, a fern or a small cat, whichever the milk felt like.
 	match luck%3:
@@ -149,7 +149,7 @@ func g_latte(t_:String,s_:String)->void:
 			blob("#F59AA8",v3(0,.0538,.009),v3(.004,.002,.003))
 	for i in 7:blob(shade(1.),v3(sin(i*.9)*.046,.053,cos(i*.9)*.046),Vector3.ONE*.005,"Candy")
 	crest(t_,s_,.088,v3(.060,.026,.042),.042)
-func g_iced(t_:String,s_:String)->void:
+func drink_glass_iced(t_:String,s_:String)->void:
 	fill([.0,0,.030,0,.032,.003,.042,.108],.005,.100);dome("#FFFFFF",v3(0,.108),.043,.036,"Glass");cord(c(shade(.9),"Shiny"),circ(40,.0435,.108),.003,true)
 	for i in 16:blob("#3F2622",v3(sin(i*2.4)*(.010+.0155*(i%2)),.010+.0045*(i/4),cos(i*2.4)*(.010+.0155*(i%2))),Vector3.ONE*.012,"Shiny")
 	for i in 3:put(X(v3([-.014,.016,.0][i],.092-.014*i,[.010,.004,-.014][i]),Vector3(20*i,35*i,12)),func():box("#F2FBFF",V,Vector3.ONE*.020,"Glass"))
@@ -167,20 +167,20 @@ func _tag(at_:Vector3)->void: # what it does, on a paper tag
 		cord(c(GOLDEN,"Gold"),smooth([v3(-.011,.006),v3(-.020,.016),v3(-.016,.030,-.010)],4),.0007))
 func _glints(n:int,r:float,y:float,h_:float)->void:
 	for i in n:star(c([shade(1.),GOLDEN,"#FFFFFF"][i%3],"Glow"),X(v3(sin(i*2.4)*r,y+h_*i/n,cos(i*2.4)*r),Vector3(0,rad_to_deg(i*2.4),0)),.006+.003*(i%3))
-func g_vial(t_:String,s_:String)->void:
+func drink_glass_vial(t_:String,s_:String)->void:
 	fill([.0,0,.026,0,.030,.005,.030,.086,.016,.102,.015,.124,.019,.127],.006,.084);_cork(.128,.0135);_glints(7,.030,.018,.06);trim(.0,.0,.0155,.108);_tag(v3(.016,.090,.022));crest(t_,s_,.166,v3(.048,.014,.026),.042)
-func g_round(t_:String,s_:String)->void:
+func drink_glass_round(t_:String,s_:String)->void:
 	fill([.0,0,.030,0,.034,.003,.054,.028,.058,.048,.050,.072,.026,.090,.015,.100,.015,.122,.020,.125],.005,.074);_cork(.126,.0135);_glints(9,.058,.032,.03);trim(.0,.0,.0155,.104);_tag(v3(.018,.092,.026));crest(t_,s_,.164,v3(.064,.014,.034),.044)
 func _flask(shape:String,w_:float,h_:float,y:float)->void:
 	pad(c("#FFFFFF","Glass"),shape,X(v3(0,y)),Vector2(w_,h_),.032,40,true);pad(c(shade(.15),"Shiny"),shape,X(v3(0,y-.002)),Vector2(w_*.88,h_*.88),.026,40,true)
 	pad(c(shade(.9),"Candy"),shape,X(v3(0,y-.006,.020)),Vector2(w_*.50,h_*.50),.010,30)
 	for i in 6:blob("#FFFFFF",v3(sin(i*2.4)*w_*.24,y+.010+.006*i-h_*.1,.027),Vector3.ONE*(.004+.001*(i%3)),"Glow")
 	tube("#FFFFFF",v3(0,y+h_*.40),.014,.026,"Glass");_cork(y+h_*.40+.027,.0125);lathe(shade(.5),[0,0,.036,0,.038,.005,.024,.010,0,.010],"Shiny");cord(c(GOLDEN,"Gold"),circ(34,.037,.005),.0016,true)
-func g_heart(t_:String,s_:String)->void:
+func drink_glass_heart(t_:String,s_:String)->void:
 	_flask("heart",.112,.104,.062);_tag(v3(.022,.098,.030));bow(c(shade(1.),"Satin"),X(v3(0,.108,.015)),.034,c(GOLDEN,"Gold"));crest(t_,s_,.164,v3(.060,.014,.034),.042)
-func g_star(t_:String,s_:String)->void:
+func drink_glass_star(t_:String,s_:String)->void:
 	_flask("star",.122,.122,.066);_glints(6,.050,.040,.05);crest(t_,s_,.172,v3(.060,.014,.034),.042)
-func g_moon(t_:String,s_:String)->void:
+func drink_glass_moon(t_:String,s_:String)->void:
 	lathe(shade(.5),[0,0,.036,0,.038,.005,.024,.010,0,.010],"Shiny");cord(c(GOLDEN,"Gold"),circ(34,.037,.005),.0016,true)
 	# A crescent of glass with the drink pooled inside.
 	var arc:=range(25).map(func(i):
@@ -196,22 +196,22 @@ func _leaves(r:float,y:float,n:=7)->void:
 	circle(n,r,y,func(i,p_,a_):leaf(c([tones[0],"#7DB874",tones[1]][i%3],"Satin"),X(p_,Vector3(-50,a_,0)),.020))
 func _cross(at_:Vector3)->void: # the clinic's little heart-and-leaf seal
 	flat("scallop","#FFFDF8",X(at_),Vector2(.034,.034),.003,"Shiny");flat("heart","#EE6F88",X(at_+v3(0,.001,.003)),Vector2(.019,.018),.004,"Shiny")
-func g_teapot(t_:String,s_:String)->void:
+func drink_glass_teapot(t_:String,s_:String)->void:
 	var skin:=shade(.5)
 	lathe(skin,[0,.004,.030,.004,.034,.0,.036,.006,.056,.028,.060,.048,.048,.074,.032,.082,0,.082],"Shiny");dome(shade(1.),v3(0,.080),.034,.018,"Shiny");blob(GOLDEN,v3(0,.101),Vector3.ONE*.010,"Gold")
 	cord(c(skin,"Shiny"),smooth([v3(.050,.034),v3(.078,.046),v3(.086,.074),v3(.098,.080)],6),[.012,.008,.006]);cord(c(skin,"Shiny"),smooth([v3(-.048,.066),v3(-.088,.072),v3(-.086,.026),v3(-.052,.028)],6),.005)
 	for i in 3:blob("#FFFFFF",v3(.100+.005*i,.092+.013*i),Vector3.ONE*(.009+.003*i),"Glass")
 	circle(8,.0605,.046,func(i,p_,a_):daisy(c([tones[0],"#FFFDF8"][i%2],"Satin"),c(GOLDEN,"Shiny"),X(p_,Vector3(0,a_,0)),.016,7));face3(v3(0,.030,.0565),.032);crest(t_,s_,.130,v3(-.040,.016,.060),.042)
-func g_bowl(t_:String,s_:String)->void:
+func drink_glass_bowl(t_:String,s_:String)->void:
 	lathe("#E9D3B4",[0,0,.030,0,.034,.006,.060,.040,.062,.054,.058,.055,.055,.046],"Satin",10,.03);lathe(shade(.6),[0,.047,.056,.047],"Shiny");_leaves(.034,.050)
 	for i in 6:blob(tones[i%3],v3(sin(i*2.4)*.030,.052,cos(i*2.4)*.030),v3(.014,.010,.014),"Candy")
 	put(X(v3(-.040,.060,-.004),Vector3(0,0,34)),func():rod("#C98F5C",v3(0,-.016),v3(0,.060),.0042,"Satin");blob("#C98F5C",v3(0,.062),Vector3.ONE*.013,"Satin"))
 	_cross(v3(0,.030,.054));crest(t_,s_,.084,v3(.062,.014,.034))
-func g_jar(t_:String,s_:String)->void:
+func drink_glass_jar(t_:String,s_:String)->void:
 	fill([.0,0,.040,0,.044,.004,.046,.014,.046,.060,.040,.070,.041,.076],.005,.060);lathe(shade(1.),[.052,.072,.050,.078,.045,.092,0,.098],"Satin",12,.07);cord(c(GOLDEN,"Gold"),circ(40,.045,.078),.0026,true)
 	for i in 7:petal(c([tones[1],"#FFFDF8"][i%2],"Satin"),X(v3(sin(i*.9)*.030,.018+.005*i,cos(i*.9)*.030),Vector3(40*i,50*i,0)),.012,.018,.3)
 	flat("square","#FFF6E4",X(v3(0,.034,.046)),Vector2(.046,.030),.002);_cross(v3(0,.034,.048));_leaves(.046,.006,9);crest(t_,s_,.118,v3(.056,.014,.036))
-func g_pouch(t_:String,s_:String)->void:
+func drink_glass_pouch(t_:String,s_:String)->void:
 	var skin:=shade(.35)
 	lathe(skin,[0,0,.036,0,.052,.012,.056,.034,.044,.060,.020,.074],"Soft",9,.06);lathe(skin,[.020,.074,.030,.090,.040,.098,.036,.098,.018,.078],"Soft",9,.10);cord(c(GOLDEN,"Gold"),circ(30,.022,.075),.0032,true);bow(c(shade(1.),"Satin"),X(v3(0,.074,.024)),.046,c(GOLDEN,"Gold"))
 	for i in 12:cord(c("#FFF6E4"),[v3(sin(i*.52)*.0568,.030+.003*(i%2),cos(i*.52)*.0568),v3(sin(i*.52+.2)*.0568,.030+.003*(i%2),cos(i*.52+.2)*.0568)],.0011,false,4)
@@ -325,4 +325,4 @@ func j_waters()->void:
 	put(X(v3(0,.02)),func():fish(["","whale","#7FB4E8","#F1F8FF"]));lathe("#8FD6EE",[0,0,.088,0,.096,.008,.088,.020,0,.018],"Glass");charm("starfish",v3(.058,.028,.060),.036)
 func _icon_drink(glass:String,hues:Array,top:String,side_:String)->void:
 	tones=hues;luck=26
-	call("g_"+glass,top,side_)
+	call("drink_glass_"+glass,top,side_)

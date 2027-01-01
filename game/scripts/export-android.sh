@@ -18,7 +18,7 @@ for path in "$ANDROID_HOME/platforms/android-36/android.jar" "$ANDROID_HOME/buil
   [[ -f "$path" ]] || { echo "Missing prerequisite: $path" >&2; exit 1; }
 done
 case "$(realpath "$GODOT_ANDROID_KEYSTORE_DEBUG_PATH")" in "$project"/*) echo 'Keep signing keys outside the repository.' >&2; exit 1;; esac
-apk="$(realpath -m "${1:-$project/../mlw-qa22b-delivery/Melodys-Little-World-Personal-QA22B.apk}")"
+apk="$(realpath -m "${1:-$project/../mlw-gpt2-delivery/Melodys-Little-World-Personal-GPT2.apk}")"
 if (($#)); then shift; fi
 case "$apk" in "$project"/*) echo 'Write the APK outside the project.' >&2; exit 1;; esac
 mkdir -p "$(dirname "$apk")"
@@ -80,7 +80,7 @@ timeout "${MLW_IMPORT_TIMEOUT:-2400}" "$godot" --headless --path "$project" --im
 if grep -Eq 'SCRIPT ERROR|^ERROR:' "$config/import.log"; then exit 1; fi
 "$(dirname "$0")/check-packed-game.sh" --source "$@"
 verify_frozen
-timeout "${MLW_EXPORT_TIMEOUT:-1200}" "$godot" --headless --path "$project" --export-debug 'Android Personal QA22B' "$apk" 2>&1 | tee "$config/export.log"
+timeout "${MLW_EXPORT_TIMEOUT:-1200}" "$godot" --headless --path "$project" --export-debug 'Android Personal GPT2' "$apk" 2>&1 | tee "$config/export.log"
 if grep -Eq 'SCRIPT ERROR|^ERROR:' "$config/export.log"; then exit 1; fi
 test -s "$apk"
 "$(dirname "$0")/verify-android.sh" "$apk"
