@@ -4,6 +4,7 @@ extends RefCounted
 const Things := preload("res://play/things.gd")
 const Pets := preload("res://play/pets_data.gd")
 const Weather := preload("res://play/weather.gd")
+const Magic := preload("res://play/magic_data.gd")
 const Town := preload("res://play/town_data.gd")
 const Shop := preload("res://play/shop_data.gd")
 const Jobs := preload("res://play/jobs_data.gd")
@@ -87,6 +88,16 @@ static func _clean(raw:Dictionary)->Dictionary:
 	for id in _dict(raw.get("finds")):
 		if Town.known(id) and _whole(raw.finds[id])>0:out.finds[id]=_whole(raw.finds[id])
 	out.places=Town.PLACES.keys().filter(func(id):return id in _list(raw.get("places")))
+	# The wand, the secret rooms she has been in, and a bit for every glimmer.
+	out.doors=Magic.ROOMS.keys().filter(func(id):return id in _list(raw.get("doors")))
+	out.glimmers={}
+	for id in Magic.ROOMS:
+		var caught:=_whole(_dict(raw.get("glimmers")).get(id,0),0,(1<<Magic.GLIMMERS)-1)
+		if caught>0:out.glimmers[id]=caught
+	var held:=_dict(raw.get("wand"))
+	out.wand={"id":held.get("id") if Magic.WANDS.has(held.get("id")) else "star","spell":held.get("spell") if Magic.SPELLS.has(held.get("spell")) else "float","tints":{}}
+	for id in _dict(held.get("tints")):
+		if Magic.WANDS.has(id) and Craft.colours(str(held.tints[id])+",1"):out.wand.tints[id]=held.tints[id]
 	out.tastes=Town.NEIGHBORS.keys().filter(func(id):return id in _list(raw.get("tastes")))
 	out.tickets=_whole(raw.get("tickets"))
 	out.calm=raw.get("calm") is bool and raw.calm

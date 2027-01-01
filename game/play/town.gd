@@ -11,7 +11,7 @@ const DAILY := 6 # finds hidden on an island each day
 const HOMES := [[2.4,-.6],[-2.9,.6],[3.3,1.6]]
 const LASTS := {"squash":1.9,"pop":3.2,"spin":2.8,"tip":2.8,"launch":3.6,"ring":2.8}
 # How far each lid or door opens: a turn in degrees, or a jump up.
-const OPENS := {"cafe_dome":Vector3(-72,0,0),"bakery_oven":Vector3(82,0,0),"station_booth":Vector3(0,-95,0),"post_parcels":Vector3(-80,0,0),"forest_door":Vector3(0,-105,0)}
+const OPENS := {"out":Vector3(0,-105,0),"letterattic_trunk":Vector3(-70,0,0),"cafe_dome":Vector3(-72,0,0),"bakery_oven":Vector3(82,0,0),"station_booth":Vector3(0,-95,0),"post_parcels":Vector3(-80,0,0),"forest_door":Vector3(0,-105,0)}
 const STORIES := ["Once a cloud came down to borrow a cup of rain. It still owes us","There was a bun who planted a button. It grew a coat","The moon lost a slipper. If you find it, it is size enormous","A snail set off to see the sea. He sends a card from every leaf",
 	"Two socks fell in love and were never lonely in the wash again","A star tried to be a lamp for one night. The moths wrote it poems","The littlest boat was too shy to float, so the sea came up to say hello","Somebody taught an echo to say thank you first"]
 const SKY := "shader_type spatial;render_mode unshaded,cull_front,fog_disabled;uniform vec3 high:source_color;uniform vec3 low:source_color;varying float up;void vertex(){up=normalize(VERTEX).y;}void fragment(){ALBEDO=mix(low,high,smoothstep(-.35,.55,up));}"
@@ -40,6 +40,11 @@ var _about := {}
 var _rows:Array=[] # the spots, and the festival's big thing
 
 func on()->bool:return not here.is_empty()
+func secret()->bool:return Town.Magic.ROOMS.has(here)
+## The door back, on the side of the room with the most space.
+func _way_out()->Array:
+	var p:Vector2=play.life._clearing(Vector2(3.4,-3.3),.7,about().spots)
+	return [["out","Tiny door","Go back out","pop",p.x,p.y,-28.,1.1,.5,"star","ta_da",{}]]
 func about()->Dictionary:return _about if on() else {}
 func _room()->Node3D:return play.main.room
 func _flat(v:Vector3)->Vector2:return Vector2(v.x,v.z)
@@ -47,14 +52,14 @@ func _flat(v:Vector3)->Vector2:return Vector2(v.x,v.z)
 # --- coming and going ------------------------------------------------------
 ## A festival can be asked for on any day. On its own day it is simply there.
 func visit(id:String,fest:="")->bool:
-	if not Town.PLACES.has(id) or play.main.editing or play.main.house_view:return false
+	if Town.about(id).is_empty() or play.main.editing or play.main.house_view:return false
 	if on():_clear()
 	else:_pack()
 	here=id
 	var today:String=Fest.today()
 	if fest.is_empty() and today!="" and Fest.DAYS[today][2]==id:fest=today
 	play.life.fest=fest
-	_about=Town.PLACES[id].duplicate()
+	_about={"weather":"clear"}.merged(Town.about(id),true) if secret() else Town.about(id).duplicate()
 	if fest!="":_about.merge({"weather":Fest.DAYS[fest][8],"hour":Fest.DAYS[fest][9]},true)
 	var room:=_room()
 	room.unperch()
@@ -65,8 +70,9 @@ func visit(id:String,fest:="")->bool:
 	room.set_room_margin(Town.SIZE)
 	room.place(Vector2(1.,3.),PI)
 	room.set_dynamic_blocks(Town.blocks(id))
-	_rows=about().spots+play.life.extra_spots()
-	_post_at=play.life.sign_spot(_rows)
+	_rows=about().spots+(_way_out() if secret() else play.life.extra_spots())
+	_post_at=Vector2.INF if secret() else play.life.sign_spot(_rows)
+	play.magic.plan(_rows if secret() else _rows+[["sign","","","",_post_at.x,_post_at.y,0.,.6,.6,"","",{}]])
 	fence()
 	play.main.placement.footprint=Rect2(-3.4,-2.48,6.8,4.96).grow(Town.SIZE)
 	var rig:Camera3D=play.main.rig
@@ -81,12 +87,13 @@ func visit(id:String,fest:="")->bool:
 	rig.look_along(ahead)
 	play.main._refresh_world_ui()
 	play.refresh()
-	if id not in play.store.data.places:
+	if secret():pass
+	elif id not in play.store.data.places:
 		play.store.data.places.append(id)
 		play.earn(3,"travel")
 	else:play.earn(0,"travel")
 	play.store.dirty=true
-	play.life.note("visit",id)
+	if not secret():play.life.note("visit",id)
 	play.say(about().words if fest=="" else "%s. %s"%[Fest.DAYS[fest][0],Fest.DAYS[fest][3]])
 	play.changed.emit()
 	return true
@@ -97,7 +104,8 @@ func fence()->void:
 	all.append_array(Town.blocks(here))
 	for r in _rows:
 		if r[0]=="fair":all.append(Rect2(r[4]-r[7]*.5,r[5]-r[8]*.5,r[7],r[8]))
-	all.append(Rect2(_post_at-Vector2(.28,.1),Vector2(.56,.2)))
+	for p in [_post_at,play.magic.door_at]:
+		if p!=Vector2.INF:all.append(Rect2(p-Vector2(.28,.1),Vector2(.56,.2)))
 	all.append_array(play.life.decor_blocks())
 	_room().set_dynamic_blocks(all)
 
@@ -139,6 +147,8 @@ func leave()->void:
 
 func _clear()->void:
 	if play.main.hud.play_pad:play.main.hud.play_pad.dismiss()
+	play.magic.stop()
+	play.magic.glimmers.clear()
 	riding={}
 	if not _asked.is_empty():ResourceLoader.load_threaded_get(_asked) # a load that was started must be collected
 	_asked=""
@@ -163,7 +173,7 @@ func _exit_tree()->void:
 # --- building the island ---------------------------------------------------
 func _build()->void:
 	position=_room().global_position+Vector3(0,_room().FLOOR_Y,0)
-	var island:Node3D=play.piece("place_"+here)
+	var island:Node3D=play.piece(("secret_" if secret() else "place_")+here)
 	add_child(island)
 	_sails=island.find_child("Move",true,false)
 	var dome:=MeshInstance3D.new()
@@ -188,7 +198,7 @@ func _build()->void:
 	var boxes:Array[AABB]=[]
 	for r in Town.blocks(here).slice(0,1):boxes.append(AABB(global_position+Vector3(r.position.x,0,r.position.y),Vector3(r.size.x,3.2,r.size.y)))
 	for row in _rows:
-		var node:Node3D=play.piece("spot_fair_"+play.life.fest if row[0]=="fair" else "spot_%s_%s"%[here,row[0]])
+		var node:Node3D=play.piece("spot_fair_"+play.life.fest if row[0]=="fair" else ("nook_out" if row[0]=="out" else ("nook_%s_%s" if secret() else "spot_%s_%s")%[here,row[0]]))
 		node.position=Vector3(row[4],0,row[5])
 		node.rotation.y=deg_to_rad(row[6])
 		add_child(node)
@@ -198,13 +208,15 @@ func _build()->void:
 		spots.append(s)
 		if row[7]>0.:boxes.append(_bounds(node))
 	play.main.rig.set_obstacle_boxes(boxes)
-	sign_post=play.piece("tool_jobsign")
-	sign_post.position=Vector3(_post_at.x,0,_post_at.y)
-	sign_post.rotation.y=.25
-	add_child(sign_post)
+	if not secret():
+		sign_post=play.piece("tool_jobsign")
+		sign_post.position=Vector3(_post_at.x,0,_post_at.y)
+		sign_post.rotation.y=.25
+		add_child(sign_post)
 	play.life.decorate()
-	_hide_treasure()
+	if not secret():_hide_treasure()
 	play.life.scatter()
+	play.magic.build()
 	var me:=str(_room().get_character_design().get("model",""))
 	_waiting=Town.neighbors(here).filter(func(id):return id!=me)
 	_bubble=Party.make_bubble(play)
@@ -267,7 +279,7 @@ func _things()->Array:
 	for t in treasure:out.append(["find",t,t.node.global_position+Vector3(0,.15,0),.34,Town.find(t.id)[0]])
 	for s in spots:out.append(["spot",s,s.node.global_position+Vector3(0,.55,0),maxf(.55,.55*maxf(s.row[7],s.row[8])),s.row[1]])
 	if is_instance_valid(sign_post) and sign_post.visible:out.append(["sign",{},sign_post.global_position+Vector3(0,.55,0),.42,"Work here"])
-	return out
+	return out+play.magic.things()
 
 func tap(origin:Vector3,direction:Vector3)->bool:
 	var best:=[]
@@ -283,6 +295,7 @@ func tap(origin:Vector3,direction:Vector3)->bool:
 
 func touch(t:Array)->void:
 	match t[0]:
+		"glimmer","tinydoor":play.magic.touch(t)
 		"folk":greet(t[1])
 		"find":
 			if not _room().set_character_target(t[1].node.global_position):pick(t[1])
@@ -339,8 +352,13 @@ func use(s:Dictionary)->void:
 	if not _room().approach(spot,half,s.row[6],arrive):arrive.call()
 
 func _start(s:Dictionary)->void:
+	play.magic.settle(s.node)
 	var extra:Dictionary=s.row[11]
 	s.t=0.
+	if s.row[0]=="out":
+		play.main.sound.feedback("pet",true,1.8)
+		get_tree().create_timer(.5).timeout.connect(play.magic.go_out)
+		return
 	s["note"]=0
 	if s.row[10].begins_with("seat_") and s.seat:
 		riding=s
@@ -405,7 +423,7 @@ func _run(s:Dictionary,dt:float)->void:
 			turn.call(Vector3.UP,s.phase)
 		"pop":
 			var open:=smoothstep(0.,.18,k)*(1.-smoothstep(.8,1.,k))
-			var by:Vector3=OPENS.get(here+"_"+s.row[0],Vector3.ZERO)*open
+			var by:Vector3=OPENS.get("out" if s.row[0]=="out" else here+"_"+s.row[0],Vector3.ZERO)*open
 			if by!=Vector3.ZERO:m.transform=was*Transform3D(Basis.from_euler(by*PI/180.),Vector3.ZERO)
 			else:m.transform=was*Transform3D(Basis.from_euler(Vector3(0,0,sin(t*8.)*.10*open*calm)),Vector3(0,open*(.34+.05*sin(t*9.)*calm),0))
 		"swing":turn.call(Vector3.RIGHT,sin(_clock*1.9)*.30*go*calm)
@@ -674,6 +692,7 @@ func _process(dt:float)->void:
 	for s in spots:_run(s,dt)
 	for f in folk:_live(f,dt)
 	var me:=_flat(play.hero().position)
+	play.magic.near(play.hero().global_position)
 	for t in treasure.duplicate():
 		t.node.position.y=0. if play.still() else .04+sin(_clock*2.4+t.at.x)*.03
 		if t.at.distance_to(me)<.5:pick(t)

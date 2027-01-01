@@ -42,6 +42,7 @@ var routine:=Routine.new()
 var pets:=Pets.new()
 var town:=Town.new()
 var life:=preload("res://play/errands.gd").new()
+var magic:=preload("res://play/magic.gd").new()
 var _ride:={}
 var seeking:={}
 var _lamp:=OmniLight3D.new()
@@ -63,7 +64,7 @@ func setup(owner_:Node,folder:="user://play/")->void:
 	main=owner_
 	store=Store.new(folder)
 	add_child(decor)
-	for part in [works,toys,keeps,weather,party,routine,pets,town,life]:
+	for part in [works,toys,keeps,weather,party,routine,pets,town,life,magic]:
 		part.play=self
 		add_child(part)
 	_lamp.name="CeilingLamp"
@@ -381,7 +382,7 @@ func relight()->void:
 # --- touching things -------------------------------------------------------
 ## True when the tap landed on one of the extras.
 func tap(origin:Vector3,direction:Vector3)->bool:
-	if town.on() and town.tap(origin,direction):return true
+	if magic.tap(origin,direction) or town.on() and town.tap(origin,direction):return true
 	var best:Node3D
 	var near:=INF
 	for c in decor.get_children():
@@ -408,6 +409,7 @@ func tap(origin:Vector3,direction:Vector3)->bool:
 func tap_item(id:String)->void:
 	var row:=row_of(id)
 	if row.is_empty():return
+	magic.settle(node_of(id))
 	if not seeking.is_empty():
 		_look_in(row)
 		return

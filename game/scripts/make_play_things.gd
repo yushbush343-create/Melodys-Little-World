@@ -6,8 +6,9 @@ const Things := preload("res://play/things.gd")
 const Atelier := preload("res://scene/atelier_actor.gd")
 const Zoo := preload("res://scripts/pet_tailor.gd")
 const Arcade := preload("res://play/arcade_data.gd")
-const Boutique := preload("res://scripts/craft_tailor.gd")
+const Boutique := preload("res://scripts/magic_tailor.gd")
 const Town := preload("res://play/town_data.gd")
+const Magic := preload("res://play/magic_data.gd")
 const Shop := preload("res://play/shop_data.gd")
 const Pets := preload("res://play/pets_data.gd")
 
@@ -34,6 +35,14 @@ func run()->void:
 	var jobs:=[]
 	for id in Things.DISHES:jobs.append(["dish",id])
 	for id in Things.FISH:jobs.append(["fish",id])
+	for id in Magic.ROOMS:
+		jobs.append(["secret",id])
+		jobs.append(["tinydoor",id])
+		for spot in Magic.ROOMS[id].spots:jobs.append(["nook",id+"_"+spot[0]])
+	jobs.append(["nook","out"])
+	for id in Magic.WANDS:jobs.append(["wand",id])
+	for id in ["face","hat","boot","cloud","balloons"]:jobs.append(["magic",id])
+	for n in Magic.GLIMMERS:jobs.append(["glimmer",str(n)])
 	for id in Things.CROPS:jobs.append(["crop",id])
 	for stage in 3:jobs.append(["sprout",str(stage)])
 	for id in ["switch","planter","dust","chick","puddle","leaves","snow0","snow1","snow2","blossoms","pinwheel","wheel","melon","rainbow","cloud","lantern","party","bunting","charm_spring","charm_summer","charm_autumn","charm_winter"]:jobs.append(["thing",id])
@@ -53,7 +62,7 @@ func run()->void:
 	for id in preload("res://play/festival_data.gd").DAYS:jobs.append(["spot","fair_"+id])
 	for id in Shop.all():
 		if id.begins_with("wear:"):jobs.append(["wear",id.trim_prefix("wear:").replace(":","_")])
-	for id in ["hub","light","view","run","use","notebook","paint","piano","clean","house","mail","games","photo","seek","garden","toys","physics","weather","party","music","routine","pets","jobs","craft","stall","secret","prints","favors","calendar","arcade","ticket"]:jobs.append(["icon",id])
+	for id in ["hub","light","view","run","use","notebook","paint","piano","clean","house","mail","games","photo","seek","garden","toys","physics","weather","party","music","routine","pets","jobs","craft","stall","secret","prints","favors","calendar","arcade","ticket","wandbook","secrets"]:jobs.append(["icon",id])
 	var view:=SubViewport.new()
 	view.size=Vector2i(512,512)
 	view.transparent_bg=true
@@ -93,7 +102,7 @@ func run()->void:
 				made=preload("res://scene/catalog.gd").create(job[1])
 				for m in made.find_children("*","VisualInstance3D",true,false):m.layers=1
 			_:made=Boutique.new().make(job[0],job[1])
-		if job[0] in ["place","spot","find"] or job[1]=="cloud":TownPack.pack(made,4.5 if job[0]=="place" else 0.)
+		if job[0] in ["place","spot","find","secret","nook","tinydoor"] or job[1]=="cloud" and job[0]!="wand":TownPack.pack(made,4.5 if job[0] in ["place","secret"] else 0.)
 		for m in made.find_children("*","",true,false):m.owner=made
 		var pack:=PackedScene.new()
 		pack.pack(made)
@@ -124,7 +133,7 @@ func run()->void:
 				for x in 512:
 					var px:=shot.get_pixel(x,y)
 					if px.a>.02 and px.a<1.:shot.set_pixel(x,y,Color(px.r/px.a,px.g/px.a,px.b/px.a,px.a))
-		var wide:=320 if job[0] in ["wear","place"] else 192
+		var wide:=320 if job[0] in ["wear","place","secret"] else 192
 		shot.resize(wide,wide,Image.INTERPOLATE_LANCZOS)
 		if ResourceSaver.save(ImageTexture.create_from_image(shot),Things.DIR+name+".res",ResourceSaver.FLAG_COMPRESS)!=OK:failed+=1
 		view.remove_child(made)

@@ -829,7 +829,9 @@ func _toggle_edit()->void:
 
 func _set_edit(value:bool)->void:
 	if editing==value:return
-	if value and play:play.town.leave()
+	if value and play:
+		play.magic.stop()
+		play.town.leave()
 	placement.clear_preview()
 	if value:
 		if rig.get("view_name") in ["first","third","free"]:_set_view("dollhouse")
@@ -1223,7 +1225,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if play and not editing and rig.view_name!="free" and touches.is_empty() and (event is InputEventScreenTouch and event.pressed or event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT and not mouse_active):
 		var finger:int=event.index if event is InputEventScreenTouch else -2
-		if play.toys.grab(rig,event.position,finger) or play.pets.grab(rig,event.position,finger):
+		if not play.magic.aiming and (play.toys.grab(rig,event.position,finger) or play.pets.grab(rig,event.position,finger)):
 			get_viewport().set_input_as_handled()
 			return
 	if event is InputEventScreenTouch:

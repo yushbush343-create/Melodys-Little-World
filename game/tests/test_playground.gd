@@ -66,6 +66,13 @@ func run()->void:
 		await workshop()
 		await secret_pot()
 		await market()
+	if part in ["","t"]:
+		magic_data()
+		await secret_rooms()
+	if part in ["","u"]:
+		await spells()
+		await tiny_doors()
+		await magic_pages()
 	if part in ["","m"]:
 		await fair_courses()
 		await fair_pages()
@@ -1125,7 +1132,9 @@ func wheel_and_menu()->void:
 	play.store.data.sill[0]={"c":Things.CROPS.keys()[0],"s":0,"w":0}
 	play.store.data.sill[1]={"c":Things.CROPS.keys()[1],"s":3,"w":0}
 	var some:Array=hubs.ideas()
-	check(some.size()>=3 and "ready" in some[0][0] and "thirsty" in some[1][0],"ideas start with the garden")
+	# On a festival day the festival comes first.
+	var first:=1 if preload("res://play/festival_data.gd").today()!="" else 0
+	check(some.size()>=3+first and "ready" in some[first][0] and "thirsty" in some[first+1][0],"ideas start with the garden")
 	check(play.care(false)>=1 and play.plants(false).is_empty(),"waters all")
 	check(play.care(true)>=1 and play.plants(true).is_empty(),"picks all")
 	check(play.replant()>=1 and play.replant()==0,"plants again")
@@ -1485,7 +1494,7 @@ func town()->void:
 		check(t.visit(id) and t.on(),"visit "+id)
 		check(main.rig.view_name=="third" and not main.placement.visible and room.get_character().visible,"home hidden, Melody seen")
 		check(t.treasure.size()==6,"%s hides %d finds"%[id,t.treasure.size()])
-		check(t.spots.size()==4 and t.spots.all(func(s):return not str(s.row[10]).begins_with("seat_") or s.seat!=null),"%s seats"%id)
+		check(t.spots.size()==(4 if play.life.fest=="" else 5) and t.spots.all(func(s):return not str(s.row[10]).begins_with("seat_") or s.seat!=null),"%s seats"%id)
 		for h in t.HOMES:check(t._open(Vector2(h[0],h[1])) or t._open(t._near(Vector2(h[0],h[1]),2.5)),"%s neighbor spot"%id)
 		for f in t.treasure:check(room.set_character_target(f.node.global_position),"%s find in reach"%id)
 		check(JSON.stringify(main._capture_state())==before,"a save from %s is the home room"%id)
@@ -2179,3 +2188,210 @@ func market()->void:
 	play.town.leave()
 	await frames(4)
 	d.made.clear()
+
+# --- v20: the wand, the secret rooms and the glimmers ------------------------------------
+func magic_data()->void:
+	var M:=preload("res://play/magic_data.gd")
+	var T:=preload("res://play/town_data.gd")
+	var Moves:=preload("res://scene/atelier_moves.gd")
+	check(M.ROOMS.size()==20 and M.SPELLS.size()==20 and M.WANDS.size()==21,"magic sizes")
+	var islands:={}
+	for id in M.ROOMS:
+		var r:Dictionary=M.ROOMS[id]
+		islands[r.at]=true
+		check(T.PLACES.has(r.at) and M.WANDS.has(r.wand) and M.home_of(r.wand)==id and M.room_of(r.at)==id,"%s links up"%id)
+		check(not T.PLACES.has(id) and not r.clue.is_empty(),"%s has its own name and clue"%id)
+		for n in ["secret_"+id,"tinydoor_"+id]+r.spots.map(func(row):return "nook_%s_%s"%[id,row[0]]):
+			check(ResourceLoader.exists("res://assets/play/"+n+".scn") and ResourceLoader.exists("res://assets/play/"+n+".res"),"art "+n)
+		for row in r.spots:
+			var move:String=row[10]
+			check(Moves.SEATS.has(move) if move.begins_with("seat_") else Moves.EMOTES.has(move) or Moves.IDLES.has(move),"%s %s move %s"%[id,row[0],move])
+			check(play.PARTICLES.has(row[9]),"%s %s sparkle %s"%[id,row[0],row[9]])
+			check(not row[11].has("dish") or play.Things.DISHES.has(row[11].dish),"%s %s dish"%[id,row[0]])
+	check(islands.size()==20,"one tiny door on every island")
+	for id in M.WANDS:check(ResourceLoader.exists("res://assets/play/wand_%s.scn"%id) and M.WANDS[id][3].size()==3,"wand "+id)
+	var need:=0
+	for id in M.SPELLS:
+		check(play.PARTICLES.has(M.SPELLS[id][3]) and M.SPELLS[id][2]>=need and M.SPELLS[id][2]<=100,"spell "+id)
+		need=M.SPELLS[id][2]
+	for n in M.GLIMMERS:check(ResourceLoader.exists("res://assets/play/glimmer_%d.scn"%n),"glimmer %d"%n)
+	for id in ["face","hat","boot","cloud","balloons"]:check(ResourceLoader.exists("res://assets/play/magic_%s.scn"%id),"spell piece "+id)
+	var S=preload("res://play/play_store.gd")
+	var old:Dictionary=S._clean({"doors":["sugarbowl","mars"],"glimmers":{"sugarbowl":99999,"whale":3,"x":4},"wand":{"id":"nope","spell":"big","tints":{"star":"#ff0000,#00ff00,#0000ff","honey":"bad","zz":"#ff0000,#00ff00,#0000ff"}}})
+	check(old.doors==["sugarbowl"] and old.glimmers=={"sugarbowl":31,"whale":3},"magic save is cleaned %s %s"%[old.doors,old.glimmers])
+	check(old.wand=={"id":"star","spell":"big","tints":{"star":"#ff0000,#00ff00,#0000ff"}},"wand save is cleaned %s"%[old.wand])
+	check(S._clean({}).wand.id=="star" and S._clean({}).doors==[],"an old save gets a star wand")
+	check(S._clean({"secrets":["cloud_soup"]}).secrets==S._clean({"secrets":["cloud_soup"],"doors":["whale"]}).secrets,"secret recipes and secret rooms stay apart")
+
+func secret_rooms()->void:
+	var M:=preload("res://play/magic_data.gd")
+	var t:Node3D=play.town
+	var g:Node3D=play.magic
+	var room:Node3D=main.room
+	main._switch_world(main.world_save.create_house("Secret test",{"active":0,"rooms":[play.House.furnished("Bedroom",0,0)]}))
+	await frames(4)
+	var before:String=JSON.stringify(main._capture_state())
+	play.store.data.doors=[]
+	play.store.data.glimmers={}
+	play.store.data.wand.id="star"
+	var places:int=play.store.data.places.size()
+	for id in M.ROOMS:
+		check(g.visit(id) and t.secret() and id in play.store.data.doors,"visit "+id)
+		check(t.spots.size()==3 and t.folk.is_empty() and t.treasure.is_empty(),"%s has two things and a door"%id)
+		check(t.spots.all(func(s):return not str(s.row[10]).begins_with("seat_") or s.seat!=null),"%s seats"%id)
+		check(g.glimmers.size()==5,"%s hides five glimmers"%id)
+		check(JSON.stringify(main._capture_state())==before,"a save from %s is the home room"%id)
+		for s in t.spots:
+			room.place(Vector2(1.,3.),PI)
+			var half:=Vector2.ONE*(float(s.row[11].r)+.35) if s.row[3]=="orbit" else Vector2(maxf(s.row[7],.1),maxf(s.row[8],.1))*.5
+			check(room.approach(t.to_global(s.home.origin),half,s.row[6],func():pass),"%s %s can be walked to"%[id,s.row[0]])
+			room._clear_route()
+			if s.row[0]=="out":continue
+			t._start(s)
+			for i in 12:
+				t._run(s,.1)
+			check(s.node.transform.is_finite() and play.hero().position.is_finite(),"%s %s moves"%[id,s.row[0]])
+			s.go=0.
+			room._clear_route()
+			room.place(Vector2(1.,3.),PI)
+		for c in g.glimmers.duplicate():
+			check(room.set_character_target(Vector3(c.node.global_position.x,t.global_position.y,c.node.global_position.z)),"%s glimmer %d in reach"%[id,c.n])
+			room._clear_route()
+			g.catch_glimmer(c)
+		check(g.glimmers.is_empty() and M.ROOMS[id].wand in g.wands() and g.wand()==M.ROOMS[id].wand,"%s gives its wand"%id)
+		await frames(2)
+		g.go_out()
+		check(t.here==M.ROOMS[id].at and is_instance_valid(g.door),"%s leads back to its island"%id)
+		await frames(1)
+	check(g.total()==100 and g.spells().size()==20 and g.wands().size()==21,"all glimmers, spells and wands")
+	g.visit("whale")
+	check(g.glimmers.is_empty(),"caught glimmers stay caught")
+	t.leave()
+	await frames(3)
+	check(JSON.stringify(main._capture_state())==before and not t.on(),"home is as it was")
+
+func _pose_of(t:Dictionary)->Array:return t.parts.map(func(p):return p.transform)
+func spells()->void:
+	var M:=preload("res://play/magic_data.gd")
+	var g:Node3D=play.magic
+	main._switch_world(main.world_save.create_house("Spell test",{"active":0,"rooms":[play.House.furnished("Bedroom",0,0)]}))
+	await frames(4)
+	play.store.data.glimmers={}
+	check(g.spells().size()==6 and not g.ready_spell("dance") and not g.aiming,"locked spells stay locked: %d open"%g.spells().size())
+	for id in M.ROOMS:play.store.data.glimmers[id]=31
+	var before:String=JSON.stringify(main._capture_state())
+	var id:String=play.rows()[0].id
+	var node:Node3D=play.node_of(id)
+	var chair:={"node":node,"parts":g._parts(node),"high":0.,"wide":0.,"who":"thing","id":id}
+	check(not chair.parts.is_empty(),"furniture has something to move")
+	g.set_process(false)
+	for who in ["melody","thing"]:
+		var t:Dictionary=g._body(play.hero(),play.tall()) if who=="melody" else chair
+		for spell in M.SPELLS:
+			var was:=_pose_of(t)
+			var coats:Array=t.parts[0].find_children("*","MeshInstance3D",true,false).map(func(m):return m.material_overlay)
+			check(g.cast(spell,t) and g.active.size()==1,"%s on %s"%[spell,who])
+			var s:Dictionary=g.active[0]
+			var changed:=false
+			for i in 60:
+				s.t+=s.long/61.
+				g._move(s)
+				if i%12==0:
+					changed=changed or _pose_of(t)!=was or s.aura.get_child_count()>0 or not s.coat.is_empty()
+					check(t.parts.all(func(p):return p.transform.is_finite() and p.transform.basis.determinant()>.001),"%s on %s keeps its shape"%[spell,who])
+					check(s.bits.all(func(b):return b.transform.is_finite()),"%s on %s pieces"%[spell,who])
+			check(changed,"%s on %s shows"%[spell,who])
+			g.settle(t.node)
+			check(_pose_of(t)==was and g.active.is_empty(),"%s on %s is undone"%[spell,who])
+			check(t.parts[0].find_children("*","MeshInstance3D",true,false).map(func(m):return m.material_overlay)==coats,"%s on %s gives the paint back"%[spell,who])
+		await frames(1)
+	g.set_process(true)
+	check(JSON.stringify(main._capture_state())==before,"spells never reach the saved room")
+	# one at a time on a thing, and never too many
+	g.cast("big",chair)
+	g.cast("tiny",chair)
+	check(g.active.size()==1 and g.has_spell(node,"tiny"),"a new spell replaces the old one")
+	g.stop()
+	check(g.active.is_empty() and not g.aiming,"stop ends everything")
+	# tapping with the wand up
+	check(g.ready_spell("float") and g.aiming and is_instance_valid(g._wand),"the wand comes up")
+	main._request_view("third") if main.has_method("_request_view") else null
+	await frames(10)
+	var aim:Vector3=play.hero().global_position+Vector3(0,.6*play.tall(),0)
+	var from:Vector3=main.rig.global_position
+	check(play.tap(from,(aim-from).normalized()) and g.active.size()==1,"a tap casts it")
+	check(not g.tap(from,Vector3.UP),"the sky is left alone")
+	main._set_edit(true)
+	await frames(2)
+	check(not g.aiming and g.active.is_empty(),"arranging furniture ends the magic")
+	main._set_edit(false)
+	# it runs out by itself
+	g.ready_spell("giggle")
+	g.cast("giggle",chair)
+	g.active[0].t=g.active[0].long-.01
+	await frames(3)
+	check(g.active.is_empty(),"spells wear off")
+	g.put_away()
+	# a room that goes away takes its spells along
+	g.cast("gold",chair)
+	main._switch_world(main.world_save.create_house("Spell test 2",{"active":0,"rooms":[play.House.furnished("Kitchen",0,0)]}))
+	await frames(5)
+	check(g.active.is_empty(),"no spell outlives its room")
+
+func tiny_doors()->void:
+	var M:=preload("res://play/magic_data.gd")
+	var T:=preload("res://play/town_data.gd")
+	var g:Node3D=play.magic
+	var t:Node3D=play.town
+	var room:Node3D=main.room
+	for id in T.PLACES:
+		t.visit(id)
+		check(g.door_at!=Vector2.INF and is_instance_valid(g.door),"%s has a tiny door"%id)
+		check(t.spots.all(func(s):return Vector2(s.node.position.x,s.node.position.z).distance_to(g.door_at)>.5),"%s door stands free"%id)
+		room.place(Vector2(1.,3.),PI)
+		check(room.approach(g.door.global_position,Vector2(.22,.18),g.door.rotation_degrees.y,func():pass),"%s door can be walked to"%id)
+		room._clear_route()
+		await frames(1)
+	t.visit("cafe")
+	var row:Array=g.things().filter(func(r):return r[0]=="tinydoor")[0]
+	room.place(g.door_at+Vector2(.6,.6),0.)
+	g.touch(row)
+	for i in 200:
+		await frames(1)
+	check(t.here=="cafe","too big for the door")
+	g.shrink_and_enter()
+	check(g.tiny(),"she shrinks")
+	await create_timer(1.6).timeout
+	check(t.here==M.room_of("cafe") and not g.tiny(),"and goes in")
+	var out:Dictionary=t.spots.filter(func(s):return s.row[0]=="out")[0]
+	t._start(out)
+	await create_timer(.8).timeout
+	check(t.here=="cafe","the door leads out again")
+	# spells on neighbors and on things that are busy
+	var f:Dictionary=t.folk[0]
+	check(g.cast("jelly",g._body(f.node,play.tall(),"folk")),"a neighbor can be magic too")
+	var s:Dictionary=t.spots[0]
+	g.cast("big",{"node":s.node,"parts":g._parts(s.node),"high":0.,"wide":0.,"who":"thing","spot":s})
+	t._start(s)
+	check(not g.has_spell(s.node,"big"),"using a thing ends its spell")
+	check(not g.cast("big",{"node":s.node,"parts":g._parts(s.node),"high":0.,"wide":0.,"who":"thing","spot":s}),"busy things wait")
+	t.leave()
+	await frames(3)
+	check(g.active.is_empty() and g.things().is_empty(),"home has no island magic left")
+
+func magic_pages()->void:
+	var M:=preload("res://play/magic_data.gd")
+	for full in [false,true]:
+		play.store.data.doors=M.ROOMS.keys() if full else []
+		play.store.data.glimmers={}
+		if full:for id in M.ROOMS:play.store.data.glimmers[id]=31
+		for p in ["magic","wands","secrets"]+M.WANDS.keys().map(func(w):return "wand:"+w)+M.ROOMS.keys().map(func(r):return "secretroom:"+r):
+			sheet.open(p)
+			await frames(1)
+			check(sheet.visible,"page "+p)
+	check(play.magic.Magic.SPELLS.keys().all(func(id):return ResourceLoader.exists("res://assets/play/%s.res"%sheet.MagicPages.SIGNS[id])),"every spell has a picture")
+	sheet.close()
+	play.magic.ready_spell("float")
+	main.hud.play_pad.show_door()
+	await frames(2)
+	play.magic.put_away()

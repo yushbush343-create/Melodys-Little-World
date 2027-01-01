@@ -31,6 +31,11 @@ func _init(id_:String,sheet,side:=214.)->void:
 			_gift=true
 			_who=sheet.play.piece("shop_box")
 			wide=.48
+		"wand":
+			_who=sheet.play.piece("wand_"+id.get_slice(":",1))
+			high=.14
+			wide=.36
+			sheet.play.shop.Craft.dress(_who,Array(id.get_slice(":",2).split(",")))
 		"made":
 			_who=sheet.play.piece("toy_made_"+id.get_slice(":",1))
 			high=.085

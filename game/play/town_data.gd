@@ -1,6 +1,7 @@
 extends RefCounted
 ## The little town: 20 cake islands, the 60 neighbors who live on them and the
 ## 300 things to find. Pictures and shapes are made by scripts/town_tailor.gd.
+const Magic := preload("res://play/magic_data.gd")
 const FINDS := preload("res://play/town_finds.gd").FINDS
 const GROUPS := {"town":"Town","nature":"Nature","special":"Special"}
 const SIZE := 3.0 # how much bigger than a room, on every side
@@ -232,9 +233,11 @@ const DECO := {
 	"lighthouse":[["pine #6FA08A #7A5238","lamp star #5C6FA8","pine #7FB09A #7A5238"],["rocks #A9A6B4 #8FC97A","buoys #F0566F #FFFFFF","posies #C9A2E8 #FFE58A"]]}
 
 ## Everything in a place Melody walks round: Rect2 on the floor.
+## An island, or a secret room behind a tiny door.
+static func about(id:String)->Dictionary:return PLACES.get(id,Magic.ROOMS.get(id,{}))
 static func blocks(place:String)->Array[Rect2]:
 	var out:Array[Rect2]=[Rect2(HOUSE-Vector2(1.75,1.5),Vector2(3.5,2.9))]
-	for spot in PLACES[place].spots:
+	for spot in about(place).spots:
 		if spot[7]>0.:
 			var turn:=deg_to_rad(spot[6])
 			var size:=Vector2(absf(cos(turn))*spot[7]+absf(sin(turn))*spot[8],absf(sin(turn))*spot[7]+absf(cos(turn))*spot[8])

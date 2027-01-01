@@ -11,6 +11,7 @@ var editing := false
 var wheel
 var _keys := {}
 var _card := PanelContainer.new()
+var _high := false # the spell card sits above Melody, so she can be seen
 var _card_box := GridContainer.new()
 var _name := Label.new()
 var _left := 0.
@@ -137,14 +138,14 @@ func _fit_card()->void:
 	var most:=_area.x-(24. if not walking() else 350.)
 	var wide:=80.
 	for c:Control in _card_box.get_children():wide=maxf(wide,c.get_combined_minimum_size().x)
-	_card_box.columns=clampi(int(clampf(most-190.,150.,460.)/(wide+6.)),1,maxi(1,_card_box.get_child_count()))
+	_card_box.columns=3 if _high else clampi(int(clampf(most-190.,150.,460.)/(wide+6.)),1,maxi(1,_card_box.get_child_count()))
 	_card.reset_size()
 	var left:=12. if not walking() else 160.
 	var right:=_area.x-(12. if not walking() else 174.)
 	if walking() and play.store.data.left:
 		left=174.
 		right=_area.x-160.
-	_card.position=Vector2(clampf((left+right-_card.size.x)*.5,8.,maxf(8.,_area.x-_card.size.x-8.)),maxf(66.,_foot-_card.size.y-(46. if not walking() else 42.)))
+	_card.position=Vector2(clampf((left+right-_card.size.x)*.5,8.,maxf(8.,_area.x-_card.size.x-8.)),66. if _high else maxf(66.,_foot-_card.size.y-(46. if not walking() else 42.)))
 
 func show_card(row:Dictionary)->void:
 	var def:Dictionary=Catalog.get_def(row.catalog)
@@ -165,6 +166,24 @@ func show_pet()->void:
 	_add("More",sheet.open.bind("pet"))
 	_fit_card()
 
+## While the wand is up: change the spell, or put it away.
+func show_magic()->void:
+	var magic:Node3D=play.magic
+	var all:Array=magic.spells()
+	var now:String=play.store.data.wand.spell
+	_open(magic.Magic.SPELLS[now][0])
+	_high=true
+	_add("Next",func():magic.ready_spell(all[(all.find(now)+1)%all.size()]))
+	_add("Book",sheet.open.bind("magic"))
+	_add("Done",magic.put_away)
+	_fit_card()
+
+func show_door()->void:
+	_open("Tiny door")
+	_add("Make her tiny",play.magic.shrink_and_enter)
+	_add("Secret rooms",sheet.open.bind("secrets"))
+	_fit_card()
+
 func show_neighbor(id:String)->void:
 	var town:Node3D=play.town
 	_open(town.nick(id))
@@ -182,6 +201,7 @@ func _open(title:String)->void:
 		_card_box.remove_child(c)
 		c.queue_free()
 	_name.text=title
+	_high=false
 	_card.show()
 	_left=SHOWN_FOR
 

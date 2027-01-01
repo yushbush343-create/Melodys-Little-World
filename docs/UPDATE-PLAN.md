@@ -1,6 +1,6 @@
 # Update plan: v16 to v21
 
-Approved as a plan by the owner on 2026-12-31. **Status: v16, v17, v18 and v19 built on 2026-12-31, phone test open. Next is v20, when the owner says so.** Each later update starts only when the owner says so (for example "start v16"). After an update ships, tick its boxes and read the next section here.
+Approved as a plan by the owner on 2026-12-31. **Status: v16 to v19 built on 2026-12-31 and v20 part 1 on 2027-01-01, phone test open. Next is v20 part 2, when the owner says so.** Each later update starts only when the owner says so (for example "start v16"). After an update ships, tick its boxes and read the next section here.
 
 This plan comes after roadmap Phase 4. The owner does not want Phase 5 of [ROADMAP.md](ROADMAP.md) now.
 
@@ -87,9 +87,10 @@ Part 1 (0.3.20) and part 2 (0.3.21) are built and tested on a computer; a phone 
 ## v20: Story and magic
 
 - [ ] 20 short chapters about waking up a sleepy magic garden.
-- [ ] 20 secret rooms, such as a tiny door, an attic, a cloud castle and an undersea room.
-- [ ] 20 wand spells, such as float, grow, shrink, sparkle and recolor.
+- [x] 20 secret rooms, such as a tiny door, an attic, a cloud castle and an undersea room.
+- [x] 20 wand spells, such as float, grow, shrink, sparkle and recolor.
 - [ ] 20 dream levels that can start when Melody naps.
+- [ ] New clothes and furniture for v20 (part 1 brought emotes, music and wands only).
 
 ## v21: Creator mode
 

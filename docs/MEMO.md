@@ -234,3 +234,11 @@ Not checked: a real phone, live motion, heat, and the pet voices by ear. Part 2 
 - A made thing is saved as kind, three colours and stars. Its art is baked once in three marker colours and recoloured when shown.
 - 24 craft furniture pieces. Placed pieces are ordinary catalog rows, so older builds cannot open a room that holds one, and they drop the shelf, prints and secrets from the play data.
 - Phone test open.
+
+## 2027-01-01: v20 part 1, magic wand and secret rooms (0.3.25)
+
+- 20 spells, 20 secret rooms behind tiny doors, 100 glimmers and 21 wands. Tests: `tests/test_playground.gd`, parts t and u.
+- Spells only move the visible children of a thing and restore them, so they can never reach a saved room.
+- Play data gains `doors`, `glimmers` and `wand`. `secrets` was already taken by the secret recipes. Older builds drop the new fields.
+- Still to come in part 2: the garden story, dream levels, and new clothes and furniture.
+- Phone test open.
