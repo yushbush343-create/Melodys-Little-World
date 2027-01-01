@@ -8,6 +8,7 @@ const Craft := preload("res://play/craft_data.gd")
 var slow_end:=1. # the dev menu makes spells last
 var many:=6 # spells at once; the oldest one ends first
 const NEAR := [[-4.9,2.9],[4.9,3.3],[-4.7,.3],[4.9,-.4],[-1.9,4.1],[3.6,4.0]] # where doors like to hide
+const COUNT := {"orbit":6,"rain":9,"fountain":9,"crown":1,"spiral":8,"wings":6,"halo":7,"trail":7,"bloom":9,"belt":6,"comet":5,"breath":5} # charms in each pattern
 const COAT := """shader_type spatial;render_mode blend_mix,depth_draw_never,unshaded,cull_back;
 uniform int kind=0;uniform float go=0.;uniform float still=0.;varying vec3 at;varying vec3 flat_n;
 void vertex(){at=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;VERTEX+=NORMAL*.0015;}
@@ -176,12 +177,27 @@ func cast(spell:String,t:Dictionary)->bool:
 	play.store.dirty=true
 	return true
 
+## What one sip does: a move, little charms flying in a pattern, and maybe a coat.
+## Lasts `long` seconds and undoes itself like any other spell.
+func sip(t:Dictionary,fx:Dictionary,long:=14.)->void:
+	if not is_instance_valid(t.node):return
+	settle(t.node)
+	while active.size()>=many:_end(active[0])
+	if t.high==0.:_measure(t)
+	var s:={"spell":"sip","fx":fx,"node":t.node,"who":t.who,"high":t.high,"wide":t.wide,"t":0.,"long":long,"parts":[],"coat":[],"note":0,"bits":[],"aura":Node3D.new(),"seed":randf()*TAU}
+	for p:Node3D in t.parts:s.parts.append([p,p.transform])
+	s.aura.top_level=true
+	add_child(s.aura)
+	_dress(s)
+	active.append(s)
+	play.burst(t.node.global_position+Vector3(0,t.high*.6,0),"star",14)
+
 func _folk_id(node:Node3D)->String:
 	for f in play.town.folk:
 		if f.node==node:return f.id
 	return ""
 
-func has_spell(node:Node3D,spell:String)->bool:return active.any(func(s):return s.node==node and s.spell==spell)
+func has_spell(node:Node3D,spell:String)->bool:return active.any(func(s):return s.node==node and (s.spell==spell or s.has("fx") and s.fx.move==spell))
 func tiny()->bool:return has_spell(play.hero(),"tiny")
 
 ## Ends whatever is on this thing, because the room wants it back now.
@@ -233,6 +249,9 @@ func _dress(s:Dictionary)->void:
 	var h:float=s.high
 	var r:=clampf(maxf(w,h*.5),.16,1.6)
 	match s.spell:
+		"sip":
+			for i in COUNT[s.fx.way]:_bit(s,"tool_charm_"+s.fx.charm,clampf(r*(1.9 if s.fx.way=="crown" else 1.5),.6,1.9))
+			if s.fx.coat>=0:_coat(s,s.fx.coat)
 		"sparkle":for i in 8:_bit(s,"tool_charm_star",clampf(r*1.1,.5,1.5))
 		"rainbow":_coat(s,0)
 		"gold":_coat(s,1)
@@ -312,7 +331,8 @@ func _move(s:Dictionary)->void:
 	var lift:=0.
 	var size:=Vector3.ONE
 	var tilt:=Vector3.ZERO
-	match s.spell:
+	var middle:=0. # turn about this height instead of the feet
+	match s.fx.move if s.has("fx") else s.spell:
 		"float","balloons","bubble":
 			lift=(clampf(h*.45,.18,.55)+.06*sin(t*1.9)*calm)*goes
 			tilt=Vector3(sin(t*1.3)*.10,0,sin(t*1.1+1.)*.12)*calm*goes
@@ -336,6 +356,34 @@ func _move(s:Dictionary)->void:
 		"waddle":
 			lift=clampf(w*.20,.05,.16)*goes
 			tilt=Vector3(0,sin(t*1.4)*.5,sin(t*5.6)*.13*calm)*goes
+		"stretch":size=Vector3(1.-.16*goes,1.+(.26+.12*sin(t*2.6)*calm)*goes,1.-.16*goes)
+		"pancake":
+			var flop:=(.5+.08*sin(t*5.)*calm)*goes
+			size=Vector3(1.+flop*.45,1.-flop,1.+flop*.45)
+		"hiccup":
+			var hic:=fmod(t,1.5)/.34
+			var up_:=sin(PI*minf(hic,1.))*goes*calm
+			lift=up_*clampf(h*.20,.05,.24)
+			size=Vector3(1.-.09*up_,1.+.16*up_,1.-.09*up_)
+			tilt.z=.10*up_*(1. if int(t/1.5)%2 else -1.)
+		"sway":tilt=Vector3(sin(t*1.1)*.05,sin(t*.8)*.22,sin(t*1.7)*.17)*goes*calm
+		"shiver":
+			tilt=Vector3(0,sin(t*31.)*.035,sin(t*37.)*.022)*goes*calm*(.55+.45*sin(t*2.1))
+			size=Vector3(1.-.04*goes,1.-.05*goes,1.-.04*goes)
+		"pulse":
+			var beat_:=pow(maxf(0.,sin(t*5.2)),6.)+.6*pow(maxf(0.,sin(t*5.2-1.1)),6.)
+			size*=1.+.13*beat_*goes*calm
+		"flip":
+			tilt.x=TAU*(floorf(t/2.6)+smoothstep(.25,.85,fmod(t/2.6,1.)))*(1. if calm==1. else 0.) if s.long-t>.8 else 0.
+			lift=sin(PI*smoothstep(.1,1.,fmod(t/2.6,1.)))*clampf(h*.42,.12,.6)*goes*calm
+			middle=h*.5
+		"peek":
+			lift=-h*.62*pow(maxf(0.,sin(t*1.5)),2.)*goes*calm
+			tilt.y=sin(t*.75)*.5*goes*calm
+		"zoom":
+			tilt=Vector3(.12*goes,sin(t*3.1)*.35*calm*goes,sin(t*24.)*.03*calm*goes)
+			lift=absf(sin(t*12.))*.025*calm*goes
+			size=Vector3(1.,1.-.05*absf(sin(t*12.))*calm*goes,1.06)
 		"dance","party":
 			var beat:=absf(sin(t*4.4))
 			lift=beat*.07*goes*calm
@@ -343,6 +391,7 @@ func _move(s:Dictionary)->void:
 			size=Vector3(1.+.05*(1.-beat),1.-.07*(1.-beat),1.+.05*(1.-beat))
 	var scale_:float=maxf(.01,s.node.global_basis.get_scale().y)
 	var fx:=Transform3D(Basis.from_euler(tilt).scaled(size) if tilt==Vector3.ZERO else Basis.from_euler(tilt)*Basis.from_scale(size),Vector3(0,lift/scale_,0))
+	if middle>0.:fx.origin+=Vector3(0,middle/scale_,0)-fx.basis*Vector3(0,middle/scale_,0)
 	for p in s.parts:p[0].transform=fx*p[1]
 	# Little waddling steps take it nowhere: the room keeps its place.
 	var base:float=float(s.node.get_meta("lift",0.)) if s.who=="melody" else 0.
@@ -351,6 +400,7 @@ func _move(s:Dictionary)->void:
 	if s.has("lamp"):s.lamp.light_energy=1.3*goes
 	var ring:=maxf(w*.62,.16)
 	match s.spell:
+		"sip":_fly(s,goes,calm,ring,h*size.y,lift,tilt)
 		"sparkle":
 			for i in s.bits.size():
 				var a=TAU*i/s.bits.size()+t*1.5*calm
@@ -406,11 +456,89 @@ func _move(s:Dictionary)->void:
 				s.bits[i].rotation=Vector3(-step_*.5*calm,s.node.global_rotation.y+tilt.y,0)
 				s.bits[i].visible=goes>.1
 	# Each spell hums its own little tune once, and now and then drops a spark.
-	var tune:Array=Magic.SPELLS[s.spell][4]
+	var tune:Array=Magic.SPELLS[s.spell][4] if not s.has("fx") else TUNES[hash(s.fx.move+s.fx.way)%TUNES.size()]
 	if s.note<tune.size() and t>.13*s.note:
 		play.main.sound.note(pow(2.,tune[s.note]/12.))
 		s.note+=1
-	if int(t/1.6)!=int((t-get_process_delta_time())/1.6):play.burst(s.node.global_position+Vector3(0,h*.7+lift,0),Magic.SPELLS[s.spell][3],4)
+	if int(t/1.6)!=int((t-get_process_delta_time())/1.6):play.burst(s.node.global_position+Vector3(0,h*.7+lift,0),Magic.SPELLS[s.spell][3] if not s.has("fx") else "star",4)
+
+## The charms of a sip. Every pattern keeps clear of the face.
+const TUNES := [[0,4,7,12],[7,4,0,7],[0,2,4,7,9],[12,9,7,4],[0,7,5,12],[4,7,11,14],[0,3,7,10],[5,9,12,17]]
+func _fly(s:Dictionary,goes:float,calm:float,ring:float,h:float,lift:float,tilt:Vector3)->void:
+	var t:float=s.t*(1. if calm==1. else .3)
+	var n:int=s.bits.size()
+	var face_:float=s.node.global_rotation.y
+	for i in n:
+		var b:Node3D=s.bits[i]
+		var k:=float(i)/n
+		var a:float=TAU*k+s.seed
+		var at:=Vector3.ZERO
+		var turn_:=Vector3(0,a+t,0)
+		var big:=goes
+		match s.fx.way:
+			"orbit":
+				a+=t*1.5
+				at=Vector3(sin(a)*ring*1.15,h*(.45+.10*sin(t*2.+i*1.3))+lift,cos(a)*ring*1.15)
+				turn_=Vector3(0,a,sin(t*3.+i)*.2)
+			"rain":
+				var d:=fposmod(k*3.7+t*.33,1.)
+				at=Vector3(sin(a*2.4)*ring*(.95+.35*(i%3)*.5),lerpf(h*1.35,.03,d)+lift*.4,cos(a*2.4)*ring*(.95+.35*(i%2)))
+				turn_=Vector3(t+i,a,sin(t*2.+i)*.5)
+				big*=smoothstep(0.,.12,d)*smoothstep(1.,.86,d)
+			"fountain":
+				var d:=fposmod(k+t*.42,1.)
+				at=Vector3(sin(a)*ring*(.15+1.25*d),h*1.02+lift+h*(1.3*d-1.75*d*d),cos(a)*ring*(.15+1.25*d))
+				turn_=Vector3(d*5.,a,0)
+				big*=smoothstep(0.,.1,d)*smoothstep(1.,.8,d)
+			"crown":
+				at=Vector3(0,h+lift+.03+.02*sin(t*2.4),0)
+				turn_=Vector3(0,face_+tilt.y+sin(t*1.2)*.3,tilt.z)
+				big*=1.5
+			"spiral":
+				var d:=fposmod(k+t*.22,1.)
+				a=TAU*2.*d+s.seed+t*.5
+				at=Vector3(sin(a)*ring*(1.25-.5*d),h*1.25*d+lift,cos(a)*ring*(1.25-.5*d))
+				big*=smoothstep(0.,.1,d)*smoothstep(1.,.88,d)
+			"wings":
+				var side:=-1. if i%2 else 1.
+				var row:=floorf(i/2.)
+				var flap:=sin(t*6.)*.35
+				var out:=ring*(.55+.36*row)
+				at=Vector3(side*out*cos(flap),h*(.62+.10*row)+out*sin(flap)+lift,-ring*.55).rotated(Vector3.UP,face_+tilt.y)
+				turn_=Vector3(0,face_+tilt.y,side*(flap+.5))
+			"halo":
+				a+=t*1.1
+				at=Vector3(sin(a)*ring*.72,h*1.10+lift+.02*sin(t*3.+i),cos(a)*ring*.72)
+				big*=.75
+				turn_=Vector3(0,a,0)
+			"trail":
+				var d:=fposmod(k+t*.3,1.)
+				at=Vector3(sin(t*2.+i*2.)*ring*.3,h*(.35+.25*sin(i*2.1))+lift*(1.-d),-ring*(.6+1.9*d)).rotated(Vector3.UP,face_)
+				big*=(1.-d)*smoothstep(0.,.1,d)
+			"bloom":
+				var d:=fposmod(k*2.+t*.28,1.)
+				at=Vector3(sin(a*2.4)*ring*(1.1+.2*(i%3)),.03,cos(a*2.4)*ring*(1.1+.2*(i%3)))
+				turn_=Vector3(-.3,a*2.4,sin(t*3.+i)*.15)
+				big*=_ease(d*4.)*smoothstep(1.,.8,d)
+			"belt":
+				a+=sin(t*1.6)*.9
+				at=Vector3(sin(a)*ring*1.05,h*.30+lift+.05*sin(t*4.+i*PI),cos(a)*ring*1.05)
+				turn_=Vector3(0,a,0)
+			"comet":
+				a=s.seed+t*3.-i*.30
+				at=Vector3(sin(a)*ring*1.3,h*(.55+.35*sin(a*.5+s.seed))+lift,cos(a)*ring*1.3)
+				turn_=Vector3(0,a+PI*.5,0)
+				big*=1.-.15*i
+			"breath":
+				var d:=fposmod(k+t*.4,1.)
+				at=Vector3(sin(i*2.)*.10*d,h*(.42+.28*d)+lift,ring*(.55+1.3*d)).rotated(Vector3.UP,face_+tilt.y)
+				turn_=Vector3(0,face_+d*2.,0)
+				big*=(.35+.9*d)*smoothstep(1.,.75,d)
+		b.position=at
+		b.rotation=turn_
+		if not b.has_meta("one"):b.set_meta("one",b.scale.x)
+		b.scale=Vector3.ONE*float(b.get_meta("one"))*maxf(big,.001)
+		b.visible=big>.04
 
 # --- tiny doors, secret rooms and glimmers -----------------------------------------
 ## Picks the place of the door before the island is fenced in.

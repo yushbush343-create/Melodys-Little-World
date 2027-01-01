@@ -760,12 +760,17 @@ class Clean extends "res://play/hands.gd":
 # --- a tub of live fish ----------------------------------------------------
 class Pond extends "res://play/hands.gd":
 	signal caught(id:String)
+	signal found(id:String)
+	const Brew := preload("res://play/brew_data.gd")
 	const WIDE := .58
 	# idle, wait, bite, reel, got, lost
 	var state:="idle"
 	var since:=0.
 	var nibble:=2.
-	var fish:=""
+	var fish:="" # "*key" and the like is treasure
+	var where:="pond"
+	var bait:="bread"
+	var long_:=0 # centimetres
 	var near:=0. # 0 far out, 1 at the rim
 	var strain:=0.
 	var tug:=false
@@ -785,11 +790,15 @@ class Pond extends "res://play/hands.gd":
 		prop("tool_tub",Vector3(0,-up,0),1.30)
 	func start()->void:
 		hint="Tap the water to cast"
-		water=liquid(Vector3(0,-.015,0),1.22,Color(.24,.60,.74,.66) if not night else Color(.26,.34,.62,.72))
-		var bed:=shape3(disc_mesh(),Color("#4f9c98") if not night else Color("#3c4d7a"),Vector3(0,-.145,0),Vector3(1.16,.01,1.16))
+		water=liquid(Vector3(0,-.015,0),1.22,Color(Color(Brew.WATERS[where][2]),.66) if not night else Color(Color(Brew.WATERS[where][2]).lerp(Color(.26,.34,.62),.6),.72))
+		var bed:=shape3(disc_mesh(),Color(Brew.WATERS[where][3]).lerp(Color("#3c4d7a"),.7 if night else 0.),Vector3(0,-.145,0),Vector3(1.16,.01,1.16))
 		bed.name="Bed"
 		for i in 5:
 			var a:=i*1.31+.5
+			if where!="pond":
+				var bits:Array={"sea":["shell","starfish"],"brook":["leaf","sprout"],"candy":["lollipop","candy"],"moon":["lotus","star"],"sky":["cloud","rainbow"]}[where]
+				prop("tool_charm_"+bits[i%2],Vector3(sin(a)*.50,-.012,cos(a)*.50),.9)
+				continue
 			var pad_:=shape3(disc_mesh(),Color("#7fbf86"),Vector3(sin(a)*.47,-.006,cos(a)*.47),Vector3(.15,.006,.15))
 			if i%2==0:
 				var f:=Props.sprite("star",Color("#f9a9bc"),.075)
@@ -806,7 +815,8 @@ class Pond extends "res://play/hands.gd":
 		line_.material_override.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
 		stage.add_child(line_)
 		for i in 5:
-			var id:String=Things.FISH.keys()[(i*5+int(rng.randi()%16))%Things.FISH.size()]
+			var here:=Things.FISH.keys().filter(func(f):return Things.water(f)==where)
+			var id:String=here[(i*5+int(rng.randi()%16))%here.size()]
 			var f:=prop("fish_"+id,Vector3.ZERO)
 			f.scale=Vector3.ONE*.95
 			swimmers.append([f,rng.randf()*TAU,rng.randf_range(.16,.42),rng.randf_range(.35,.7)*(1. if i%2 else -1.)])
@@ -816,10 +826,16 @@ class Pond extends "res://play/hands.gd":
 		since=0.
 		hint={"idle":"Tap the water to cast","wait":"Shh. Wait until the float goes under","bite":"Now! Tap!","reel":"Hold to pull. Let go while it tugs","got":"Tap to fish again","lost":"It got away. Tap to try again"}[next]
 	func pick()->String:
+		if rng.randf()<(.40 if bait=="magnet" else .07):return "*"+Brew.TREASURES.keys()[rng.randi()%Brew.TREASURES.size()]
 		var bag:=[]
 		for id in Things.FISH:
-			for i in [0,12,7,3,1][Things.FISH[id][4]]*(3 if night and id=="moon_koi" else 1):bag.append(id)
+			if Things.water(id)!=where:continue
+			for i in ([0,12,7,3,1] if bait!="honey" else [0,5,7,7,4])[Things.FISH[id][4]]*(3 if night and id=="moon_koi" else 1):bag.append(id)
 		return bag[rng.randi()%bag.size()]
+	func rare()->int:return 1 if fish.begins_with("*") else Things.FISH[fish][4]
+	func about()->Array: # [name, line]
+		if fish.begins_with("*"):return Brew.TREASURES[fish.substr(1)]
+		return ["%s, %d cm"%[Things.FISH[fish][0],long_],Things.FISH[fish][5]]
 	func touch(p:Vector3)->void:
 		match state:
 			"idle","got","lost":
@@ -840,6 +856,7 @@ class Pond extends "res://play/hands.gd":
 				go("idle")
 			"bite":
 				fish=pick()
+				long_=int([8,12,20,34,58][rare()]*rng.randf_range(.7,1.3)*(1.35 if bait=="disco" else 1.))
 				near=.12
 				strain=.15
 				go("reel")
@@ -857,13 +874,13 @@ class Pond extends "res://play/hands.gd":
 			"bite":
 				if since>1.35:go("lost")
 			"reel":
-				var rare:int=Things.FISH[fish][4]
-				tug=fmod(since*(.55+.08*rare)+.25*rare,1.)>.68-.05*rare
+				var hard:=minf(4.,rare()+.5*(Brew.WATERS[where][4]-1))
+				tug=fmod(since*(.55+.08*hard)+.25*hard,1.)>.68-.04*hard
 				if held:
 					near+=dt*(.05 if tug else .36)
-					strain+=dt*((.85+.12*rare) if tug else .10)
+					strain+=dt*((.85+.12*hard) if tug else .10)
 				else:
-					near-=dt*(.10+.03*rare)*(1.8 if tug else 1.)
+					near-=dt*(.07+.015*hard)*(1.8 if tug else 1.)
 					strain-=dt*.75
 				near=maxf(0.,near)
 				strain=clampf(strain,0.,1.)
@@ -872,12 +889,13 @@ class Pond extends "res://play/hands.gd":
 				elif near>=1.:
 					go("got")
 					points+=1
-					caught.emit(fish)
+					if fish.begins_with("*"):found.emit(fish.substr(1))
+					else:caught.emit(fish)
 					ring_out("pet",1.)
 					if play:land()
 		if cam:show_it(dt)
 	func land()->void:
-		prize=prop("fish_"+fish,float_at,1.6)
+		prize=prop("tool_charm_"+Brew.TREASURES[fish.substr(1)][3],float_at,3.) if fish.begins_with("*") else prop("fish_"+fish,float_at,1.6*clampf(.8+long_/120.,.85,1.35))
 		for m in prize.find_children("*","MeshInstance3D",true,false):m.layers=1
 		play.burst(stage.global_position+float_at,"drop",26)
 		hop(prize,Vector3(0,.44,.12),.45,.7,func():
@@ -924,5 +942,5 @@ class Pond extends "res://play/hands.gd":
 		if state=="bite" and cam:word("!",screen(stage.global_position+float_at+Vector3(0,.22,0)),44,BERRY,TITLE)
 		if state=="got":
 			box(Rect2(130,184,340,58),Color(PAPER,.94),18,PINK,2)
-			word(Things.FISH[fish][0],Vector2(300,202),22,BERRY,TITLE)
-			word(Things.FISH[fish][5],Vector2(300,226),14,INK)
+			word(about()[0],Vector2(300,202),22,BERRY,TITLE)
+			word(about()[1],Vector2(300,226),14,INK)

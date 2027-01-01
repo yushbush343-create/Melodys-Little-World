@@ -81,6 +81,15 @@ func run()->void:
 	if part in ["","y"]:await dreams(10,20)
 	if part in ["","z"]:await dev_menu()
 	if part in ["","A"]:await frames_test()
+	if part in ["","B"]:
+		brew_data()
+		await brew_tables(["bar"])
+		await brew_pages()
+	if part in ["","C"]:await brew_tables(["cafe","potion"])
+	if part in ["","D"]:
+		await clinic()
+		await waters()
+		await naps()
 	if part in ["","m"]:
 		await fair_courses()
 		await fair_pages()
@@ -2776,3 +2785,277 @@ func frames_test()->void:
 	check(not old.worlds.w.hung[0].has("look"),"old paintings stay as they were")
 	play.store.drop_picture(h.file)
 	check(play.world().hung.is_empty(),"throwing a picture away takes its frame down")
+
+# --- bar, cafe, potions, clinic, waters -------------------------------------------------
+const Brew := preload("res://play/brew_data.gd")
+const Town := preload("res://play/town_data.gd")
+func _brew_home(name_:String)->void:
+	check(main._switch_world(main.world_save.create_house(name_,{"active":0,"rooms":[House.furnished("Kitchen",0,0)]})),name_+" opens")
+	await frames(4)
+
+func brew_data()->void:
+	var n:={}
+	var mixes:={}
+	var effects:={}
+	for id in Brew.LIST:
+		var d:Dictionary=Brew.LIST[id]
+		n[d.station]=int(n.get(d.station,0))+1
+		var mix:Array=d.mix.duplicate()
+		mix.sort()
+		var k:="%s:%s"%[d.station,mix]
+		check(mix.size()==3 and mix.all(func(i):return Brew.SHELF[d.station].has(i)),id+" uses what is on the shelf")
+		check(not mixes.has(k),"%s is mixed like no other"%id)
+		mixes[k]=id
+		check(not effects.has(str(d.fx)),"%s has its own effect"%id)
+		effects[str(d.fx)]=id
+		check(Brew.match_(d.station,[mix[2],mix[0],mix[1]])==id,id+" comes out in any order")
+		check(not "<" in Brew.says(d.fx) and Things.DISHES.has(id),id+" says what it does")
+	check(n.bar>=80 and n.cafe>=40 and n.potion>=40 and n.remedy>=60,"drinks %s"%n)
+	check(Brew.dishes().size()-Brew.LIST.size()>=60,"60 new things to cook")
+	for w in Brew.WATERS:check(Things.FISH.keys().filter(func(f):return Things.water(f)==w).size()>=7,w+" has its own fish")
+	for c in Brew.charms():
+		var charm:Node=load("res://assets/play/tool_charm_%s.scn"%c).instantiate()
+		check(not charm.find_children("*","MeshInstance3D",true,false).is_empty(),"charm "+c)
+		charm.free()
+	for s in Brew.SHELF:
+		for i in Brew.SHELF[s]:check(ResourceLoader.exists("res://assets/play/tool_charm_%s.scn"%Brew.SHELF[s][i][2]),"charm on "+i)
+	# A save from before, and a broken one.
+	var old:Dictionary=Store._clean({})
+	check(not old.free_cook and old.cured.is_empty() and old.bait=="bread","old saves open")
+	old=Store._clean({"free_cook":"yes","cured":{"nope":3},"fishlen":{"honey_koi":1e20,"x":2},"loot":[],"bait":7})
+	check(not old.free_cook and old.cured.is_empty() and old.loot.is_empty() and old.bait=="bread","bad saves are cleaned")
+
+## A patient robot with one finger. Returns the stars.
+func _brew_it(b,mix:Array)->int:
+	var got:=[0]
+	b.finished.connect(func(st:int,_p:int):got[0]=st)
+	for i in 900: # a guest walks in on real time
+		if b.phase not in ["arrive"]:break
+		b.step(1./30.)
+		await process_frame
+	for c in b.clues:_tap(b,c.node.position)
+	for id in mix:
+		check(b.phase=="pour","%s: ready to pour, not %s"%[b.goal,b.phase])
+		_finger(b,b.jar_of(id).node.position+Vector3(0,.05,0),"down")
+		if b.held<0 or b.jars[b.held].id!=id:
+			check(false,"%s: the finger finds %s"%[b.station,id])
+			return 0
+		for i in 200:
+			b.step(1./30.)
+			if b.amount>=.79:break
+		_finger(b,Vector3.ZERO,"up")
+		for i in 14:b.step(1./30.)
+	check(b.phase=="work","%s: all in, now %s"%[mix,b.phase])
+	for i in 1500:
+		if b.phase!="work":break
+		match b._way:
+			"shake":
+				if i==0:_finger(b,b.POT,"down")
+				_finger(b,b.POT+Vector3(.1 if i/3%2 else -.1,0,0),"move")
+			"stir":
+				var at:Vector3=b.POT+Vector3(sin(i*.35),0,cos(i*.35))*.12
+				_finger(b,at,"down" if i==0 else "move")
+			"froth":
+				if b._down!=(b._foam<.70):_finger(b,b.POT,"down" if b._foam<.70 else "up")
+			"boil":
+				for x in b.bubbles:
+					if x.life>0. and x.life<1.5:
+						_tap(b,x.node.position)
+						break
+			"grind":
+				if absf(b._ring())<.04:_tap(b,b.POT)
+		b.step(1./30.)
+	check(b.phase!="work","%s: %s ends"%[mix,b._way])
+	for i in 300:
+		if b.over:break
+		b.step(1./30.)
+	check(b.over,"%s is done"%b.station)
+	return got[0]
+
+func _tap(b,at:Vector3)->void:
+	_finger(b,at,"down")
+	_finger(b,at,"up")
+
+func brew_tables(stations:Array)->void:
+	await _brew_home("Bar "+stations[0])
+	main.hud.open_play("kitchen")
+	for s in stations:
+		for id in Brew.of(s):
+			sheet._show_page("brewing:"+id)
+			await process_frame
+			var b=sheet._board
+			check(b!=null and b.jars.size()==Brew.SHELF[s].size(),id+" on the table")
+			var got:int=await _brew_it(b,Brew.LIST[id].mix)
+			check(got==3 and b.result==id,"%s comes out with %d stars"%[id,got])
+	# A wrong jar is refused, a peek is taken back, and nobody is stuck.
+	var first:String=Brew.of(stations[0])[0]
+	sheet._show_page("brewing:"+first)
+	await process_frame
+	var b=sheet._board
+	var wrong:String=Brew.SHELF[b.station].keys().filter(func(i):return i not in Brew.LIST[first].mix)[0]
+	_finger(b,b.jar_of(wrong).node.position+Vector3(0,.05,0),"down")
+	check(b.held<0,"a wrong jar stays shut")
+	_finger(b,Vector3.ZERO,"up")
+	_finger(b,b.jar_of(Brew.LIST[first].mix[0]).node.position+Vector3(0,.05,0),"down")
+	_finger(b,Vector3.ZERO,"up")
+	check(b.poured.is_empty() and b.layers.is_empty() and b.phase=="pour","a peek is taken back")
+	# Mixed by guess: one that exists, one that does not.
+	sheet._show_page("brewing:"+stations[0])
+	await process_frame
+	check(await _brew_it(sheet._board,Brew.LIST[first].mix)==3 and sheet._board.result==first,"found by guessing")
+	var keys:Array=Brew.SHELF[stations[0]].keys()
+	var odd:=[]
+	for i in keys.size()-2:
+		if odd.is_empty() and Brew.match_(stations[0],keys.slice(i,i+3))=="":odd=keys.slice(i,i+3)
+	sheet._show_page("brewing:"+stations[0])
+	await process_frame
+	check(await _brew_it(sheet._board,odd)==1 and sheet._board.result=="","an oopsie gets one star")
+	await create_timer(1.6).timeout
+	check(sheet._title.text=="Oopsie!","and a hint")
+	sheet.close()
+	await frames(2)
+	check(main.rig.is_current() and main.room.perched()=="","the room is hers again")
+
+func brew_pages()->void:
+	main.hud.open_play("kitchen")
+
+	for p in ["brew:bar","brew:cafe","brew:potion","clinic","clinic:all","herbs","blend:cherry_kiss","blend:nope","recipe:cherry_kiss","fish","album","album:sea","album:loot","brewing:nope","heal:nope"]:
+		sheet._show_page(p)
+		await frames(2)
+		check(sheet.visible and sheet._body.get_child_count()==1,p+" shows")
+	var d:Dictionary=play.store.data
+	# Cooking without the garden.
+	d.basket={}
+	check(play.lacking("sushi").size()>0,"sushi wants things")
+	sheet._show_page("cook:meal")
+	sheet._free_cook("meal")
+	check(d.free_cook and play.lacking("sushi").is_empty(),"the toggle skips them")
+	play.cooked("sushi",3)
+	check(d.basket.is_empty() and d.pantry.sushi>=1,"and takes nothing")
+	check(Store._clean(d).free_cook,"the toggle is saved")
+	sheet._free_cook("meal")
+	check(play.lacking("sushi").size()>0,"and back")
+	sheet.close()
+	# Every drink lets go of her again, exactly as she was.
+	var t:Dictionary=play.magic.targets()[0]
+	var was:Array=t.parts.map(func(p):return p.transform)
+	for id in Brew.LIST:
+		d.pantry[id]=1
+		play.eat(id)
+		check(play.magic.active.any(func(s):return s.spell=="sip"),id+" does something")
+		for i in 12:play.magic._process(1./20.)
+		for p in t.parts:check(p.transform.is_finite(),id+" stays finite")
+		play.magic.settle(t.node)
+		for i in t.parts.size():check(t.parts[i].transform.is_equal_approx(was[i]),id+" gives her back")
+		check(not d.pantry.has(id),id+" is drunk")
+	for i in 30:await process_frame
+	check(play.magic.active.is_empty(),"nothing is left behind")
+
+func clinic()->void:
+	await _brew_home("Clinic")
+	main.hud.open_play("kitchen")
+
+	var pages_=sheet.BrewPages.new(sheet)
+	check(pages_.waiting().size()==4,"four in the waiting room")
+	var n:=0
+	for id in Brew.of("remedy"):
+		sheet._show_page("heal:"+id)
+		await process_frame
+		var b=sheet._board
+		var guest_:String=b.patient
+		check(Town.NEIGHBORS.has(guest_),id+" has a patient")
+		if n>=5: # five real visits, the rest without the long walk
+			b._meet()
+		var bond:int=play.town.points(guest_)
+		var got:int=await _brew_it(b,Brew.LIST[id].mix)
+		check(got==3 and b.result==id,"%s cured with %d stars"%[Brew.LIST[id].ill,got])
+		if n<5:
+			check(is_instance_valid(b.guest),guest_+" came in")
+			await create_timer(1.8).timeout
+			check(play.store.data.cured.get(id,0)==1 and play.town.points(guest_)==bond+4,"cured, and a better friend")
+			check(sheet._title.text=="All better!","says so")
+		n+=1
+	# Wrong herb, then home again.
+	var id:String=Brew.of("remedy")[0]
+	sheet._show_page("heal:"+id)
+	await process_frame
+	var b=sheet._board
+	b._meet()
+	for c in b.clues:_tap(b,c.node.position)
+	check(b.phase=="pour","three clues, then herbs")
+	var wrong:String=Brew.SHELF.remedy.keys().filter(func(i):return i not in Brew.LIST[id].mix)[0]
+	_finger(b,b.jar_of(wrong).node.position+Vector3(0,.05,0),"down")
+	check(b.held<0 and b.marks.size()==1,"the wrong herb is refused")
+	sheet.close()
+	await frames(2)
+	check(main.rig.is_current() and main.room.perched()=="","the clinic closes")
+	check(play.magic.active.is_empty(),"and takes its magic along")
+
+func waters()->void:
+	main.hud.open_play("kitchen")
+
+	var d:Dictionary=play.store.data
+	d.hearts=500
+	for w in Brew.WATERS:
+		for bait in Brew.BAITS:
+			d.bait=bait
+			var purse:int=play.store.purse()
+			sheet._show_page("fish:"+w)
+			await process_frame
+			check(play.store.purse()==purse-Brew.BAITS[bait][2],"%s costs what it says"%bait)
+			var b=sheet._board
+			check(b!=null and b.where==w and b.swimmers.size()==5,w+" has swimmers")
+			var loot:=0
+			for i in 200:
+				var f:String=b.pick()
+				if f.begins_with("*"):loot+=1
+				else:check(Things.water(f)==w,f+" lives in "+w)
+			check(loot>50 if bait=="magnet" else loot<40,"%s: %d treasures"%[bait,loot])
+			for turn in 2:
+				for i in 10:b.step(1./30.)
+				_tap(b,Vector3(.1,0,.1))
+				for i in 2000:
+					b.step(1./30.)
+					if b.state=="bite":_finger(b,Vector3(.1,0,.1),"down")
+					elif b.state=="reel" and b.held==b.tug:_finger(b,Vector3(.1,0,.1),"up" if b.tug else "down")
+					elif b.state in ["got","lost"]:break
+				check(b.state=="got","%s with %s: %s"%[w,bait,b.state])
+				_finger(b,Vector3.ZERO,"up")
+				for i in 10:b.step(1./30.)
+	check(d.fishlen.size()>5 and d.loot.size()>1,"%d lengths, %d treasures"%[d.fishlen.size(),d.loot.size()])
+	check(Store._clean(d).fishlen==d.fishlen and Store._clean(d).loot==d.loot,"kept in the save")
+	d.hearts=0
+	d.spent=0
+	d.bait="magnet"
+	sheet._show_page("fish:pond")
+	check(d.bait=="bread" and sheet._board!=null,"no hearts, still fishing")
+	sheet.close()
+	await frames(2)
+
+## Nobody floats over her bed any more.
+func naps()->void:
+	check(main._switch_world(main.world_save.create_house("Naps",Houses.plan("library"))),"library opens")
+	await frames(4)
+	for r in main.cottage.rooms.size():
+		main.go_to_room(r)
+		await create_timer(1.3).timeout
+		for row in play.rows():
+			for act in play.actions(row):
+				if str(act[3])!="lie":continue
+				for size in ["small","cozy","big"]:
+					main.room.set_character_size(size)
+					play.use(row,act)
+					for i in 300:
+						await process_frame
+						if main.room.perched()!="":break
+					await create_timer(1.1).timeout
+					var spot:Dictionary=main.room._perch
+					var what:="%s on %s"%[size,row.catalog]
+					check(spot.has("lean") and main.room._visual.global_transform.is_finite(),what+" lies down")
+					var gaps:=[]
+					var tall:float=main.room.get_tall()
+					for p in main.room.BACK:
+						var z:float=(main.room.LIE-p[0]*cos(spot.lean)+p[1]*sin(spot.lean))*tall
+						gaps.append(spot.rise+(p[0]*sin(spot.lean)-p[1]*cos(spot.lean))*tall-(float(spot.bed.call(z))-spot.seat))
+					check(gaps[0]<.10*tall and gaps.min()>-.05*tall and gaps.min()<.01,"%s rests: %s"%[what,gaps])
+					main.room.unperch()

@@ -5,7 +5,7 @@ const Craft := preload("res://play/craft_data.gd")
 const Secret := preload("res://play/secret_data.gd")
 const Things := preload("res://play/things.gd")
 const Atelier := preload("res://scene/atelier_actor.gd")
-const FOOD := {"meal":"a warm meal","drink":"something to drink","bake":"something from the oven","sweet":"something sweet","secret":"another secret dish"}
+const FOOD := {"meal":"a warm meal","drink":"something to drink","bake":"something from the oven","sweet":"something sweet","secret":"another secret dish","bar":"a drink from the bar","cafe":"something from the cafe","potion":"a potion","remedy":"a herb remedy"}
 var play
 
 func _init(playground)->void:play=playground

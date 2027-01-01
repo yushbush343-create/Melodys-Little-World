@@ -219,6 +219,7 @@ func get_tall()->float:
 func set_character_size(id:String)->bool:
 	if not SIZES.has(id):return false
 	_size=SIZES[id]
+	_lay_down()
 	_mark_size()
 	_animate_plush()
 	return true
@@ -230,13 +231,14 @@ func _mark_size()->void:
 func perched()->String:return _perch.get("clip","")
 
 ## Puts her on a seat, bed or tub: top of the seat in world space.
-func perch(at:Vector3,yaw:float,clip:String)->void:
+func perch(at:Vector3,yaw:float,clip:String,bed:=Callable())->void:
 	unperch()
 	if _turn:_turn.kill() # a leftover turn would spin her off the seat
 	_cancel_performance()
 	cancel_cozy_action()
 	_clear_route()
-	_perch={"clip":clip,"seat":at.y,"back":_character.position,"turn":_character.rotation.y}
+	_perch={"clip":clip,"seat":at.y,"back":_character.position,"turn":_character.rotation.y,"bed":bed}
+	_lay_down()
 	var local:=to_local(at)
 	_character.position=Vector3(local.x,FLOOR_Y,local.z)
 	_character.rotation.y=yaw
@@ -260,14 +262,46 @@ func perch_to(at:Vector3)->void:
 	_character.position=Vector3(local.x,FLOOR_Y,local.z)
 	_mark_size()
 
+## Where she comes to rest: she is let go over the bed as head, hips and feet,
+## and the lean that leaves her weight lowest on the real pillow and quilt wins.
+const LIE := .44 # from the middle of the bed to her feet
+const BACK := [[.66,.25,3.],[.20,.15,2.],[.05,.06,1.]] # height on her, depth of her back, weight
+const SINK := .03
+func _lay_down()->void:
+	if _perch.get("clip","")!="lie":return
+	var tall:=get_tall()
+	var best:=INF
+	for i in 26:
+		var lean:float=i*.02
+		var rise:=-INF
+		for p in BACK:
+			var z:float=(LIE-p[0]*cos(lean)+p[1]*sin(lean))*tall
+			var under:float=(float(_perch.bed.call(z))-float(_perch.seat)) if _perch.bed.is_valid() else 0.
+			rise=maxf(rise,under+(p[1]*cos(lean)-p[0]*sin(lean)-SINK)*tall)
+		var weight:=0.
+		for p in BACK:weight+=float(p[2])*(rise+float(p[0])*sin(lean)*tall)
+		if weight<best:
+			best=weight
+			_perch["lean"]=lean
+			_perch["rise"]=rise
+
+## Falls into the quilt and bounces twice.
+func _drop()->float:
+	if _reduced_motion:return 0.
+	var t:=_idle_motion_time
+	if t<.24:return .30*(1.-pow(t/.24,2.))
+	if t<.54:return .07*sin(PI*(t-.24)/.30)
+	return .018*sin(PI*(t-.54)/.18) if t<.72 else 0.
+
 func _perch_transform()->Transform3D:
 	if _perch.is_empty():return Transform3D.IDENTITY
 	var tall:=get_tall()
 	var up:float=_perch.seat-FLOOR_Y
-	if _perch.clip=="lie":return Transform3D(Basis(Vector3.RIGHT,-PI*.5),Vector3(0,up+.17*tall,.62*tall))
+	var flat:=Basis(Vector3.RIGHT,-PI*.5+float(_perch.get("lean",.23)))
+	if _perch.clip=="lie":return Transform3D(flat,Vector3(0,up+float(_perch.get("rise",.06*tall))+_drop(),LIE*tall))
 	if _perch.clip=="hammock":
 		var sway:=0. if _reduced_motion else sin(_clock*1.5)*.13
-		return Transform3D(Basis(Vector3.BACK,sway)*Basis(Vector3.RIGHT,-PI*.5),Vector3(-sway*.5,up+.17*tall,.58*tall))
+		return Transform3D(Basis(Vector3.BACK,sway)*flat,Vector3(-sway*.5,up+.06*tall,.58*tall))
 	if _perch.clip in ["bounce","boing","shower","climb","work"]:return Transform3D(Basis.IDENTITY,Vector3(0,up,0))
 	var rock:=0. if _reduced_motion else ({"swing":sin(_clock*1.9)*.10,"ride":sin(_clock*4.2)*.16}.get(_perch.clip,0.) as float)
 	return Transform3D(Basis(Vector3.RIGHT,rock),Vector3(0,up-(.185*tall if _atelier else 0.),rock*.5))

@@ -31,7 +31,8 @@ const StoryPages := preload("res://ui/play/story_pages.gd")
 const ArcadePages := preload("res://ui/play/arcade_pages.gd")
 const LifePages := preload("res://ui/play/life_pages.gd")
 const CraftPages := preload("res://ui/play/craft_pages.gd")
-const HUB := [["Sleepy garden","story","icon_story","play"],["Dream book","dreams","icon_dreams","play"],["Magic wand","magic","icon_wandbook","play"],["Secret rooms","secrets","icon_secrets","play"],["Town","town","place_cafe","play"],["Neighbors","neighbors","guest_atelier_22","melody"],["Town jobs","jobs","icon_jobs","play"],["Favors","favors","icon_favors","melody"],["Festivals","days","icon_calendar","play"],["Collection","finds","find_beach_0","play"],["Heart shop","shop","shop_box","melody"],["Outfit book","outfits","wear_carousel_shared_dress","melody"],["Today's wishes","wishes","thing_dust","melody"],["Pets","pets","icon_pets","melody"],["Toy box","toys","icon_toys","play"],["Craft table","craft","icon_craft","make"],["Made by hand","shelf","toy_made_pottery_1","make"],["My prints","prints","icon_prints","melody"],["Secret pot","mixing","icon_secret","make"],["Market stall","stall","icon_stall","play"],["Kitchen","cook:meal","dish_omurice","make"],["Pantry","pantry","dish_shortcake","make"],["Garden","garden","icon_garden","make"],["Fishing","fish","fish_honey_koi","play"],["Little fair","fair","icon_arcade","play"],["Prize shelf","prizes","icon_ticket","play"],["Games","arcade","icon_games","play"],["Notebook","notebook","icon_notebook","make"],["Painting","paint","icon_paint","make"],["Picture frames","frames","icon_frames","make"],["Gallery","gallery","icon_photo","make"],["Cleaning","chores","icon_clean","home"],["Piano","piano","icon_piano","play"],["Photo","photo","icon_view","make"],["Letters","mail","icon_mail","melody"],["Houses","houses","icon_house","home"],["Light and size","time","icon_light","home"],["Hide and seek","seek","icon_seek","play"],["Treasures","kept","crop_starflower","melody"],["Weather","weather","icon_weather","home"],["Tea party","party","icon_party","play"],["Music box","music","icon_music","home"],["Her own day","routine","icon_routine","melody"],["Rooms","rooms","icon_run","home"],["Easy buttons","ease","icon_use","home"],["Backup","backup","trail_letter","home"]]
+const BrewPages := preload("res://ui/play/brew_pages.gd")
+const HUB := [["Sleepy garden","story","icon_story","play"],["Dream book","dreams","icon_dreams","play"],["Magic wand","magic","icon_wandbook","play"],["Secret rooms","secrets","icon_secrets","play"],["Town","town","place_cafe","play"],["Neighbors","neighbors","guest_atelier_22","melody"],["Town jobs","jobs","icon_jobs","play"],["Favors","favors","icon_favors","melody"],["Festivals","days","icon_calendar","play"],["Collection","finds","find_beach_0","play"],["Heart shop","shop","shop_box","melody"],["Outfit book","outfits","wear_carousel_shared_dress","melody"],["Today's wishes","wishes","thing_dust","melody"],["Pets","pets","icon_pets","melody"],["Toy box","toys","icon_toys","play"],["Craft table","craft","icon_craft","make"],["Made by hand","shelf","toy_made_pottery_1","make"],["My prints","prints","icon_prints","melody"],["Secret pot","mixing","icon_secret","make"],["Market stall","stall","icon_stall","play"],["Kitchen","cook:meal","dish_omurice","make"],["Pantry","pantry","dish_shortcake","make"],["Garden","garden","icon_garden","make"],["Little bar","brew:bar","icon_bar","make"],["Cafe counter","brew:cafe","icon_cafe","make"],["Potion corner","brew:potion","icon_potion","make"],["Herb clinic","clinic","icon_clinic","play"],["Fishing","fish","icon_waters","play"],["Little fair","fair","icon_arcade","play"],["Prize shelf","prizes","icon_ticket","play"],["Games","arcade","icon_games","play"],["Notebook","notebook","icon_notebook","make"],["Painting","paint","icon_paint","make"],["Picture frames","frames","icon_frames","make"],["Gallery","gallery","icon_photo","make"],["Cleaning","chores","icon_clean","home"],["Piano","piano","icon_piano","play"],["Photo","photo","icon_view","make"],["Letters","mail","icon_mail","melody"],["Houses","houses","icon_house","home"],["Light and size","time","icon_light","home"],["Hide and seek","seek","icon_seek","play"],["Treasures","kept","crop_starflower","melody"],["Weather","weather","icon_weather","home"],["Tea party","party","icon_party","play"],["Music box","music","icon_music","home"],["Her own day","routine","icon_routine","melody"],["Rooms","rooms","icon_run","home"],["Easy buttons","ease","icon_use","home"],["Backup","backup","trail_letter","home"]]
 
 var play # playground
 var row := {} # the furniture this was opened from
@@ -386,7 +387,7 @@ func _process(dt:float)->void:
 	_hearts.text="%d hearts"%play.store.purse()
 
 ## Pages that need the room around her: opening one in town goes home first.
-const AT_HOME := ["craftwork","mixwork","fairplay","garden","clean","chores","toys","party","routine","seek","recipe","fish","art","painting","gallery","frames","framing","framepick"]
+const AT_HOME := ["craftwork","mixwork","fairplay","garden","clean","chores","toys","party","routine","seek","recipe","fish","art","painting","gallery","frames","framing","framepick","brewing","heal"]
 func _show_page(id:String)->void:
 	if play.town.on() and id.get_slice(":",0) in AT_HOME:
 		play.town.leave()
@@ -395,7 +396,7 @@ func _show_page(id:String)->void:
 	if old:_scrolled[page]=old.scroll_vertical
 	_leave()
 	page=id
-	_armed=id.get_slice(":",0) not in ["paint","notebook","game","recipe","clean","fish","piano","garden","box","photo","work","fairplay","craftwork","mixwork","stallwork","drawprint","dreamplay","framing"]
+	_armed=id.get_slice(":",0) not in ["paint","notebook","game","recipe","clean","fish","piano","garden","box","photo","work","fairplay","craftwork","mixwork","stallwork","drawprint","dreamplay","framing","brewing","heal"]
 	_since=Time.get_ticks_msec()
 	_restore.call_deferred(id)
 	var arg:=id.trim_prefix("fairplay:") if id.begins_with("fairplay:") else (id.get_slice(":",1) if ":" in id else "")
@@ -422,8 +423,7 @@ func _show_page(id:String)->void:
 			_body.remove_child(g)
 			_body.add_child(column([g,line([btn("Water all",func():toast("%d drank it up"%play.care(false)),false,100),btn("Pick all",func():toast("Picked %d"%play.care(true)),false,100),
 				btn("Plant the same again",func():toast("%d pots sown"%play.replant()),false,170)])]))
-		"fish":_pond()
-		"album":_album()
+		"brew","blend","brewing","clinic","heal","herbs","fish","album":BrewPages.new(self).show(id.get_slice(":",0),arg)
 		"chores":_chores()
 		"clean":_scrub(arg)
 		"toys":_toys()
@@ -571,18 +571,27 @@ func _recipes(kind:String)->void:
 		var got:int=play.store.data.stars.get(id,0)
 		var lacks:Array=play.lacking(id)
 		cards.append(tile(art("dish_"+id),Things.DISHES[id][0],open.bind("recipe:"+id),"needs "+_named(lacks) if not lacks.is_empty() else ("best: %d stars"%got if got else "new"),not lacks.is_empty()))
-	_fill("Kitchen","Pick a recipe. Some want things from the garden or the pond.",column([line(tabs),grid(cards)]))
+	_fill("Kitchen","Cook anything you like, no garden needed." if play.store.data.free_cook else "Pick a recipe. Some want things from the garden or the pond.",column([line(tabs),grid(cards)]))
+	tabs[0].get_parent().add_child(btn("Ingredients: free" if play.store.data.free_cook else "Skip ingredients",_free_cook.bind(kind),play.store.data.free_cook,140))
 	if kind=="secret":tabs[0].get_parent().add_child(btn("Open the pot",open.bind("mixing"),true,130))
 	var last:String=play.store.data.last.get("dish","")
 	if last!="" and play.lacking(last).is_empty():tabs[0].get_parent().add_child(btn("Cook the last one again",func():
 		_cook={"id":last,"step":0,"sum":0}
 		_next_step(),true,180))
 
+## For when you only want to cook: nothing has to be grown or caught first.
+func _free_cook(kind:String)->void:
+	play.store.data.free_cook=not play.store.data.free_cook
+	play.store.dirty=true
+	_show_page("cook:"+kind)
+	toast("Cook anything, the shelves are full" if play.store.data.free_cook else "Back to garden and pond things")
+
 func _named(ids:Array)->String:
 	return ", ".join(ids.map(func(i):return "a fish" if i=="fish" else Things.CROPS[i][0].to_lower()))
 
 func _recipe(id:String)->void:
 	if not Things.DISHES.has(id):return _hub()
+	if Things.Brew.LIST.has(id):return BrewPages.new(self).blend(id)
 	if not play.life.knows(id):return _recipes(Things.DISHES[id][1])
 	var d:Array=Things.DISHES[id]
 	var lacks:Array=play.lacking(id)
@@ -672,24 +681,6 @@ func _food(id:String)->void:
 	var buttons:=[btn("Feed Melody",_eat.bind(id),true)]
 	if _is_table():buttons.append(btn("Set on the table",_serve.bind(id),false,140))
 	_fill(Things.DISHES[id][0],"x %d in the pantry"%play.store.data.pantry[id],_pair(art("dish_"+id),column([text(Things.DISHES[id][2],17,BERRY,TITLE),stars(play.store.data.stars.get(id,0)),line(buttons)],12)))
-
-func _pond()->void:
-	var p:=Hands.Pond.new()
-	p.night=play.hour_name()=="night"
-	p.caught.connect(func(id:String):
-		var new_:bool=not play.store.data.fish.has(id)
-		play.store.add(play.store.data.fish,id)
-		play.store.add(play.store.data.basket,"fish")
-		play.earn(Things.FISH[id][4],"fish")
-		if new_:toast("New in the album!"))
-	_stage(p,"The pond",Callable(),[btn("Fish album",open.bind("album"),false,110)])
-
-func _album()->void:
-	var cards:=[]
-	for id in Things.FISH:
-		var n:int=play.store.data.fish.get(id,0)
-		cards.append(tile(art("fish_"+id),Things.FISH[id][0] if n else "?",func():toast(Things.FISH[id][5] if n else "Still out there"),"x %d"%n if n else ["","common","uncommon","rare","very rare"][Things.FISH[id][4]],n==0))
-	_fill("Fish album","%d of %d friends met"%[play.store.data.fish.size(),Things.FISH.size()],grid(cards))
 
 func _chores()->void:
 	var cards:=[]

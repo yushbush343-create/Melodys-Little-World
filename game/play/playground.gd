@@ -619,7 +619,14 @@ func _sit(id:String,pose:String)->void:
 	if pose=="bath_balls":at.y=node_of(id).global_position.y+.24*scale_
 	if pose in ["shower","bath"]:works.water_on(id)
 	if pose=="bath":at.y=node_of(id).global_position.y+def.height*scale_*.60
-	main.room.perch(at,turn,pose)
+	var along:=Basis(Vector3.UP,turn)*Vector3.BACK
+	var back_to:=node_of(id).global_transform.affine_inverse()
+	var known:={} # the bed is felt once every 4 cm
+	main.room.perch(at,turn,pose,func(z:float)->float:
+		var k:=roundi(z*25.)
+		if not known.has(k):known[k]=surface(row,back_to*(at+along*k*.04)*Vector3(1,0,1),minf(at.y-node_of(id).global_position.y+.22,1.9)).y
+		# Off the end of the bed there is nothing to rest on.
+		return known[k] if known[k]>at.y-.3 else at.y-.3)
 	if pose=="lie":
 		say("Shh. Melody is dreaming")
 		burst(at+Vector3(0,.5,0),"note",5)
@@ -881,12 +888,13 @@ func _water_all(id:String)->void:
 func cooked(id:String,stars:int)->void:
 	store.add(store.data.pantry,id)
 	store.data.stars[id]=maxi(stars,int(store.data.stars.get(id,0)))
-	for need in Things.DISHES[id][4]:store.add(store.data.basket,need,-1)
-	store.data.last.dish=id
+	if not store.data.free_cook:
+		for need in Things.DISHES[id][4]:store.add(store.data.basket,need,-1)
+	if not Things.Brew.LIST.has(id):store.data.last.dish=id
 	earn(stars,"cook")
 
 func lacking(id:String)->Array:
-	return Things.DISHES[id][4].filter(func(n):return int(store.data.basket.get(n,0))<1)
+	return [] if store.data.free_cook else Things.DISHES[id][4].filter(func(n):return int(store.data.basket.get(n,0))<1)
 
 func eat(id:String)->void:
 	if int(store.data.pantry.get(id,0))<1:return
@@ -903,8 +911,12 @@ func _taste(id:String)->void:
 	_follow_held()
 	if not main.room.perched().is_empty():pass
 	elif not main.room.play_emote("nod_yes"):main.room.play_emote("wave")
-	burst(hero().global_position+Vector3(0,.8*tall(),0),"steam" if Things.DISHES[id][1]=="drink" else "crumb",9)
-	say(Things.DISHES[id][2])
+	burst(hero().global_position+Vector3(0,.8*tall(),0),"steam" if Things.DISHES[id][1] in ["drink","cafe","remedy"] else "crumb",9)
+	if Things.Brew.LIST.has(id):
+		var fx:Dictionary=Things.Brew.LIST[id].fx
+		magic.sip(magic.targets()[0],fx,22. if Things.DISHES[id][1]=="potion" else 14.)
+		say(Things.Brew.says(fx))
+	else:say(Things.DISHES[id][2])
 	main.sound.feedback("pet",true)
 	earn(1,"eat")
 

@@ -105,6 +105,9 @@ func fill(what:String)->void:
 		d.basket.fish=99
 	if what in ["fish","all"]:
 		for id in Things.FISH:d.fish[id]=maxi(1,int(d.fish.get(id,0)))
+		for id in Things.Brew.TREASURES:d.loot[id]=maxi(1,int(d.loot.get(id,0)))
+	if what=="all":
+		for id in Things.Brew.of("remedy"):d.cured[id]=maxi(1,int(d.cured.get(id,0)))
 	if what in ["shelf","all"]:
 		for id in Craft.CRAFTS:
 			if d.made.size()<Craft.MAX:d.made.append({"k":"%s_%d"%[id,randi()%5],"c":"%s,%s,%s,3"%[Craft.PALETTE.pick_random(),Craft.PALETTE.pick_random(),Craft.PALETTE.pick_random()]})

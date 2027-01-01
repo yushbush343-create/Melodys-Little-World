@@ -15,6 +15,15 @@ See [local asset and build instructions](docs/LOCAL-ASSETS.md), [Phase 2.1 scope
 - New to wear: Garden keeper and Dreamland sets, 6 stickers. New furniture: 24 Dream pieces in `scene/cottage_more.gd`.
 - New art comes from `scripts/story_tailor.gd` (bake with `scripts/make_play_things.gd`). Clothing sets alone: `scripts/make_atelier_shared.gd -- sets`.
 
+## Mixing tables, herb clinic and six waters (0.3.27)
+
+- To do > Little bar (85 alcohol-free drinks), Cafe counter (42 coffees, teas and milk teas) and Potion corner (42 potions). Hold a jar to pour, let go at the heart, then shake, stir, froth, simmer or grind by hand. Every recipe has its own look and its own effect on Melody when she drinks it. "Mix anything" takes any three jars and hints when a guess is close.
+- To do > Herb clinic: 65 funny troubles. A neighbor hops in with a live symptom, three clues name the herbs, and the cure plays on the patient. The herb book lets Melody nibble each of 18 herbs for its own effect.
+- Kitchen: 64 more dishes, and "Skip ingredients" to cook without garden or pond things (saved, off by default).
+- Fishing: six waters, 61 fish with sizes and records, four baits and six treasures.
+- Sleeping: she is let go over the bed and settles where head, hips and feet rest on the real pillow and quilt.
+- Data is in `play/brew_data.gd`, the table in `play/brew.gd`, pages in `ui/play/brew_pages.gd`, art in `scripts/brew_tailor.gd`. Tests: `tests/test_playground.gd` parts B, C and D.
+
 ## Picture frames and the owner's menu (0.3.26)
 
 - To do > Picture frames: 24 carved designs in 6 shapes and 4 sizes, three colors each, with tilt, zoom, a name plate and fairy lights. Put in a phone photo, a drawing or a gallery picture, or draw on top of a photo; the first photo is kept. Code: `play/frame.gd`, `play/frame_data.gd`, `ui/play/frame_pages.gd`; art from `scripts/frame_tailor.gd`.

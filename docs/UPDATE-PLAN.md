@@ -91,6 +91,7 @@ Part 1 (0.3.20) and part 2 (0.3.21) are built and tested on a computer; a phone 
 - [x] 20 wand spells, such as float, grow, shrink, sparkle and recolor.
 - [x] 20 dream levels that can start when Melody naps.
 - [x] Asked for on the way: a hidden owner's menu, and picture frames (24 designs, 6 shapes) for phone photos and drawings.
+- [x] Asked for on the way: a little bar (85 drinks), cafe (42), potions (42) and herb clinic (65 cures) with mixing by hand and an effect for each, 64 more dishes, cooking without ingredients, six waters to fish, and no more floating sleep.
 - [x] New clothes and furniture for v20: 2 clothing sets, 6 stickers and 24 furniture pieces.
 
 ## v21: Creator mode

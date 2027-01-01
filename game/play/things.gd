@@ -6,7 +6,8 @@ const DIR := "res://assets/play/"
 # id: [name, kind, line, steps, garden or pond ingredients]
 const Craft := preload("res://play/craft_data.gd")
 const Secret := preload("res://play/secret_data.gd")
-static var DISHES := _with(COOKBOOK,Secret.dishes())
+const Brew := preload("res://play/brew_data.gd")
+static var DISHES := _with(_with(COOKBOOK,Secret.dishes()),Brew.dishes())
 static var TOYS := _with(TOY_BOX,Craft.toys())
 static func _with(own:Dictionary,more:Dictionary)->Dictionary:return own.merged(more)
 const COOKBOOK := {
@@ -88,7 +89,10 @@ const CROPS := {
 }
 
 # id: [name, body, main colour, second colour, how rare 1-4, line]
-const FISH := {
+static var FISH := _with(POND,Brew.fish())
+## Which water a fish lives in.
+static func water(id:String)->String:return FISH[id][6] if FISH[id].size()>6 else "pond"
+const POND := {
 	"peach_guppy":["Peach guppy","round","#F9B08F","#FFE6D2",1,"Blushes when caught."],
 	"mint_minnow":["Mint minnow","long","#8FD6BC","#E8FFF4",1,"Smells faintly of toothpaste."],
 	"button_carp":["Button carp","round","#E9A15B","#FFF1D8",1,"Four holes, very neat."],

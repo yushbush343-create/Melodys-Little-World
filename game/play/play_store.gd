@@ -68,6 +68,11 @@ static func _clean(raw:Dictionary)->Dictionary:
 	out.stock_day=_whole(raw.get("stock_day"))
 	out.trail=raw.get("trail") if raw.get("trail") is String and "trail:"+str(raw.get("trail")) in out.owned else ""
 	out.left=raw.get("left")==true
+	out.free_cook=raw.get("free_cook") is bool and raw.free_cook
+	out.cured=_counts(raw.get("cured"),Things.Brew.LIST)
+	out.fishlen=_counts(raw.get("fishlen"),Things.FISH,999)
+	out.loot=_counts(raw.get("loot"),Things.Brew.TREASURES)
+	out.bait=raw.get("bait") if Things.Brew.BAITS.has(raw.get("bait")) else "bread"
 	out.large=raw.get("large")==true
 	out.backup_day=_whole(raw.get("backup_day"))
 	out.used={}
