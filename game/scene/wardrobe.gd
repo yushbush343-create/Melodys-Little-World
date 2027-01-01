@@ -7,7 +7,7 @@ const OPTIONS := [
 	{"slot":"bow","label":"Bow charms","choices":[{"id":"original","name":"Original ribbon"},{"id":"lace_bow","name":"Lace ribbon brooch"},{"id":"star_bow","name":"Star & heart charm"},{"id":"almond_biscuit_brooch","name":"Almond biscuit brooch"},{"id":"butterfly_ribbon","name":"Butterfly ribbon"}]},
 	{"slot":"bag","label":"Bag accessories","choices":[{"id":"original","name":"Original satchel"},{"id":"heart_pouch","name":"Little heart pouch"},{"id":"blossom_satchel","name":"Blossom coin purse"},{"id":"shell_macaron_purse","name":"Shell macaron purse"},{"id":"love_letter_pouch","name":"Love-letter pouch"}]},
 	{"slot":"neck","label":"Collars & capes","choices":[{"id":"original","name":"Original hood ties"},{"id":"petal_collar","name":"Petal lace collar"},{"id":"ribbon_cape","name":"Ribbon cape"},{"id":"sailor_lace_collar","name":"Sailor lace collar"},{"id":"cloud_shawl","name":"Cloud shawl"}]},
-	{"slot":"dress","label":"Full outfit","choices":[{"id":"original","name":"Original plush"},{"id":"berry_market_apron","name":"Berry market apron"},{"id":"picnic_check_dress","name":"Bluebell picnic dress"},{"id":"moonbeam_bed_jacket","name":"Moonbeam bed jacket"},{"id":"tulip_tea_frock","name":"Tulip tea frock"},{"id":"almond_bakery_pinafore","name":"Almond bakery pinafore"},{"id":"ribbon_ballet_tutu","name":"Ribbon ballet tutu"},{"id":"rain_garden_coat","name":"Rain garden coat"},{"id":"sailor_day_dress","name":"Sailor day dress"},{"id":"cloud_sleep_set","name":"Cloud sleep set"}]},
+	{"slot":"dress","label":"Full outfit","choices":[{"id":"original","name":"Original plush"},{"id":"berry_market_apron","name":"Berry market apron"},{"id":"picnic_check_dress","name":"Bluebell picnic dress"},{"id":"moonbeam_bed_jacket","name":"Moonbeam bed jacket"},{"id":"tulip_tea_frock","name":"Tulip tea frock"},{"id":"almond_bakery_pinafore","name":"Almond bakery pinafore"},{"id":"ribbon_ballet_tutu","name":"Ribbon ballet tutu"},{"id":"rain_garden_coat","name":"Rain garden coat"},{"id":"sailor_day_dress","name":"Sailor day dress"},{"id":"cloud_sleep_set","name":"Cloud sleep set"},{"id":"photo_booth_gown","name":"Photo booth snapshot dress"}]},
 	{"slot":"wrist_left","label":"Left wrist","choices":[{"id":"original","name":"Original cuff"},{"id":"pearl_bracelet","name":"Pearl heart bracelet"},{"id":"flower_bracelet","name":"Flower bracelet"},{"id":"candy_daisy_cuff","name":"Candy daisy cuff"},{"id":"ribbon_bell_cuff","name":"Ribbon bell cuff"}]},
 	{"slot":"wrist_right","label":"Right wrist","choices":[{"id":"original","name":"Original cuff"},{"id":"pearl_bracelet","name":"Pearl heart bracelet"},{"id":"flower_bracelet","name":"Flower bracelet"},{"id":"candy_daisy_cuff","name":"Candy daisy cuff"},{"id":"ribbon_bell_cuff","name":"Ribbon bell cuff"}]},
 	{"slot":"sticker","label":"Hood appliqué","choices":[{"id":"original","name":"Original hood"},{"id":"hood_heart","name":"Quilted heart patch"},{"id":"hood_star","name":"Embroidered star patch"},{"id":"moonfelt_patch","name":"Moon felt patch"},{"id":"berry_ribbon_patch","name":"Berry ribbon patch"}]}
@@ -52,7 +52,8 @@ const DRESS_SWATCHES:={
 	"ribbon_ballet_tutu":["#D686AE","#FFE6ED"],
 	"rain_garden_coat":["#8FCBB9","#E8BF75"],
 	"sailor_day_dress":["#799CB8","#FFF3DF"],
-	"cloud_sleep_set":["#9A9BC8","#F7E6D1"]
+	"cloud_sleep_set":["#9A9BC8","#F7E6D1"],
+	"photo_booth_gown":["#F1A0B8","#FFF7EA"]
 }
 
 # Choice-specific new palettes. Existing legacy accessory palettes

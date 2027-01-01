@@ -18,7 +18,7 @@ grep -Fxq 'Verified using v2 scheme (APK Signature Scheme v2): true' <<<"$sig"
 grep -Fxq 'Verified using v3 scheme (APK Signature Scheme v3): true' <<<"$sig"
 "$tools/zipalign" -c -P 16 4 "$apk"
 badging="$("$tools/aapt" dump badging "$apk")"
-grep -Fq "package: name='dev.melodyslittleworld.personal.qa22b' versionCode='33' versionName='0.3.27-qa22b'" <<<"$badging"
+python3 "$project/scripts/check_android_manifest_identity.py" "$project/export_presets.cfg" "Android Personal QA22B" <<<"$badging"
 grep -Fxq "native-code: 'arm64-v8a'" <<<"$badging"
 grep -Fxq "targetSdkVersion:'36'" <<<"$badging"
 grep -Fxq "sdkVersion:'24'" <<<"$badging"
@@ -35,7 +35,7 @@ done
 grep -Eq 'android:allowBackup\([^)]*\)=\(type 0x12\)0x0$' <<<"$manifest" || { echo 'Private app backup is not disabled.' >&2; exit 1; }
 python3 - "$apk" "$project" <<'PY'
 from zipfile import ZipFile
-import sys, pathlib, hashlib, re
+import sys, pathlib, hashlib, re, json
 p=pathlib.Path(sys.argv[1])
 project=pathlib.Path(sys.argv[2])
 model=project/'assets/local/my_melody.glb'
@@ -91,6 +91,24 @@ with ZipFile(p) as z:
         assert hashlib.sha256((project/'assets/local'/image).read_bytes()).hexdigest()==sha,'private texture identity mismatch '+image
         exact_import('assets/local/'+image,'.ctex')
     print('Exact packed hero scene/textures match verified fresh GLB import.')
+    # A successful boot with the original must not mask an omitted Collector.
+    entries=json.loads((project/'assets/atelier/index.json').read_text(encoding='utf-8'))
+    assert [row['id'] for row in entries]==[f'atelier_{i:02d}' for i in range(1,61)],'the 60-Collector source index is incomplete'
+    seen=set()
+    for row in entries:
+        name=row['file']
+        assert pathlib.PurePosixPath(name).name==name and name.endswith('.glb'),'invalid Collector file in index'
+        seen.add(exact_import('assets/atelier/'+name,'.scn'))
+    assert len(seen)==60,'Collector imports alias one another'
+    print('Exact packed scenes for all 60 Collector GLBs match the imported source.')
+    for prefix, count in (('sticker_',101),('photo_',60),('pose_',60),('set_',40),('guest_',60)):
+        names=[x for x in n if x.startswith('assets/assets/play/'+prefix) and x.endswith('.res')]
+        assert len(names)==len(set(names))==count,(prefix,count,len(names))
+        for packed in names:
+            src=project/packed.removeprefix('assets/')
+            assert src.is_file() and src.stat().st_size>100, 'missing source picture '+packed
+            assert z.read(packed)==src.read_bytes(),'packed picture differs from verified source: '+packed
+    print('All studio stickers, frames and thumbnails, pose/set menu pictures and guest portraits match their baked source bytes.')
     assert not any(k.startswith('assets/assets/local/') and 'my_melody' not in k.lower() for k in n),'unexpected private local asset'
     assert any('boot-splash.png' in k for k in n),'missing custom boot splash'
     for image in ('thumbnails.png','style-plush.png','style-clay.png','style-anime.png','style-toy.png'):
@@ -98,7 +116,7 @@ with ZipFile(p) as z:
     print('Catalog atlas and all four material previews match fresh source import stamps and packed bytes.')
     for shader in ('room_clay.gdshader','room_anime.gdshader','room_toy.gdshader','fabric_ink.gdshader','fabric_ink_toon.gdshader','fabric_ink.gdshaderinc'):
         assert any(shader in k for k in n),'missing visual style shader '+shader
-    for script in ('scene/wardrobe','scene/wardrobe_accessories','core/fabric_patterns','scene/surface_stickers','scene/wardrobe_garments','ui/stitch_canvas','ui/stitch_studio','scene/character_motion','scene/character_collection','ui/character_studio'):
+    for script in ('play/studio','play/codes','play/album','play/studio_data','ui/play/studio_pages','ui/play/photo_view','scene/atelier_poses','scene/wardrobe','scene/wardrobe_accessories','core/fabric_patterns','scene/surface_stickers','scene/wardrobe_garments','ui/stitch_canvas','ui/stitch_studio','scene/character_motion','scene/character_collection','ui/character_studio'):
         assert any('assets/'+script+suffix in n for suffix in ('.gdc','.gd')),'missing required runtime '+script
     for clip in ('breeze','invalid','pet','place','select'):
         assert any(k.startswith('assets/.godot/imported/'+clip+'.wav-') and k.endswith('.sample') for k in n),'packaged audio missing '+clip

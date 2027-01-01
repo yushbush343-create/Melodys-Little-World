@@ -9,6 +9,7 @@ const HELD := {
 	"basket":["Berry basket"],"balloon":["Heart balloon"],"umbrella":["Umbrella"],"camera":["Toy camera"],"lollipop":["Lollipop"],"watering_can":["Watering can"],
 }
 const COLORS := {
+	"snapshot":{"paper":"#FFF9EA","sky":"#9DCEDE","hill":"#9CB593","hood":"#DB7797","cream":"#FFF1D7","ink":"#664252","gold":"#E9B95D"},
 	"tea":{"cup":"#FFF0D9","tea":"#A76D4E","trim":"#D899AC"},
 	"flower":{"stem":"#7FA886","petals":"#FFF7EC","center":"#F0BE5A"},
 	"wand":{"stick":"#F6D9E2","star":"#F6CF6B","bow":"#D899AC"},
@@ -42,6 +43,19 @@ const PLACE := {
 	"camera":[Vector3(0,.02,.05),Vector3.ZERO],"lollipop":[Vector3(0,.03,.02),Vector3(14,0,-20)],"watering_can":[Vector3(0,-.05,.05),Vector3.ZERO],
 }
 const PARTS := {
+	# A physical contact print with a cream border, a blush hood portrait, and a signed heart.
+	"snapshot":[
+		["b","paper",Vector3.ZERO,Vector3(.132,.158,.005),Vector3.ZERO],
+		["b","sky",Vector3(0,.011,.003),Vector3(.112,.108,.003),Vector3.ZERO],
+		["s","hill",Vector3(.003,-.015,.005),Vector3(.105,.052,.003),Vector3.ZERO],
+		["s","hood",Vector3(-.015,.022,.006),Vector3(.012,.042,.005),Vector3(0,0,12)],
+		["s","hood",Vector3(.018,.020,.006),Vector3(.011,.036,.005),Vector3(0,0,-30)],
+		["s","hood",Vector3(0,.002,.007),Vector3(.055,.043,.005),Vector3.ZERO],
+		["s","cream",Vector3(0,0,.010),Vector3(.044,.026,.004),Vector3.ZERO],
+		["s","ink",Vector3(-.010,.002,.012),Vector3(.004,.006,.002),Vector3.ZERO],
+		["s","ink",Vector3(.010,.002,.012),Vector3(.004,.006,.002),Vector3.ZERO],
+		["s","gold",Vector3(0,-.003,.013),Vector3(.006,.004,.002),Vector3.ZERO],
+		["h","hood",Vector3(.034,-.060,.004),Vector3(.018,.016,.002),Vector3(0,0,-9)]],
 	"tea":[["c","cup",Vector3.ZERO,Vector3(.05,.032,.07),Vector3.ZERO],["c","tea",Vector3(0,.031,0),Vector3(.046,.046,.01),Vector3.ZERO],["t","trim",Vector3(0,.035,0),Vector3(.053,.046,0),Vector3.ZERO],["t","cup",Vector3(.055,0,0),Vector3(.026,.017,0),Vector3(90,0,0)],["h","trim",Vector3(0,-.002,.043),Vector3(.03,.028,.01),Vector3(-14,0,0)]],
 	"flower":[["c","stem",Vector3(0,-.02,0),Vector3(.006,.006,.17),Vector3.ZERO],["s","stem",Vector3(.022,-.03,0),Vector3(.045,.012,.022),Vector3(0,0,30)],["ring6","petals",Vector3(0,.075,.006),Vector3(.036,.046,.016),Vector3.ZERO],["s","center",Vector3(0,.075,.013),Vector3(.036,.036,.022),Vector3.ZERO]],
 	"wand":[["c","stick",Vector3(0,-.01,0),Vector3(.007,.008,.18),Vector3.ZERO],["a","star",Vector3(0,.11,0),Vector3(.105,.105,.028),Vector3.ZERO],["s","bow",Vector3(-.018,.055,.01),Vector3(.034,.022,.014),Vector3(0,0,-20)],["s","bow",Vector3(.018,.055,.01),Vector3(.034,.022,.014),Vector3(0,0,20)]],

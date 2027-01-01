@@ -23,6 +23,8 @@ static func _pt(id:String,a:float,t:float,pad:=0.0)->Vector3:
 	var ripple:float
 	var top:float
 	match id:
+		"photo_booth_gown":
+			hem=-.411+.026*cos(10.*a);flare=.159;ripple=.023;top=.18-.052*side
 		"berry_market_apron":
 			hem=-.392-.046*far_side+.016*cos(12.0*a);flare=.092;ripple=.014;top=.035
 		"picnic_check_dress":
@@ -61,6 +63,7 @@ static func _pt(id:String,a:float,t:float,pad:=0.0)->Vector3:
 		"ribbon_ballet_tutu":spread=1.24
 		"rain_garden_coat":spread=1.13
 		"sailor_day_dress":spread=1.18
+		"photo_booth_gown":spread=1.17
 		"cloud_sleep_set":spread=1.00
 	var flourish:=pow(clampf(t,0,1),1.13)*(.48+.52*side)*(1.0-_tail(a))
 	rx=lerpf(rx,spread+folds,flourish)
@@ -100,6 +103,12 @@ static func _tube(b,pts:PackedVector3Array,r:float,col:Color,closed:=false,sides
 
 static func _panel_color(id:String,i:int,j:int,a:float,t:float,main:Color,trim:Color)->Color:
 	match id:
+		"photo_booth_gown":
+			# Film perforations set into the two stitch rails, not stripes across the face.
+			if j in [11,14]:return trim if i%4<2 else main.darkened(.20)
+			if j in [12,13]:return main.lerp(trim,.63 if i%8<6 else .18)
+			if j<2:return trim.lerp(main,.17)
+			return main.lightened(.055*(.5+.5*cos(a*10.)))
 		"berry_market_apron":
 			# Woven micro-stripes run around a straight band at the waist,
 			# an otherwise quiet canvas leaves space for the berry pockets.
@@ -302,7 +311,7 @@ static func _lap(b,id:String,main:Color,trim:Color,side:float)->void:
 	_tube(b,right,.007,trim.lerp(main,.30))
 
 static func build(b,id:String,main:Color,trim:Color)->bool:
-	if id not in ["berry_market_apron","picnic_check_dress","moonbeam_bed_jacket","tulip_tea_frock","almond_bakery_pinafore","ribbon_ballet_tutu","rain_garden_coat","sailor_day_dress","cloud_sleep_set"]:return false
+	if id not in ["berry_market_apron","picnic_check_dress","moonbeam_bed_jacket","tulip_tea_frock","almond_bakery_pinafore","ribbon_ballet_tutu","rain_garden_coat","sailor_day_dress","cloud_sleep_set","photo_booth_gown"]:return false
 	_shell(b,id,main,trim)
 	for side in [-1,1]:_lap(b,id,main,trim,side)
 	_edge(b,id,1,.012,trim)
@@ -358,6 +367,8 @@ static func build(b,id:String,main:Color,trim:Color)->bool:
 			_sailor(b,id,main,trim)
 		"cloud_sleep_set":
 			_pajamas(b,id,main,trim)
+		"photo_booth_gown":
+			_snapshots(b,id,main,trim)
 	return true
 
 static func _stitches_partial(b,id:String,sg:float,trim:Color)->void:
@@ -478,3 +489,20 @@ static func _pajamas(b,id:String,main:Color,trim:Color)->void:
 			cres.append(_on(id,side*1.79+cos(a)*.065,.44+sin(a)*.090,.014))
 		_tube(b,cres,.012,trim,false,5)
 	for k in 3:_button(b,id,.13,.23+k*.24,.028,trim)
+
+# Two padded souvenir-photo pockets follow the flanks of the seated original.
+# They remain visible beside the paws and berry, without changing the base mesh.
+static func _snapshots(b,id:String,main:Color,trim:Color)->void:
+	var square:=PackedVector2Array([Vector2(-1,-.94),Vector2(-.93,-1),Vector2(.93,-1),Vector2(1,-.94),Vector2(1,.94),Vector2(.93,1),Vector2(-.93,1),Vector2(-1,.94)])
+	var mint:=Color("#8ECFC4")
+	for side in [-1.,1.]:
+		var a:float=side*1.53
+		_ribbon_field(b,id,side*.53,side*1.48,.21,-.10,.055,mint)
+		_ribbon_field(b,id,side*1.48,side*2.72,-.10,.19,.055,mint)
+		_button(b,id,side*.58,.20,.032,GOLD)
+		_cutout(b,id,a,.48,square,.19,.24,trim,main.darkened(.28),.015)
+		_cutout(b,id,a,.44,square,.145,.153,Color("#A9D7E5"),mint,.038)
+		_cutout(b,id,a,.47,_shape("heart",20),.07,.071,main,main.darkened(.16),.063)
+		_line(b,id,a-.07,.645,a+.07,.645,.004,main.darkened(.32),5)
+	_edge(b,id,.22,.011,mint)
+	_stitches(b,id,.94,trim,32,.033)

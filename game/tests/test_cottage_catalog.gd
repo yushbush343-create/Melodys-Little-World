@@ -2,7 +2,7 @@ extends SceneTree
 const Catalog=preload("res://scene/catalog.gd")
 func _initialize():
 	var defs=Catalog.get_defs()
-	assert(defs.size()==648)
+	assert(defs.size()==668)
 	var ids={}
 	var themes={}
 	var geometry={}
@@ -20,6 +20,8 @@ func _initialize():
 		geometry[signature]=true
 		if d.interactive!="none":assert(Catalog.apply_state(n,d.id,true))
 		n.free()
+		# Validation visits once; do not pin hundreds of unused geometry templates.
+		Catalog._templates.clear()
 	assert(themes.size()==15)
 	for count in themes.values():assert(count>=12)
 	print("CATALOG PASS ",geometry.size())

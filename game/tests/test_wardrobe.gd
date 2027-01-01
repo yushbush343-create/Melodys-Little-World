@@ -298,8 +298,8 @@ func _run()->void:
 	await process_frame
 	ck(model.find_children("Equipped_*","Node3D",true,false).is_empty(),"no accumulated wearable nodes after repeated switching")
 	ck(exact_restored() and unchanged_geometry(),"full source resources restored after switching all 10 profiles")
-	ck(clothes_count==9 and old_dresses==4 and expansion_count==19 and slots_tested==37,"nine full outfits, including unchanged legacy four and 19 new choices")
+	ck(clothes_count==10 and old_dresses==4 and expansion_count==20 and slots_tested==38,"ten full outfits, including unchanged legacy four and the 20 additional choices")
 	ck(old_wearable_max==2928,"legacy mesh triangle budget intact")
 	print("WARDROBE_EXPANSION_COUNTS ",JSON.stringify(new_stats))
-	print("WARDROBE_QA_RESULT checks=",checks," failed=",failed," base_meshes=",source.size()," base_triangles=",base_triangles," color_roles=",refs_count," choices=",slots_tested," max_item_triangles=",wearable_max," eight_item_triangles=",max_all," original_max_item_triangles=",old_wearable_max," four_outfits=",old_dresses," nine_outfits=",clothes_count," expanded_choices=",expansion_count," ensemble_switches=",ensemble_switches," animated_fitting_frames=",ensemble_frames," worst_eight_item_triangles=",worst_eight_item_triangles)
+	print("WARDROBE_QA_RESULT checks=",checks," failed=",failed," base_meshes=",source.size()," base_triangles=",base_triangles," color_roles=",refs_count," choices=",slots_tested," max_item_triangles=",wearable_max," eight_item_triangles=",max_all," original_max_item_triangles=",old_wearable_max," four_outfits=",old_dresses," full_outfits=",clothes_count," expanded_choices=",expansion_count," ensemble_switches=",ensemble_switches," animated_fitting_frames=",ensemble_frames," worst_eight_item_triangles=",worst_eight_item_triangles)
 	quit(0 if failed==0 else 1)

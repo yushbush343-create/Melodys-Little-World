@@ -4,7 +4,7 @@ extends Control
 signal changed
 const Data := preload("res://play/studio_data.gd")
 const Board := preload("res://play/board.gd")
-const LOOK := "shader_type canvas_item;uniform vec3 tint:source_color;uniform float much;uniform float sat;uniform float light;uniform float edge;void fragment(){vec3 c=texture(TEXTURE,UV).rgb*light;float g=dot(c,vec3(.3,.59,.11));c=mix(vec3(g),c,sat);c=mix(c,tint*(.35+.75*g),much);float d=smoothstep(.45,.95,length((UV-.5)*vec2(1.15,1.)*1.35));COLOR=vec4(c*(1.-edge*d),1.);}"
+const LOOK := preload("res://ui/play/photo_look.gdshader")
 const FULL := Vector2i(1600,1200)
 var shot:={}
 var live:=false
@@ -28,15 +28,17 @@ func _init(shot_:Dictionary,photo:Texture2D,live_:=false)->void:
 	_pic.texture=photo
 	_pic.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	_pic.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	_pic.material=ShaderMaterial.new()
-	_pic.material.shader=Shader.new()
-	_pic.material.shader.code=LOOK
+	# Bind a ready canvas shader before the material touches its CanvasItem.
+	# Binding an empty shader and filling it later left Compatibility ungraded.
+	var grading:=ShaderMaterial.new()
+	grading.shader=LOOK
+	_pic.material=grading
 	_top.draw.connect(_draw_top)
 	again()
 
 func again()->void:
 	var l:Array=Data.LOOKS[shot.look]
-	for v in [["tint",Color(l[1])],["much",l[2]],["sat",l[3]],["light",l[4]],["edge",l[5]]]:_pic.material.set_shader_parameter(v[0],v[1])
+	for v in [["tint",Color(l[1])],["much",l[2]],["sat",l[3]],["brightness",l[4]],["edge",l[5]]]:_pic.material.set_shader_parameter(v[0],v[1])
 	_top.queue_redraw()
 
 func _draw_top()->void:

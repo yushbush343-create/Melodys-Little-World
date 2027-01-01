@@ -90,9 +90,11 @@ func _lay()->void:
 func _card(row:HBoxContainer,pic:String,words:String,on:bool,size_:Vector2,go:Callable)->void:
 	var c:Button=s.tile(s.art(pic),words,func():
 		_sound("select",1.1)
-		for other in row.get_children():other.modulate=Color.WHITE
 		go.call(),"",false,size_)
 	row.add_child(c)
+	c.pressed.connect(func():
+		for other in row.get_children():other.modulate=Color.WHITE
+		c.modulate=Color(1.,.86,.90))
 	if on:c.modulate=Color(1.,.86,.90)
 
 func _sound(kind:String,pitch:float)->void:s.ring("place" if kind=="shutter" else kind,pitch)
@@ -123,7 +125,12 @@ func decorate(file:String)->void:
 	var real:Dictionary=album.find(file)
 	if real.is_empty():return photos("")
 	var work:Dictionary=real.duplicate(true)
-	view=View.new(work,ImageTexture.create_from_image(album.raw(real)),true)
+	var source:Image=album.raw(real)
+	if source==null or source.is_empty():
+		s.toast("This photo can't be read. You can still remove it from the album.")
+		s._show_page("shot:"+file)
+		return
+	view=View.new(work,ImageTexture.create_from_image(source),true)
 	view.name="Photo"
 	view.changed.connect(_tools)
 	var frame:=AspectRatioContainer.new()
@@ -139,21 +146,53 @@ func decorate(file:String)->void:
 	both.add_child(side)
 	# Going back keeps the decorations too: nothing she made is ever lost.
 	both.tree_exiting.connect(func():
-		if work!=real:_commit(real,work))
+		if not _busy and work!=real:_save_on_leave(real,work))
 	s._fill("Decorate","Drag a sticker to move it. Pull its little knob to turn it or make it bigger",both)
 	_side()
 
-func _commit(real:Dictionary,work:Dictionary)->void:
-	var old:=real.duplicate(true)
-	real.merge(work,true)
+## Done must not open a photo that is still being composed. On a device the
+## renderer needs two frames before the JPEG and its small copy can be replaced.
+func _finish_edit()->void:
+	if _busy:return
+	var file:String=view.shot.file
+	var real:Dictionary=s.play.album.find(file)
+	if real.is_empty():return
+	var current:WeakRef=weakref(view)
+	_busy=true
+	var ok:=true
+	if view.shot!=real or s.play.store.load_picture(file)==null:
+		# A tapped button may stay pressed for several frames on a busy phone.
+		view.process_mode=Node.PROCESS_MODE_DISABLED
+		side.process_mode=Node.PROCESS_MODE_DISABLED
+		ok=await _commit(real,view.shot.duplicate(true))
+	_busy=false
+	# If the owner went Back or closed the sheet, never steal navigation.
+	var editor:=current.get_ref() as Control
+	if editor==null or not editor.is_inside_tree():return
+	editor.process_mode=Node.PROCESS_MODE_INHERIT
+	side.process_mode=Node.PROCESS_MODE_INHERIT
+	if ok:s._show_page("shot:"+file)
+
+func _save_on_leave(real:Dictionary,work:Dictionary)->void:
+	# The button callbacks that normally retain this short-lived page are
+	# being detached. Keep its helpers available until the save completes.
+	var owner_:RefCounted=self
+	var ok:=await _commit(real,work.duplicate(true))
+	# A synchronous save completes while the editor is still on screen;
+	# the subsequent navigation already reads the new image in this case.
+	if ok:
+		var sheet=owner_.s
+		if is_instance_valid(sheet) and sheet.is_inside_tree() and sheet.visible and sheet.page in ["photos","shot:"+real.file]:
+			sheet._show_page(sheet.page)
+
+func _commit(real:Dictionary,work:Dictionary)->bool:
 	var play_=s.play
-	if not await play_.album.finish(play_,real):
-		real.merge(old,true)
-		s.toast("Could not save that. Is there room on the phone?")
-		return
+	if not await play_.album.finish(play_,real,work):
+		if is_instance_valid(s):s.toast("Could not save that. Is there room on the phone?")
+		return false
 	play_._arts.erase(real.file)
 	play_.refresh()
-	if is_instance_valid(s) and s.page in ["photos","shot:"+real.file]:s._show_page(s.page)
+	return true
 
 func _side()->void:
 	for c in side.get_children():
@@ -240,7 +279,7 @@ func _tools()->void:
 			view.picked=-1
 			view.again()
 			_tools(),false,84))
-	foot.add_child(s.btn("Done",func():s._show_page("shot:"+view.shot.file),true,80))
+	foot.add_child(s.btn("Done",_finish_edit,true,80))
 
 # --- the album ------------------------------------------------------------------------
 func photos(_arg:String)->void:
@@ -262,16 +301,26 @@ func shot(file:String)->void:
 	var album=s.play.album
 	var one:Dictionary=album.find(file)
 	var pic:Texture2D=s.play.store.picture(file)
-	if one.is_empty() or pic==null:return photos("")
-	s._fill("Photo",one.words,s._pair(pic,s.column([s.btn("Decorate",s.open.bind("decorate:"+file),true,170),
-		s.btn("Hang on the wall",func():
-			if s.play.hang(file,""):s.close()
-			else:s.toast("Every wall is full. Take one down first"),false,170),
-		s.btn("Album",s.open.bind("photos"),false,170),
-		s.btn("Throw away",func():s.ask("Throw this photo away? It also comes off the wall.","Throw away",func():
-			album.drop(one)
-			s.play.refresh()
-			s.open("photos")),false,170)],9)))
+	if one.is_empty():return photos("")
+	var buttons:=[]
+	var note:String=one.words
+	var saved:=pic!=null
+	if not saved:
+		var raw:Image=album.raw(one)
+		if raw!=null and not raw.is_empty():pic=ImageTexture.create_from_image(raw)
+		note="The saved picture can't be read."
+	if pic:
+		buttons.append(s.btn("Decorate",s.open.bind("decorate:"+file),true,170))
+	if saved:buttons.append(s.btn("Hang on the wall",func():
+		if s.play.hang(file,""):s.close()
+		else:s.toast("Every wall is full. Take one down first"),false,170))
+	buttons.append(s.btn("Album",s.open.bind("photos"),false,170))
+	buttons.append(s.btn("Throw away",func():s.ask("Throw this photo away? It also comes off the wall.","Throw away",func():
+		album.drop(one)
+		s.play.refresh()
+		s.open("photos")),false,170))
+	var actions:Control=s.column(buttons,9)
+	s._fill("Photo",note,s._pair(pic,actions) if pic else actions)
 
 ## Two pages with tape, tilted photos and a leaf that turns.
 class Book extends Control:
@@ -399,7 +448,7 @@ func codes(_arg:String)->void:
 	box.add_theme_color_override("font_placeholder_color",s.MUTED)
 	box.add_theme_stylebox_override("normal",s._style(Color("#fffdf8"),s.THREAD,2,14,8))
 	box.add_theme_stylebox_override("focus",s._style(Color("#fffdf8"),s.BERRY,2,14,8))
-	box.text_changed.connect(func():pasted=box.text.left(Codes.MOST))
+	box.text_changed.connect(func():pasted=box.text.left(Codes.MOST+1))
 	var take:=[s.text("Get",19,s.BERRY,s.TITLE),box,s.line([s.btn("Paste",func():
 		pasted=DisplayServer.clipboard_get().left(Codes.MOST+1)
 		box.text=pasted,false,84),s.btn("Open it",func():open_code(pasted),true,100)])]
@@ -417,6 +466,10 @@ func _room(whole:bool)->String:
 	return Codes.room(main._capture_state(),name_,whole)
 
 func _copy(code:String,what:String)->void:
+	if code.is_empty():
+		var hint:String={"Home":"Try copying one room instead","Room":"Try sharing a less crowded room","Outfit":"Try a simpler outfit"}.get(what,"Try a smaller selection")
+		s.toast("That %s is too large to share. %s" % [what.to_lower(),hint])
+		return
 	DisplayServer.clipboard_set(code)
 	s.ring("place",1.3)
 	s.toast("%s copied, %d letters. Now paste it in a chat"%[what,code.length()] if code.length()<15000 else "%s copied, but it is very long (%d letters). Some chat apps cut it"%[what,code.length()])

@@ -2,14 +2,16 @@
 
 This project is **private personal testing only**. It contains a personal character asset and is not intended for publishing to public GitHub or stores. Do not publicly redistribute the character asset or APK. Original public project and signing identity remain separate.
 
-- Application ID: dev.melodyslittleworld.personal.qa22b, version 0.3.3-qa22b (9). Android 7+ (min API 24), target API 36, ARM64 only, Godot GL Compatibility.
+- Application ID: dev.melodyslittleworld.personal.qa22b, version/name and version/code come from the Android preset in `export_presets.cfg` (the historical QA22B version below is not the current target). Android 7+ (min API 24), target API 36, ARM64 only, Godot GL Compatibility.
 - Official Godot 4.8.stable.official.6b1d9928d editor and [matching standard export templates](https://github.com/godotengine/godot-builds/releases/tag/4.8-stable). Archive SHA-256 b8469c093e25fab3b78c8e3e12474cd962550116ba363eac7bb83adc9c730c78, debug template SHA-256 1814b37b1cb96da6ea6215fefeba2fe48c352f6c1c1a082493dc2bd2031cb023.
 - Java 21 tested, Android SDK platform 36 rev 2, build-tools 36.1.0, platform-tools 37.0.4, official CLI tools 17093898, Python 3.11+, Bash, unzip.
 - No Gradle build, NDK, release credential, cloud compute service, or Internet permission. The only allowed Android permission is VIBRATE, a normal permission for optional touch feedback. Haptics start disabled and can be enabled in the game.
 
 Install editor, matching Android template at `${XDG_DATA_HOME:-$HOME/.local/share}/godot/export_templates/4.8.stable/android_debug.apk`, JDK and [Android SDK packages](https://developer.android.com/studio#command-tools). On Linux configure JAVA_HOME and ANDROID_HOME. Keep local private signing keys outside project/source archives, and retain the same QA signing key if you wish to update installed personal APKs later.
 
-Example independent QA22 signing setup (run once, outside the project):
+**Existing installs:** use the same private signing identity for an in-place update. If it is unavailable, do not generate a substitute key for that package, ask anyone to uninstall, or request a key/password in chat. A separately named, separately signed test app needs explicit approval and has its own saves.
+
+Historical example independent QA22 signing setup (new QA identity only, outside the project):
 
 ```bash
 export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$HOME/.local/share/mlw-personal-qa22/local.keystore"
@@ -51,3 +53,14 @@ Physical Android testing is not represented by host Godot/WebGL proof. Test sele
 ## QA22B direct-play revision
 
 QA22B is a separately installable correction to the privately retained QA22 baseline. It uses version 0.3.3-qa22b, code 9, and the same local QA22 signing identity. Previous personal installs and their data remain untouched. The baseline gate remains fully exercised. New checks must verify the initial standing pose and animation buttons actually drive the currently controlled character outside the fitting studio, and verify modal isolation, cancellation, locomotion/jump, save behavior, and return to the desired stance. Actual physical phone test still pending.
+
+
+## Creator Part 1 release workflow
+
+1. Restore the authorized baseline with `python3 scripts/setup_atelier.py` from the project checkout. Confirm the original full-detail model hash above, 60 Collector entries and 60 corresponding separate GLBs. Keep all private geometry and artwork outside the public commit.
+2. Run `godot --headless --path . --import` with Godot 4.8. Allow a cold import to finish. Run `godot --headless --path . -s res://scripts/make_atelier_shared.gd` and repeat with `-- made` for the craftable clothes. Inspect regenerated catalogs instead of overwriting changed source blindly.
+3. Restore the authored, playable assets: `scripts/make_play_things.gd` needs a rendering display for full props, their thumbnails and 60 portraits. Its optional `-- --meshes-only` is for logic QA only, **not** a release art bake. Restore the 25 original songs from the existing project scores with `python3 scripts/make-songs.py`. Import any new audio/images before export.
+4. Generate the 101 stickers, 30 full frames and 30 thumbnails with the original `scripts/make-stickers.js` and `scripts/pack_stickers.gd` (pass the raster directory with a trailing slash). Render the 40 **set** and 60 **pose** menu pictures using the actual Studio, its original rig, and all 163 distinct set props: run `scripts/make_studio_pictures.gd -- sets 0 40` / `-- poses 0 60` with a rendering display. Do not substitute blank or hand-drawn thumbnails. Review the pictures, particularly Big heart, and verify the edited album image in a real renderer.
+5. Host smoke: `scripts/check-packed-game.sh --source --creator` runs the original and all 60 Collectors in eight bounded batches with exact per-model checks. Other entry points: `--world-gameplay` for inherited house/town/motion/reach/camera/menus and full play rounds, `--world-light` for nine homes on a **real display**. Without a selector the full release gate runs these **and** the older independent suites. A targeted run is not the full release gate.
+6. An exported Godot `.pck` can be mounted in isolation with the same script (e.g. `scripts/check-packed-game.sh ../creator.pck --creator`). A PCK is not an Android app. After source verification, set the release version, use the authorized signing method, export with the default full gate and repeat on the **actual final APK**. Do not publish private APK/assets to Git. If lighting hardware or signing is unavailable, report the corresponding gate as open, not passed.
+7. Use [the five-minute Android test](CREATOR-PHONE-CHECK.md) on the owner's device before a phone-tested claim. A native headless game run or real WebGL picture is not Tecno GLES, thermal, haptics, clipboard, or suspension proof.

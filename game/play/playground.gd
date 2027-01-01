@@ -648,6 +648,10 @@ func _sit(id:String,pose:String)->void:
 		spot.z=def.size.y*.10*front
 		if front<0.:turn+=PI
 	var kind:String=def.get("kind","")
+	if kind=="photobooth" and pose=="sit":
+		# The booth stool sits behind the curtain, not in the middle of the cabinet.
+		spot=Vector3(def.size.x*.18,0.,-.02)
+		turn=deg_to_rad(float(row.yaw))
 	if pose in ["lie","hammock"] and def.size.x>def.size.y*1.4:turn+=PI*.5 # along the sofa, not across it
 	if pose=="sit_floor" and def.height<.4:spot=_clear_spot(row,def)
 	elif pose=="sit_floor" and def.height*scale_<1.3*main.room.get_tall():spot.z=def.size.y*.5+.4/scale_ # shrunk too small to fit in: sit in front

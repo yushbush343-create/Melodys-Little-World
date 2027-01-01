@@ -209,6 +209,11 @@ func standing_weight()->float:return float(_current.get("stance",0.0))
 static func sample_clip(clip:String,time:float)->Dictionary:
  var p:Dictionary={}
  var q:=Moves.pose(clip,time)
+ # This original plush has an inset face and much lower shoulders than the
+ # Collector rigs: frame her lower cheeks, leaving each eye and smile clear.
+ if clip=="idle_seat_pose_bigheart":
+  q["L"]=Vector3(.22,.175,.20)
+  q["R"]=q["L"]
  var rad:=PI/180.0
  var b:Vector3=q.get("b",Vector3.ZERO);var s:Vector3=q.get("s",Vector3.ZERO)
  _r(p,"V",b.x*rad,b.y*rad,b.z*rad)
@@ -419,8 +424,12 @@ func apply(idle_id:String,idle_time:float,emote_id:String,emote_progress:float,w
  if jump>=0.0:stand=maxf(stand,sin(PI*clampf(jump,0.0,1.0)))
  if reduced:
   if stand>0.0:_merge(target,sample_stance(),stand)
-  target["EL"]=float(subdued.get("EL",0.0))
-  target["ER"]=float(subdued.get("ER",0.0))
+  # The player still chooses a shape for her photo. Hold it at frame zero;
+  # reduced motion suppresses the sway and sparkles, not the pose or prop.
+  var studio_clip:=_clip(idle_id) if idle_id.begins_with("seat_pose_") and not active else ""
+  if not studio_clip.is_empty():_merge(target,sample_clip(studio_clip,0.))
+  target["EL"]=maxf(float(target.get("EL",0.0)),float(subdued.get("EL",0.0)))
+  target["ER"]=maxf(float(target.get("ER",0.0)),float(subdued.get("ER",0.0)))
   if active:
    var cue:=sample_emote(emote_id,.5)
    target["EL"]=maxf(target.EL,cue.get("EL",0.0)*release)
@@ -428,8 +437,12 @@ func apply(idle_id:String,idle_time:float,emote_id:String,emote_progress:float,w
   _current=target
   _blend_from={};_blend_remaining=0.0;_last_key=""
   _apply_pose(_current)
-  if stand>.025:_plant_feet(0.0)
-  _remove_prop()
+  if stand>.025:_plant_feet(maxf(0.0,float(target.get("air",0.0))))
+  if studio_clip.is_empty():_remove_prop()
+  else:
+   for side in ["L","R"]:
+    if target.has("p"+side):_aim(side,target["p"+side],target.get("w"+side,1.0))
+   _stage(studio_clip,0.,1.,true)
   return
  _merge(target,sample_stance(),stand)
  var expression_weight:=idle_weight*(1.0-emote_blend)
@@ -481,7 +494,7 @@ func _paw(s:String)->Vector3:
  return _seen(arm)*(_tips[s] as Vector3)
 
 ## The thing a move brings out, its sparkles, and her berry tucked away meanwhile.
-func _stage(clip:String,time:float,strength:float)->void:
+func _stage(clip:String,time:float,strength:float,still:=false)->void:
  var move:=Moves.row(clip)
  if move.is_empty() or _tips.size()<2:
   _remove_prop();return
@@ -512,6 +525,8 @@ func _stage(clip:String,time:float,strength:float)->void:
   _fx.fly(_active_prop,at,options,time,move[2],loops)
   _active_prop.scale*=maxf(.01,strength)*1.6
  for i in _sparks.size():
+  _sparks[i].visible=not still
+  if still:continue
   _fx.spark(_sparks[i],i,options.fx[2],time,move[2],loops)
   _sparks[i].position.x-=.08
 

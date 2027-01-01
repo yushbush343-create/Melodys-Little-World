@@ -1,6 +1,8 @@
 extends SceneTree
 ## Sews every dish, crop and fish of play/things.gd, saves them under assets/play
 ## and photographs each one for the menus. Needs a display (xvfb-run is enough).
+## Headless logic-test build only: -- --meshes-only [N/COUNT]. Never substitutes
+## for a full art bake: produces no menu pictures, portraits or release proof.
 const TownPack := preload("res://scripts/town_pack.gd")
 const Things := preload("res://play/things.gd")
 const Atelier := preload("res://scene/atelier_actor.gd")
@@ -33,6 +35,14 @@ func _model(job:String)->Node3D:
 func run()->void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(Things.DIR))
 	var only:=OS.get_cmdline_user_args()
+	var mesh_only:=only.has("--meshes-only")
+	if mesh_only:
+		only.remove_at(only.find("--meshes-only"))
+	elif DisplayServer.get_name()=="headless":
+		push_error("Full play art bake needs a rendering display; use --meshes-only only for logic tests.")
+		quit(1)
+		return
+	var meshes_written:=0
 	var jobs:=[]
 	for id in Things.DISHES:jobs.append(["dish",id])
 	for id in Things.FISH:jobs.append(["fish",id])
@@ -104,6 +114,7 @@ func run()->void:
 		if only.size()==1 and "/" in only[0]:
 			if n%int(only[0].get_slice("/",1))!=int(only[0].get_slice("/",0)):continue
 		elif not only.is_empty() and job[1] not in only and not (job[0]+"s" in only and n%4==int(only[-1])):continue
+		if mesh_only and job[0] in ["wear","play"]:continue # thumbnails only; no packed scene
 		var made:Node3D
 		match job[0]:
 			"pet":made=Zoo.new().pet(job[1])
@@ -118,7 +129,12 @@ func run()->void:
 		for m in made.find_children("*","",true,false):m.owner=made
 		var pack:=PackedScene.new()
 		pack.pack(made)
-		if job[0] not in ["wear","play"] and ResourceSaver.save(pack,Things.DIR+name+".scn",ResourceSaver.FLAG_COMPRESS)!=OK:failed+=1
+		if job[0] not in ["wear","play"]:
+			if ResourceSaver.save(pack,Things.DIR+name+".scn",ResourceSaver.FLAG_COMPRESS)!=OK:failed+=1
+			else:meshes_written+=1
+		if mesh_only:
+			made.free()
+			continue
 		if job[0]=="frame" and not job[1].ends_with("_wide"): # one picture per design
 			made.free()
 			continue
@@ -155,6 +171,11 @@ func run()->void:
 		if ResourceSaver.save(ImageTexture.create_from_image(shot),Things.DIR+name+".res",ResourceSaver.FLAG_COMPRESS)!=OK:failed+=1
 		view.remove_child(made)
 		made.free()
+	if mesh_only:
+		if meshes_written==0:failed+=1
+		print("PLAY_MESHES scenes=%d pictures=not_baked failed=%d"%[meshes_written,failed])
+		quit(1 if failed else 0)
+		return
 	# Portraits of everyone who can come to tea.
 	if only.is_empty() or "guests" in only or "/" in only[0]:
 		var share:String=only[-1] if not only.is_empty() and "/" in only[-1] else "0/1"

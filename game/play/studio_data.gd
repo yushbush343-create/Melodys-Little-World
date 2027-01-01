@@ -67,9 +67,11 @@ static func sticker(id:String)->bool:
 
 ## A saved photo, checked field by field: files can be old, edited or broken.
 static func shot(raw:Variant)->Dictionary:
-	if not raw is Dictionary or not raw.get("file") is String or not raw.file.is_valid_filename():return {}
-	var out:={"file":raw.file,"raw":"","frame":-1,"look":"plain","words":str(raw.get("words","")).left(40),"stickers":[]}
-	if raw.get("raw") is String and raw.raw.is_valid_filename():out.raw=raw.raw
+	if not raw is Dictionary or not raw.get("file") is String or (not raw.file.is_valid_filename() or not raw.file.ends_with(".jpg")):return {}
+	var out:={"file":raw.file,"raw":"","frame":-1,"look":"plain","words":raw.words.left(40) if raw.get("words") is String else "","stickers":[]}
+	# Each capture owns only its same-named master. A damaged entry must not
+	# read or delete another photo's original.
+	if raw.get("raw") is String and raw.raw==raw.file:out.raw=raw.raw
 	var f:Variant=raw.get("frame")
 	if (f is float or f is int) and f>=0 and f<FRAMES.size():out.frame=int(f)
 	if raw.get("look") is String and LOOKS.has(raw.look):out.look=raw.look

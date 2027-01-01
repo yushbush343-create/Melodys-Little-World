@@ -7,8 +7,10 @@ extends SceneTree
 ##   camera SHARD OF        third person never loses her or sits inside something
 ##   screens SHAPE          every menu page on phone shape 0 to 3: nothing cut, covered or off the glass
 ##   light HOUSE            needs a display: no blown out or black picture in any weather
+##   studio_bounds        intentional off-site photo studio is not a stray character
 ##   silly SEED             a robot presses random buttons for ten minutes of game time
 ## MODEL is plush or a Collector id. Run with --fixed-fps 60 so long waits pass quickly.
+const Studio := preload("res://play/studio.gd")
 const Catalog := preload("res://scene/catalog.gd")
 const Houses := preload("res://play/houses.gd")
 const Cottage := preload("res://core/cottage.gd")
@@ -328,6 +330,35 @@ func _look(name_:String,im:Image)->void:
 	check(white<3000,"%s is %d%% pure white"%[name_,white/300])
 	check(black<3000,"%s is %d%% pure black"%[name_,black/300])
 
+## The studio deliberately perches Melody 300m from the room. Only a live
+## studio with its selected pose may use that location; never excuse off-stage drift.
+func _silly_place_ok(sheet:Node,at:Vector3,off:Vector3)->bool:
+	if not (at.is_finite() and off.is_finite() and at.y>-.5 and at.y<4. and Vector2(off.x,off.z).length()<2.2):return false
+	var board:=sheet.get_node_or_null("Stage") as Studio
+	if sheet.visible and sheet.page=="studio" and is_instance_valid(board):
+		if not is_instance_valid(board.stage) or main.room.perched()!="pose_"+board.pose_id:return false
+		var anchor:Vector3=main.room.to_local(board.stage.global_position)
+		return Vector2(at.x-anchor.x,at.z-anchor.z).length()<.15
+	return Vector2(at.x,at.z).length()<14.
+
+func studio_bounds()->void:
+	var sheet:Node=main.hud.play_sheet
+	var hero:Node3D=main.room.get_character()
+	var start:Vector3=hero.position
+	var off:Vector3=main.room._visual.position
+	check(_silly_place_ok(sheet,start,off),"normal room position")
+	sheet.open("studio")
+	await frames(4)
+	var at:Vector3=hero.position
+	off=main.room._visual.position
+	check(Vector2(at.x,at.z).length()>14. and _silly_place_ok(sheet,at,off),"intentional Creator stage passes only while perched")
+	check(not _silly_place_ok(sheet,at+Vector3.RIGHT,off),"one metre studio drift rejected")
+	check(not _silly_place_ok(sheet,at,Vector3(3,0,0)),"visual drift still rejected on stage")
+	sheet.close()
+	await frames(4)
+	check(not _silly_place_ok(sheet,at,off),"old studio location rejected after exit")
+	check(_silly_place_ok(sheet,hero.position,main.room._visual.position) and hero.position.distance_to(start)<.15,"room position restored after studio")
+
 func silly()->void:
 	var rng:=RandomNumberGenerator.new()
 	rng.seed=int(arg(1,"1"))
@@ -395,6 +426,6 @@ func silly()->void:
 		await frames(wait)
 		var at:Vector3=main.room._character.position
 		var off:Vector3=main.room._visual.position
-		var fine:bool=at.is_finite() and off.is_finite() and Vector2(at.x,at.z).length()<14. and at.y>-.5 and at.y<4. and Vector2(off.x,off.z).length()<2.2
+		var fine:=_silly_place_ok(sheet,at,off)
 		check(fine,"she is in her place: %s %s after %s"%[at,off,last])
 		if not fine:main.room.unperch()

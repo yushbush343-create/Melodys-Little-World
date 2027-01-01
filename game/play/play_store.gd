@@ -347,7 +347,13 @@ func gallery()->Array:
 	return out
 
 func keep_picture(image:Image,photo:=false)->String:
-	var name:="%d_%03d.%s"%[int(Time.get_unix_time_from_system()),Time.get_ticks_msec()%1000,"jpg" if photo else "png"]
+	var ext:="jpg" if photo else "png"
+	var stamp:="%d_%03d"%[int(Time.get_unix_time_from_system()),Time.get_ticks_msec()%1000]
+	var name:=stamp+"."+ext
+	var serial:=0
+	while FileAccess.file_exists(root+"gallery/"+name) or (photo and FileAccess.file_exists(root+"album/"+name)):
+		serial+=1
+		name="%s_%03d.%s"%[stamp,serial,ext]
 	if (image.save_jpg(root+"gallery/"+name,.93) if photo else image.save_png(root+"gallery/"+name))!=OK:return ""
 	if photo:_small(image,name)
 	return name
@@ -358,7 +364,12 @@ func _small(image:Image,name:String)->void:
 	var k:=320./maxi(image.get_width(),image.get_height())
 	if k<1.:small.resize(maxi(1,int(image.get_width()*k)),maxi(1,int(image.get_height()*k)),Image.INTERPOLATE_LANCZOS)
 	DirAccess.make_dir_recursive_absolute(root+"gallery/small")
-	small.save_jpg(root+"gallery/small/"+name,.85)
+	var path:=root+"gallery/small/"+name
+	var tmp:=path+".tmp"
+	if small.save_jpg(tmp,.85)==OK and DirAccess.rename_absolute(tmp,path)==OK:return
+	# The thumbnail is optional. Never show a stale, undecorated version.
+	if FileAccess.file_exists(path):DirAccess.remove_absolute(path)
+	if FileAccess.file_exists(tmp):DirAccess.remove_absolute(tmp)
 
 ## The same photo with other decorations. The old one stays until the new one is safe.
 func change_picture(name:String,image:Image)->bool:
@@ -374,7 +385,14 @@ func picture(name:String,small:=false)->ImageTexture:
 
 func load_picture(name:String,small:=false)->Image:
 	if not name.is_valid_filename() or not FileAccess.file_exists(root+"gallery/"+name):return null
-	var image:=Image.load_from_file(root+"gallery/"+("small/" if small and FileAccess.file_exists(root+"gallery/small/"+name) else "")+name)
+	var path:=root+"gallery/"+name
+	if small:
+		var thumb:=root+"gallery/small/"+name
+		if FileAccess.file_exists(thumb) and FileAccess.get_size(thumb)>0:
+			var preview:=Image.load_from_file(thumb)
+			if preview!=null and not preview.is_empty():return preview
+	if FileAccess.get_size(path)<=0:return null
+	var image:=Image.load_from_file(path)
 	return null if image==null or image.is_empty() else image
 
 func drop_picture(name:String)->void:

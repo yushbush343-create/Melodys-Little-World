@@ -54,7 +54,8 @@ func set_up()->void:
 	_bits.lifetime=7.
 	_bits.preprocess=7.
 	_bits.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_bits.amount=6 if still else 22
+	_bits.amount=22
+	_bits.emitting=not still # keep the set, not drifting confetti, for Reduced Motion
 	stage.add_child(_bits)
 	build(set_id)
 	strike(pose_id)
@@ -126,17 +127,24 @@ func _gui_input(event:InputEvent)->void:
 		_gap=0.
 	elif event is InputEventScreenDrag and _fingers.has(event.index):
 		_fingers[event.index]=event.position
-		if _fingers.size()==2:
+		if _fingers.size()==1:
+			_orbit(event.relative)
+		elif _fingers.size()==2:
 			var two:Array=_fingers.values()
 			var gap:float=two[0].distance_to(two[1])
 			if _gap>1. and gap>1.:closer(_gap/gap)
 			_gap=gap
 	elif event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:closer(.92 if event.button_index==MOUSE_BUTTON_WHEEL_UP else 1.08)
-	elif event is InputEventMouseMotion and event.button_mask&MOUSE_BUTTON_MASK_LEFT and _fingers.size()<2:
-		yaw=clampf(yaw-event.relative.x/size.y*2.4,-.75,.75) # the set has a front, not a back
-		pitch=clampf(pitch+event.relative.y/size.y*1.8,-.12,.75)
+	elif event is InputEventMouseMotion and event.button_mask&MOUSE_BUTTON_MASK_LEFT:
+		if event.device==InputEvent.DEVICE_ID_EMULATION or not _fingers.is_empty():return
+		_orbit(event.relative)
 	else:return
 	accept_event()
+
+func _orbit(delta:Vector2)->void:
+	var h:=maxf(1.,size.y)
+	yaw=clampf(yaw-delta.x/h*2.4,-.75,.75) # the set has a front, not a back
+	pitch=clampf(pitch+delta.y/h*1.8,-.12,.75)
 
 func lens()->Rect2:
 	var h:=size.y*LENS.size.y

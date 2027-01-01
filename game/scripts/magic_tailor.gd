@@ -12,7 +12,7 @@ func make(kind:String,id:String)->Node3D:
 			var room:Dictionary=Magic.ROOMS[id]
 			hue=id
 			island(room)
-			call("f_"+room.floor)
+			call("secret_floor_"+room.floor)
 			here(Vector3(Town.HOUSE.x,0,Town.HOUSE.y),24,1.,func():call("r_"+id))
 			for i in Town.TALL.size():deco_at(Magic.DECO[id][0][i%3],Town.TALL[i],i)
 			for i in Town.LOW.size():deco_at(Magic.DECO[id][1][i%3],Town.LOW[i],i+3)
@@ -53,76 +53,76 @@ func paper(hex:String,rows:Array)->void:
 		return back),false)
 
 # --- twenty floors ----------------------------------------------------------
-func f_cubes()->void:tiles(Vector2(1.3,1.3),Vector2i(5,4),0.,func(i,p):slab_("#FBE7E4" if i%2 else "#F4C6D2","square",p,Vector2(1.16,1.16),.018))
-func f_biscuit()->void:
+func secret_floor_cubes()->void:tiles(Vector2(1.3,1.3),Vector2i(5,4),0.,func(i,p):slab_("#FBE7E4" if i%2 else "#F4C6D2","square",p,Vector2(1.16,1.16),.018))
+func secret_floor_biscuit()->void:
 	tiles(Vector2(1.7,1.4),Vector2i(4,4),.5,func(i,p):
 		slab_("#C98F62" if i%2 else "#D9A56E","square",p,Vector2(1.58,1.28),.018)
 		for k in 4:blob("#8A5636",p+v3([-.5,.5,-.5,.5][k],.018,[-.38,-.38,.38,.38][k]),Vector3(.07,.012,.07)))
-func f_comb()->void:
+func secret_floor_comb()->void:
 	tiles(Vector2(1.36,1.18),Vector2i(5,5),.5,func(i,p):
 		cord(c("#F2B33D","Satin"),range(6).map(func(k):return p+v3(sin(k*TAU/6.)*.74,.014,cos(k*TAU/6.)*.74)),.026,true)
 		if i%3==0:slab_("#FFC94D","round",p,Vector2(.9,.9),.016,"Shiny"))
-func f_parquet()->void:tiles(Vector2(1.2,.6),Vector2i(5,9),.5,func(i,p):slab_(["#F2CDBA","#F7DCD0","#EBC0AE"][i%3],"square",p,Vector2(1.14,.55),.014))
-func f_quilt()->void:
+func secret_floor_parquet()->void:tiles(Vector2(1.2,.6),Vector2i(5,9),.5,func(i,p):slab_(["#F2CDBA","#F7DCD0","#EBC0AE"][i%3],"square",p,Vector2(1.14,.55),.014))
+func secret_floor_quilt()->void:
 	tiles(Vector2(1.5,1.5),Vector2i(4,3),0.,func(i,p):
 		slab_(tone(sweet(i*5),.45),"square",p,Vector2(1.42,1.42),.026,"Soft")
 		if i%2:emb(["button","heart","daisy","star"][(i/2)%4],p+v3(0,.04),.42,Vector3(-90,0,0)))
-func f_page()->void:
+func secret_floor_page()->void:
 	for j in 13:rod("#BFD4F2",v3(-6.2,.010,-4.9+j*.82),v3(6.2,.010,-4.9+j*.82),.011)
 	rod("#F28BA6",v3(-5.0,.012,-5.2),v3(-5.0,.012,5.2),.014)
 	for i in 5:emb(["star","heart","crown","key","rose"][i],v3(-5.7,.03,-4.0+i*2.),.40,Vector3(-90,0,0))
-func f_rails()->void:
+func secret_floor_rails()->void:
 	for i in 17:box("#6A5A9A",v3(-6.2+i*.78,.0,3.6),Vector3(.24,.05,1.5),"Satin")
 	for k in [-1.,1.]:rod("#F2D58A",v3(-6.5,.06,3.6+k*.48),v3(6.5,.06,3.6+k*.48),.035,"Gold")
 	tiles(Vector2(1.5,1.5),Vector2i(4,3),.5,func(i,p):
 		if p.z<2.4:emb("star" if i%3 else "crescent",p+v3(0,.02),.22+.06*(i%3),Vector3(-90,0,i*40)))
-func f_planks()->void:
+func secret_floor_planks()->void:
 	for j in 12:
 		box(["#CFA06E","#D9AE7E","#C6935F"][j%3],v3(0,-.005,-5.0+j*.9),Vector3(13.0,.03,.84))
 		for k in 3:blob("#8A5F42",v3(-5.+k*5.+.6*(j%3),.012,-5.0+j*.9),Vector3(.05,.01,.05))
-func f_sand()->void:
+func secret_floor_sand()->void:
 	for j in 8:cord(c("#EBD3A4"),range(40).map(func(i):return v3(-6.3+i*.323,.010,-4.6+j*1.25+.16*sin(i*.55+j))),.026)
 	dots(26,Vector2(6.,5.),func(i,p):emb(["starfish","shell","shell"][i%3],p+v3(0,.02),.26+.05*(i%3),Vector3(-90,0,i*50)))
-func f_rings()->void:
+func secret_floor_rings()->void:
 	for i in 8:cord(c("#B07F50"),range(72).map(func(k):
 		var a=TAU*k/72.
 		return v3(sin(a)*(.8+i*.72)*(1.+.02*sin(a*7.+i)),.010,cos(a)*(.7+i*.62))),.022+.008*(i%2),true)
 	dots(12,Vector2(6.,5.),func(i,p):leaf(c(["#8FC97A","#F2C14E","#E98A4E"][i%3]),X(p+v3(0,.03),Vector3(-80,i*70,0)),.34))
-func f_ripples()->void:
+func secret_floor_ripples()->void:
 	dots(11,Vector2(5.4,4.6),func(i,p):
 		slab_("#A9DDF7","round",p,Vector2(1.5,1.5),.016,"Shiny")
 		for k in 2:cord(c("#FFFFFF","Glow"),ring(.55+.32*k,36).map(func(q):return q+p+v3(0,.022)),.011,true))
-func f_burrow()->void:
+func secret_floor_burrow()->void:
 	slab_("#F28BA6","scallop",v3(.6,0,1.0),Vector2(6.4,5.6),.020,"Soft")
 	slab_("#FFF3E0","scallop",v3(.6,.016,1.0),Vector2(5.4,4.6),.016,"Soft")
 	round_(12,2.0,.05,func(i,p,a):emb("daisy" if i%2 else "bunny",p+v3(.6,0,1.0),.42,Vector3(-90,0,-a)))
 	dots(18,Vector2(6.2,5.2),func(i,p):blob("#A97D52",p,Vector3(.16,.04,.13)))
-func f_ice()->void:
+func secret_floor_ice()->void:
 	dots(13,Vector2(5.8,4.9),func(i,p):
 		slab_(["#C9E8FA","#D9F7EC","#DCD6FA"][i%3],"square",p,Vector2(1.5+.3*(i%3),1.3),.016,"Shiny",i*33.)
 		if i%2:emb("snowflake",p+v3(0,.03),.44,Vector3(-90,0,i*25)))
-func f_cobble()->void:tiles(Vector2(.86,.74),Vector2i(8,8),.5,func(i,p):slab_(["#E6B4A4","#EDC6B6","#DBA394"][i%3],"round",p,Vector2(.80,.68),.030,"Soft"))
-func f_tatami()->void:
+func secret_floor_cobble()->void:tiles(Vector2(.86,.74),Vector2i(8,8),.5,func(i,p):slab_(["#E6B4A4","#EDC6B6","#DBA394"][i%3],"round",p,Vector2(.80,.68),.030,"Soft"))
+func secret_floor_tatami()->void:
 	for k in 8:
 		var p:=v3([-4.7,-1.55,1.55,4.7][k%4],0,[-2.6,2.6][k/4])
 		slab_("#D7DBA0","square",p,Vector2(3.0,5.0),.016,"Soft")
 		for s in [-1.,1.]:box("#6E9A52",p+v3(s*1.42,.012),Vector3(.13,.016,4.9),"Satin")
 		for i in 9:rod("#C5CB8B",p+v3(-1.3,.017,-2.1+i*.52),p+v3(1.3,.017,-2.1+i*.52),.008)
-func f_cloud()->void:dots(46,Vector2(6.3,5.5),func(i,p):
+func secret_floor_cloud()->void:dots(46,Vector2(6.3,5.5),func(i,p):
 	if p.distance_to(v3(.4,0,1.))>2.:blob(["#EEF1FC","#D9DDF6","#F8D9E6"][i%3],p+v3(0,-.05),Vector3(1.5,.24,1.3),"Fluff"))
-func f_stars()->void:dots(30,Vector2(6.1,5.2),func(i,p):
+func secret_floor_stars()->void:dots(30,Vector2(6.1,5.2),func(i,p):
 	emb(["star","star","crescent","heart"][i%4],p+v3(0,.02),.24+.10*(i%3),Vector3(-90,0,i*44))
 	if i%5==0:cord(c(sweet(i),"Glow"),ring(.42,26).map(func(q):return q+p+v3(0,.012)),.014,true))
-func f_keys()->void:
+func secret_floor_keys()->void:
 	for i in 16:slab_("#FFFDF8","square",v3(-6.+i*.8,0,4.0),Vector2(.74,2.2),.030,"Shiny")
 	for i in 15:
 		if i%7 not in [2,6]:box("#5A3F50",v3(-5.6+i*.8,.05,3.5),Vector3(.40,.08,1.2),"Shiny")
 	for j in 5:rod("#E9B9A0",v3(-6.2,.010,-2.4+j*.5),v3(6.2,.010,-2.4+j*.5),.010,"Gold")
 	for i in 10:emb("note" if i%3 else "heart",v3(-5.4+i*1.2,.03,-2.2+.5*((i*3)%5)),.34,Vector3(-90,0,0))
-func f_tummy()->void:
+func secret_floor_tummy()->void:
 	for j in 8:cord(c("#FFD3DA","Satin"),range(30).map(func(i):return v3(-6.2+i*.428,.006+.05*sin(PI*i/29.),-4.4+j*1.2+.25*sin(PI*i/29.))),.10)
 	dots(9,Vector2(5.6,4.6),func(i,p):slab_("#A9DDF7","cloud",p+v3(0,.05),Vector2(.9,.6),.02,"Shiny",i*40.))
-func f_craters()->void:dots(15,Vector2(5.9,5.0),func(i,p):
+func secret_floor_craters()->void:dots(15,Vector2(5.9,5.0),func(i,p):
 	var r:float=.34+.13*(i%4)
 	slab_("#DCCB94","round",p,Vector2(r*2.,r*2.),.010,"Soft")
 	cord(c("#FFF4D0"),ring(r,30).map(func(q):return q+p+v3(0,.012)),.05,true))

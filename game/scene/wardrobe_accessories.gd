@@ -314,7 +314,7 @@ static func _template(slot:String,choice:String,primary:Color,trim:Color)->Array
 	if _cache.has(key):return _cache[key]
 	var b:=Builder.new()
 	match choice:
-		"berry_market_apron","picnic_check_dress","moonbeam_bed_jacket","tulip_tea_frock","almond_bakery_pinafore","ribbon_ballet_tutu","rain_garden_coat","sailor_day_dress","cloud_sleep_set":
+		"berry_market_apron","picnic_check_dress","moonbeam_bed_jacket","tulip_tea_frock","almond_bakery_pinafore","ribbon_ballet_tutu","rain_garden_coat","sailor_day_dress","cloud_sleep_set","photo_booth_gown":
 			if slot!="dress" or not Garments.build(b,choice,primary,trim):return null
 		"cloud_sleep_cap":
 			_hat_canopy(b,primary,trim,false)

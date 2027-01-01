@@ -39,7 +39,7 @@ snapshot_tree() {
   python3 - "$project" <<'PYTREE'
 import hashlib, pathlib, sys
 root=pathlib.Path(sys.argv[1])
-roots=[root/name for name in ("project.godot","export_presets.cfg","main.tscn","icon.svg","assets","core","scene","ui","licenses")]
+roots=[root/name for name in ("project.godot","export_presets.cfg","main.tscn","icon.svg","assets","core","play","scene","ui","licenses")]
 files=[]
 for path in roots:
     candidates=path.rglob('*') if path.is_dir() else [path]
@@ -60,8 +60,8 @@ snapshot_gate() {
   python3 - "$project" <<'PYGATE'
 import hashlib,pathlib,sys
 root=pathlib.Path(sys.argv[1])
-files=[f for base in ('tests','ui/tests') for f in (root/base).rglob('*.gd')]
-files += [root/'scene/qa_room.gd'] + [root/'scripts'/name for name in ('export-android.sh','check-packed-game.sh','verify-android.sh')]
+files=[f for base in ('tests','ui/tests') for suffix in ('*.gd','*.py') for f in (root/base).rglob(suffix)]
+files += [root/'scene/qa_room.gd'] + [root/'scripts'/name for name in ('export-android.sh','check-packed-game.sh','check-world-gates.sh','verify-android.sh','check_android_manifest_identity.py','check_creator_shard.py')]
 digest=hashlib.sha256()
 for f in sorted(files):
     digest.update(str(f.relative_to(root)).encode()+b'\0')
@@ -76,11 +76,11 @@ verify_frozen() {
   [[ "$(snapshot_tree)" == "$frozen_tree" ]] || { echo 'Production source changed during QA/export; re-freeze then rebuild.' >&2; exit 1; }
   [[ "$(snapshot_gate)" == "$frozen_gate" ]] || { echo 'QA scripts changed during build; re-freeze then rebuild.' >&2; exit 1; }
 }
-timeout 240 "$godot" --headless --path "$project" --import 2>&1 | tee "$config/import.log"
+timeout "${MLW_IMPORT_TIMEOUT:-2400}" "$godot" --headless --path "$project" --import 2>&1 | tee "$config/import.log"
 if grep -Eq 'SCRIPT ERROR|^ERROR:' "$config/import.log"; then exit 1; fi
 "$(dirname "$0")/check-packed-game.sh" --source "$@"
 verify_frozen
-timeout 240 "$godot" --headless --path "$project" --export-debug 'Android Personal QA22B' "$apk" 2>&1 | tee "$config/export.log"
+timeout "${MLW_EXPORT_TIMEOUT:-1200}" "$godot" --headless --path "$project" --export-debug 'Android Personal QA22B' "$apk" 2>&1 | tee "$config/export.log"
 if grep -Eq 'SCRIPT ERROR|^ERROR:' "$config/export.log"; then exit 1; fi
 test -s "$apk"
 "$(dirname "$0")/verify-android.sh" "$apk"
