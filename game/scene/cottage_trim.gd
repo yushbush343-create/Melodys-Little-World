@@ -118,6 +118,37 @@ func door():
 		bloom_at(s*.692,2.283,.24,.123,CREAM)
 	bow(0,2.539,.189,.176)
 
+## What she sees through an open door: a corner of the next room, or the garden path.
+func beyond(kind:String,tone:Color,floor_tone:Color):
+	var garden:=kind in ["Garden","Porch"]
+	var back:=Color("#BFE3EE") if garden else tone.lerp(CREAM,.45)
+	box(0,1.22,-1.02,1.78,2.7,.05,back)
+	for s in [-1,1]:box(s*.79,1.22,-.53,.05,2.7,1.06,back.darkened(.05))
+	box(0,2.47,-.53,1.7,.05,1.06,back.lightened(.2))
+	box(0,.0,-.53,1.7,.06,1.06,Color("#93C47D") if garden else floor_tone)
+	if garden:
+		bead(.42,1.98,-.97,.34,.34,.05,GOLD)
+		for i in 3:bead(-.45+i*.2,1.86+.06*(i%2),-.96,.3,.17,.05,CREAM)
+		for i in 7:bead((i-3)*.25,.42+.1*(i%3),-.92,.42,.62+.14*(i%2),.16,LEAF.lightened(.07*(i%3)))
+		for i in 5:bloom_at((i-2)*.28,.5+.19*(i%2),-.8,.085,[PETAL,GOLD,CREAM,PEACH,ROSE][i])
+		for i in 3:bead((i%2)*.16-.08,.04,-.25-i*.26,.3,.03,.19,CREAM)
+	else:
+		box(0,.34,-.985,1.56,.62,.03,CREAM)
+		for i in 7:box((i-3)*.22,.34,-.965,.02,.56,.02,tone)
+		box(0,.67,-.97,1.58,.05,.06,tone)
+		box(-.1,1.5,-.985,.56,.48,.03,GOLD)
+		box(-.1,1.5,-.965,.48,.40,.03,CREAM)
+		bead(-.1,1.47,-.94,.2,.2,.03,ROSE)
+		for s in [-1,1]:bead(-.1+s*.055,1.62,-.94,.07,.17,.03,ROSE,-.2*s)
+		box(.46,.36,-.8,.34,.05,.3,GOLD)
+		box(.46,.17,-.8,.05,.34,.05,GOLD)
+		batch.add(C._primitive("pot"),Vector3(.46,.47,-.8),Vector3(.18,.17,.18),PEACH)
+		for i in 3:bloom_at(.46+(i-1)*.1,.68+.06*(i%2),-.79,.08,[PETAL,CREAM,GOLD][i])
+		bead(0,.045,-.5,1.1,.025,.6,tone)
+		bead(0,.055,-.5,.84,.02,.42,CREAM)
+		box(0,2.33,-.5,.02,.24,.02,INK)
+		bead(0,2.16,-.5,.26,.22,.26,GOLD)
+
 func garland(width:float):
 	var half_width=width*.46
 	for i in 11:

@@ -252,6 +252,10 @@ func _refresh_camera_obstacles()->void:
 		var xf:=Transform3D(Basis(Vector3.UP,deg_to_rad(float(row.yaw))).scaled(Vector3.ONE*float(row.scale)),Vector3(row.x,row.y,row.z))
 		boxes.append(room.global_transform*xf*bounds)
 	rig.set_obstacle_boxes(boxes)
+	var walls:=[]
+	if is_instance_valid(shell):
+		for wall in shell.walls:walls.append_array(wall.find_children("*","MeshInstance3D",true,false))
+	rig.set_obstacle_meshes(walls)
 
 func _placement_changed()->void:
 	_refresh_camera_obstacles()

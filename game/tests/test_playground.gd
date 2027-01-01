@@ -567,7 +567,31 @@ func tunes()->void:
 		check(is_equal_approx(beats,t.chords.size()*t.bar),"%s fills its bars: %s of %s"%[id,beats,t.chords.size()*t.bar])
 		var score:Array=s.score(id)
 		check(score.all(func(n):return n[0]>=0. and n[0]<s.length(id) and absi(n[1])<=24),"%s stays on the comb"%id)
-	for id in ["auto","off"]+s.TUNES.keys():
+	check(s.Songs.MELODY.size()==10 and s.Songs.BAND.size()==15,"ten of hers, fifteen for the band")
+	var seen:={}
+	for id in s.Songs.all():
+		var row:Array=s.Songs.row(id)
+		var song:AudioStream=load("res://assets/audio/songs/%s.ogg"%id)
+		check(song!=null and song.get_length()>80.,id+" is recorded")
+		check(not seen.has(row[0]) and ResourceLoader.exists("res://assets/play/%s.res"%row[3]) and not row[2].is_empty(),id+" has its own name, picture and moment")
+		seen[row[0]]=1
+	for when in ["day","night","garden","rain","tea"]:check(s.Songs.all().filter(func(id):return when in s.Songs.row(id)[2]).size()>=3,"songs for "+when)
+	play.set_music("mix")
+	check(play.songs().size()==25,"the mix has them all")
+	var first:String=play.tune()
+	play.next_song()
+	check(play.tune()!=first and play.tune() in s.Songs.all(),"next song")
+	for id in s.Songs.all().slice(1):play.switch_song(id,false)
+	check(play.tune()==s.Songs.all()[0],"only the one left on plays")
+	play.switch_song(s.Songs.all()[0],false)
+	check(play.tune() in s.TUNES,"all off goes back to the music box")
+	var kept:Dictionary=Store._clean(play.store.data)
+	check(kept.songs_off.size()==25 and kept.music=="mix" and Store._clean({"songs_off":["x",3]}).songs_off.is_empty(),"switches are kept")
+	for id in s.Songs.all():play.switch_song(id,true)
+	sheet.open("music")
+	check(sheet._body.find_children("*","Button",true,false).filter(func(b):return b.accessibility_name.ends_with(", on")).size()==25,"a switch for every song")
+	sheet.close()
+	for id in ["auto","off"]+s.TUNES.keys()+s.Songs.all():
 		play.set_music(id)
 		check((play.tune()=="") == (id=="off") and (id in ["auto","off"] or play.tune()==id),"music box: "+id)
 	play.set_music("auto")

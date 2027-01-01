@@ -570,9 +570,19 @@ func speak(f:Dictionary,words:String)->void:
 	_bubble[0].modulate.a=0.
 	_bubble[0].show()
 
+## Standing between the camera and her, or right against the lens.
+func _in_the_way(n:Node3D)->bool:
+	var eye:=get_viewport().get_camera_3d()
+	if eye==null:return false
+	var a:=eye.global_position
+	var b:Vector3=play.hero().global_position+Vector3(0,.55,0)
+	var body:=n.global_position+Vector3(0,.5*play.tall(),0)
+	var near:=Geometry3D.get_closest_point_to_segment(body,a,b)
+	return near.distance_to(body)<.5*play.tall() and near.distance_to(b)>.75*play.tall()
+
 func _live(f:Dictionary,dt:float)->void:
 	var n:Node3D=f.node
-	f.grow=minf(1.,f.grow+dt*2.2)
+	f.grow=clampf(f.grow+dt*(-5. if _in_the_way(n) else 2.2),0.,1.)
 	n.scale=Vector3.ONE*play.tall()*maxf(.01,smoothstep(0.,1.,f.grow))
 	f.busy=maxf(0.,f.busy-dt)
 	f.t+=dt

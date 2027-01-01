@@ -181,7 +181,7 @@ func cuddle()->void:
 		_face(play.hero().global_position)
 		if play.main.room.perched().is_empty():
 			play.main.room.face_point(pet.global_position)
-			play.main.room.play_emote("group_hug") if play.main.room.get_atelier() else play.main.room.play_emote("cuddle")
+			play.main.room.play_emote("group_hug")
 		pet.act("hug",3.2)
 		pet.joy()
 		sound("happy")

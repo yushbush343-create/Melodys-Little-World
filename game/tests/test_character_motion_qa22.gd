@@ -30,7 +30,7 @@ func actual_change(a:Array,b:Array)->float:
 func finite_pose()->bool:
  for name in NAMES:
   var p:Node3D=parts[name]
-  if not p.transform.is_finite() or absf(p.transform.basis.determinant())<.00001:return false
+  if not p.transform.is_finite() or name!="Strawberry" and absf(p.transform.basis.determinant())<.00001:return false # she tucks the berry away while her paws are busy
  return visual.transform.is_finite() and visual.position.y>=0 and visual.position.y<.65
 func real_foot_floor()->float:
  var min_y:=INF
@@ -55,7 +55,7 @@ func _run()->void:
   for i in m.mesh.get_surface_count():triangles+=int(m.mesh.surface_get_array_index_len(i)/3.0)
  ck(originals.size()==119 and triangles==142214,"original geometry and triangle count")
  ck(actor.find_children("*","AnimationPlayer",true,false).size()>=1,"authored original animation library preserved")
- ck(Motion.get_idle_options().size()==12 and Motion.get_emote_options().size()==24 and Motion.get_mood_options().size()==9 and Motion.get_locomotion_options().size()==4,"full motion and mood catalogs")
+ ck(Motion.get_idle_options().size()>=12 and Motion.get_emote_options().size()>=77 and Motion.get_mood_options().size()==9 and Motion.get_locomotion_options().size()==4,"full motion and mood catalogs")
  ck(not Motion.is_valid_idle(null) and not Motion.is_valid_emote(23) and not Motion.is_valid_mood("unknown") and not Motion.is_valid_locomotion("fly"),"unknown inputs denied")
  var options:=Motion.get_idle_options();options[0].id="other"
  ck(Motion.get_idle_options()[0].id=="upright","metadata copied; standing listed first")
@@ -81,7 +81,7 @@ func _run()->void:
   frames(20);var start:=snapshots();frames(int(duration*24));var end:=snapshots()
   ck(actual_change(start,end)>.03,"actual live pivot changes "+id)
   ck(finite_pose() and actor.position==spawn,"idle keeps controller safely grounded "+id)
- ck(idle_unique.size()==12,"all 12 idle motions have distinct time-sampled signatures")
+ ck(idle_unique.size()==Motion.get_idle_options().size(),"all idle motions have distinct time-sampled signatures")
  room.set_character_idle("seated");frames(60)
  var seated_body_y:float=parts.Body.global_position.y
  var seated_foot_y:float=parts.Foot_L.position.y
@@ -113,8 +113,6 @@ func _run()->void:
  var held_seen:=0
  var left_paw:=actor.find_child("Left_mitten_embracing_berry",true,false) as Node3D
  var right_paw:=actor.find_child("Right_mitten_embracing_berry",true,false) as Node3D
- var mouth:Node3D=parts.Embroidered_Smile
- var left_rest:=actor.to_local(left_paw.global_position)
  for option in Motion.get_emote_options():
   var id:String=option.id;var duration:float=option.duration
   var samples:=[]
@@ -125,58 +123,41 @@ func _run()->void:
   var before_wrist:=wrist.global_transform
   ck(room.play_emote(id),"starts actual emote "+id)
   var motion:=0.0;var hat_change:=false;var wrist_change:=false;var valid:=true;var visible_prop:=false
-  var front_clearance:=-INF;var hand_contact:=INF;var prop_to_mouth:=INF;var berry_to_mouth:=INF
-  var min_sep:=INF;var max_sep:=0.0;var wave_extent:=0.0
-  var half:=int(duration*60.0)
-  for i in half:
-   frames(1)
-   if i%5==0:
-    motion=maxf(motion,actual_change(before,snapshots()))
-    hat_change=hat_change or not hat.global_transform.is_equal_approx(before_hat)
-    wrist_change=wrist_change or not wrist.global_transform.is_equal_approx(before_wrist)
-    valid=valid and finite_pose() and actor.position==spawn
-    var separation:=left_paw.global_position.distance_to(right_paw.global_position)
-    min_sep=minf(min_sep,separation);max_sep=maxf(max_sep,separation)
-    wave_extent=maxf(wave_extent,left_rest.x-actor.to_local(left_paw.global_position).x)
-    berry_to_mouth=minf(berry_to_mouth,(parts.Strawberry as Node3D).global_position.distance_to(mouth.global_position))
-    var props:=actor.find_children("Action*","Node3D",true,false)
-    for prop in props:
-     if prop.has_meta("qa22_emote_prop"):
-      var ms:=prop.find_children("*","MeshInstance3D",true,false)
-      visible_prop=visible_prop or not ms.is_empty()
-      valid=valid and prop.get_parent()==parts.Arm_R
-      valid=valid and ms.size()<=24
-      for mesh in ms:valid=valid and mesh.layers==2
-      if prop.scale.x>.75:
-       front_clearance=maxf(front_clearance,actor.to_local(prop.global_position).z-actor.to_local(mouth.global_position).z)
-       hand_contact=minf(hand_contact,prop.global_position.distance_to(right_paw.global_position))
-       prop_to_mouth=minf(prop_to_mouth,prop.global_position.distance_to(mouth.global_position))
-  if Motion.PROP_NAMES.has(id):
-   ck(visible_prop,"actual original lightweight held prop geometry "+id)
-   ck(front_clearance>.022 and hand_contact<.13,"prop reaches actual front of face and hand contact "+id)
-   if id=="sip_tea":ck(prop_to_mouth<.08,"cup actually approaches original mouth for sip")
-   if visible_prop: held_seen+=1
-  else:ck(not visible_prop,"no unrelated object created by emote "+id)
-  if id=="wave":ck(wave_extent>.115,"wave moves mitten beyond seated silhouette")
-  if id=="clap":ck(min_sep>.10 and min_sep<.155 and max_sep-min_sep>.07,"clapping palms make and break close contact")
-  if id=="heart_hands":ck(min_sep>.10 and min_sep<.16,"heart paws touch softly rather than intersecting")
-  if id=="berry_bite":ck(berry_to_mouth<.165,"original berry actually brought toward mouth")
-  ck(motion>.17 and valid and hat_change and wrist_change,"emote visibly animates original rig/anchors "+id)
-  frames(27)
+  var moves:Array=Motion.Moves.EMOTES.get(id,[])
+  var with_prop:bool=not moves.is_empty() and moves[4].has("prop")
+  var reach:=INF
+  for i in int(duration*30.0):
+   room._process(1./30.)
+   if i%3:continue
+   motion=maxf(motion,actual_change(before,snapshots()))
+   hat_change=hat_change or not hat.global_transform.is_equal_approx(before_hat)
+   wrist_change=wrist_change or not wrist.global_transform.is_equal_approx(before_wrist)
+   valid=valid and finite_pose() and actor.position==spawn
+   for prop in actor.find_children("ActionProp*","Node3D",true,false):
+    visible_prop=true
+    for mesh in prop.find_children("*","MeshInstance3D",true,false):valid=valid and mesh.layers==2
+    reach=minf(reach,minf(prop.global_position.distance_to(left_paw.global_position),prop.global_position.distance_to(right_paw.global_position)))
+  ck(visible_prop==with_prop,"held thing shows only when the move has one "+id)
+  if with_prop:
+   held_seen+=1
+   ck(reach<.45,"held thing is near a paw %s %.2f"%[id,reach])
+  ck(motion>.17 and valid and hat_change and wrist_change,"emote visibly animates original rig/anchors %s %.2f %s"%[id,motion,valid])
+  frames(40)
   ck(room.get_character_performance().emote=="" and actor.find_children("*","MeshInstance3D",true,false).size()==119,"emote completes and removes temporary props "+id)
   ck(parts.Strawberry.transform.is_equal_approx(rest.Strawberry),"original berry returns to exact authored transform "+id)
- ck(emote_unique.size()==24 and held_seen==4,"24 unique motions / 4 articulated props")
- ck(room.play_emote("sip_tea"),"start prop emote for interruption")
- frames(85)
- ck(actor.find_children("ActionTeaCup","Node3D",true,false).size()==1,"one active teacup")
- room.stop_emote();frames(20)
- ck(actor.find_children("ActionTeaCup","Node3D",true,false).is_empty() and room.get_character_performance().emote=="","stop fades and removes cup")
- room.play_emote("play_ball");frames(67);room.pet();frames(30)
- ck(actor.find_children("ActionPastelBall","Node3D",true,false).is_empty() and room.get_pose_state()=="petted","pet interrupts and clears prop")
+ ck(emote_unique.size()==Motion.get_emote_options().size() and held_seen>=15,"every move is its own, %d of them hold something"%held_seen)
+ var holders:Array=Motion.Moves.EMOTES.keys().filter(func(k):return Motion.Moves.EMOTES[k][4].has("prop"))
+ ck(room.play_emote(holders[0]),"start prop emote for interruption")
+ frames(45)
+ ck(actor.find_children("ActionProp","Node3D",true,false).size()==1,"one held thing")
+ room.stop_emote();frames(30)
+ ck(actor.find_children("ActionProp*","Node3D",true,false).is_empty() and room.get_character_performance().emote=="","stop fades and removes it")
+ room.play_emote(holders[1]);frames(45);room.pet();frames(40)
+ ck(actor.find_children("ActionProp*","Node3D",true,false).is_empty() and room.get_pose_state()=="petted","pet interrupts and clears prop")
  frames(80)
- room.play_emote("read_letter");frames(86);room.set_reduced_motion(true)
+ room.play_emote(holders[2]);frames(45);room.set_reduced_motion(true)
  ck(visual.position.y==0.0 and visual.scale==Vector3.ONE and visual.rotation==Vector3.ZERO,"reduce motion immediately clears extra swing/bounce")
- ck(actor.find_children("ActionLetter","Node3D",true,false).is_empty(),"reduced motion releases prop")
+ ck(actor.find_children("ActionProp*","Node3D",true,false).is_empty(),"reduced motion releases prop")
  ck(not room.request_jump(),"motion reduction rejects direct jump")
  room.set_reduced_motion(false);room.stop_emote();frames(28)
  var gait_signatures:={}

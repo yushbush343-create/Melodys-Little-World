@@ -15,10 +15,11 @@ var section
 var accent:Color
 var contrast:Color
 var count:int
+var drop:=0. # the porch swing sits low under its roof
 
 func dot(x,y,z,w,h,d,c:Color,group:="metal",angle:=0.0):
 	section.use_part(group)
-	section.add(bead,Vector3(x,y,z)*host.scale3+host.offset,Vector3(w,h,d)*host.scale3,c,Vector3(0,0,angle))
+	section.add(bead,Vector3(x,y-drop,z)*host.scale3+host.offset,Vector3(w,h,d)*host.scale3,c,Vector3(0,0,angle))
 
 func daisy(x,y,z,r,c:Color):
 	for i in 5:
@@ -56,6 +57,7 @@ func garnishes(def:Dictionary,baker):
 	host=baker
 	section=host.body
 	count=def.shape+2
+	drop=.35 if def.kind=="swing" else 0.
 	accent=[ROSE,LEAF,PLUM,Color("#d67645")][def.shape]
 	contrast=def.thumbnail_color.lightened(.53)
 	var kind:String=def.kind

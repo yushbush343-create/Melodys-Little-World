@@ -308,22 +308,31 @@ func breathe(n:Node3D,i:int,much:=.04)->void:
 
 func meter()->float:return left_/limit if clocked() else -1.
 
+## Under the Back button, clear of her face and of the game.
+func corner()->Vector2:
+	var back:=get_parent().get_node_or_null("Shutter") as Control if get_parent() else null
+	if back==null:return Vector2(8,8)
+	var r:=back.get_global_rect()
+	return fit().affine_inverse()*(get_global_transform().affine_inverse()*Vector2(r.position.x,r.end.y))+Vector2(0,6)
+
 func paint()->void:
 	super()
+	var at:=corner()
 	var line:=""
 	if duo:
 		for i in 2:
-			var r:=Rect2(166+i*138,28,130,28)
+			var r:=Rect2(at+Vector2(0,i*32),Vector2(118,28))
 			box(r,TEAM[i] if i==who and not over else Color(PAPER,.94),14,TEAM[i],2)
 			word("%s  %d"%[NAMES[i],score[i]],r.get_center(),14,Color.WHITE if i==who and not over else INK)
 	else:
 		line="%d / %d"%[score[0],ceili(goal)]
-		box(Rect2(232,28,136,28),Color(PAPER,.94),14,PINK,2)
-		bar(Rect2(240,48,120,4),score[0]/goal,Color("#f6b73c"))
-		word(line,Vector2(300,40),15)
+		box(Rect2(at,Vector2(118,28)),Color(PAPER,.94),14,PINK,2)
+		bar(Rect2(at+Vector2(9,20),Vector2(100,4)),score[0]/goal,Color("#f6b73c"))
+		word(line,at+Vector2(59,12),15)
 	var small:="Level %d"%level if not duo and level>0 else "" # dreams have no levels
 	if not clocked():small+=("   " if small else "")+note_
 	if small.is_empty():return
 	var wide:=FONT.get_string_size(small,HORIZONTAL_ALIGNMENT_LEFT,-1,13).x+24.
-	box(Rect2(300-wide*.5,59,wide,20),Color(PAPER,.86),10)
-	word(small,Vector2(300,69),13)
+	var low:=at+Vector2(0,66 if duo else 33)
+	box(Rect2(low,Vector2(wide,20)),Color(PAPER,.86),10)
+	word(small,low+Vector2(wide*.5,10),13)

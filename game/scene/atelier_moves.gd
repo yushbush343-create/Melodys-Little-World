@@ -332,6 +332,9 @@ func place(prop:Node3D,options:Dictionary,time:float,length:float,loops:bool)->v
 	if hand=="2":at=(paw("L")+paw("R"))*.5+Vector3(0,.02,.02)
 	elif hand=="B":at=Vector3(0,.045,.215)
 	else:at=held(hand,Props.PLACE.get(options.prop,[Vector3(0,.02,.03),Vector3.ZERO])).origin
+	fly(prop,at,options,time,length,loops)
+
+func fly(prop:Node3D,at:Vector3,options:Dictionary,time:float,length:float,loops:bool)->void:
 	var turn:=Vector3(options.get("tilt",0.),0,options.get("lean",0.))
 	for span in options.get("toss",[]):
 		var k:=inverse_lerp(span[0],span[1],time)

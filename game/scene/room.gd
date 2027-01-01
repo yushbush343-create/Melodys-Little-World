@@ -250,9 +250,26 @@ func perch(at:Vector3,yaw:float,clip:String,bed:=Callable())->void:
 ## Stands her back where she came from, outside the furniture's footprint.
 func unperch()->void:
 	if _perch.is_empty():return
+	if is_instance_valid(_perch.get("rocker")):_perch.rocker.quaternion=_perch.level
 	_character.position=_perch.back
 	_perch={}
 	_mark_size()
+
+## The furniture that sways under her: a pony, a cradle, a porch swing.
+func rock_with(node:Node3D)->void:
+	if _perch.is_empty() or not is_instance_valid(node):return
+	_perch["rocker"]=node
+	_perch["level"]=node.quaternion
+
+func _rock()->float:
+	return 0. if _reduced_motion else ({"swing":sin(_clock*1.9)*.055,"ride":sin(_clock*4.2)*.11,"hammock":sin(_clock*1.5)*.06}.get(_perch.clip,0.) as float)
+
+func _rock_seat()->void:
+	if not is_instance_valid(_perch.get("rocker")):return
+	var axis:=_character.global_basis*(Vector3.BACK if _perch.clip=="hammock" else Vector3.RIGHT)
+	var node:Node3D=_perch.rocker
+	axis=(node.get_parent_node_3d().global_basis.orthonormalized()*Basis(_perch.level as Quaternion)).inverse()*axis
+	node.quaternion=(_perch.level as Quaternion)*Quaternion(axis.normalized(),_rock())
 
 ## Moves her while she stays in the same pose: down a slide, up its steps.
 func perch_to(at:Vector3)->void:
@@ -266,20 +283,22 @@ func perch_to(at:Vector3)->void:
 ## and the lean that leaves her weight lowest on the real pillow and quilt wins.
 const LIE := .44 # from the middle of the bed to her feet
 const BACK := [[.66,.25,3.],[.20,.15,2.],[.05,.06,1.]] # height on her, depth of her back, weight
+const PLUSH_BACK := [[.68,.27,3.],[.25,.24,2.],[.05,.07,1.]] # the original Melody is rounder
 const SINK := .03
 func _lay_down()->void:
 	if _perch.get("clip","")!="lie":return
 	var tall:=get_tall()
+	var back:Array=BACK if _atelier else PLUSH_BACK
 	var best:=INF
 	for i in 26:
 		var lean:float=i*.02
 		var rise:=-INF
-		for p in BACK:
+		for p in back:
 			var z:float=(LIE-p[0]*cos(lean)+p[1]*sin(lean))*tall
 			var under:float=(float(_perch.bed.call(z))-float(_perch.seat)) if _perch.bed.is_valid() else 0.
 			rise=maxf(rise,under+(p[1]*cos(lean)-p[0]*sin(lean)-SINK)*tall)
 		var weight:=0.
-		for p in BACK:weight+=float(p[2])*(rise+float(p[0])*sin(lean)*tall)
+		for p in back:weight+=float(p[2])*(rise+float(p[0])*sin(lean)*tall)
 		if weight<best:
 			best=weight
 			_perch["lean"]=lean
@@ -299,12 +318,16 @@ func _perch_transform()->Transform3D:
 	var up:float=_perch.seat-FLOOR_Y
 	var flat:=Basis(Vector3.RIGHT,-PI*.5+float(_perch.get("lean",.23)))
 	if _perch.clip=="lie":return Transform3D(flat,Vector3(0,up+float(_perch.get("rise",.06*tall))+_drop(),LIE*tall))
+	if _perch.has("rocker"): # she and the seat turn as one, about the floor
+		var lying:bool=_perch.clip=="hammock"
+		var seated:=Transform3D(flat,Vector3(0,up+.06*tall,.58*tall)) if lying else Transform3D(Basis.IDENTITY,Vector3(0,up-(.185*tall if _atelier else .03),0))
+		return Transform3D(Basis(Vector3.BACK if lying else Vector3.RIGHT,_rock()),Vector3.ZERO)*seated
 	if _perch.clip=="hammock":
 		var sway:=0. if _reduced_motion else sin(_clock*1.5)*.13
 		return Transform3D(Basis(Vector3.BACK,sway)*flat,Vector3(-sway*.5,up+.06*tall,.58*tall))
 	if _perch.clip in ["bounce","boing","shower","climb","work"]:return Transform3D(Basis.IDENTITY,Vector3(0,up,0))
 	var rock:=0. if _reduced_motion else ({"swing":sin(_clock*1.9)*.10,"ride":sin(_clock*4.2)*.16}.get(_perch.clip,0.) as float)
-	return Transform3D(Basis(Vector3.RIGHT,rock),Vector3(0,up-(.185*tall if _atelier else 0.),rock*.5))
+	return Transform3D(Basis(Vector3.RIGHT,rock),Vector3(0,up-(.185*tall if _atelier else .03),rock*.5))
 
 ## Puts her down at a free spot, or leaves her where she is.
 func place(at:Vector2,yaw:float)->bool:
@@ -588,21 +611,55 @@ func request_cozy_near(center:Vector3,half:Vector2,degrees:float,action:String)-
 
 ## Walks her next to a piece of furniture, then calls back once she is there.
 func approach(center:Vector3,half:Vector2,degrees:float,done:Callable)->bool:
-	if not _go_beside(center,half,degrees):
-		# Crowded corner: the closest free spot in reach will do.
-		var spots:=[]
-		for z in walk_size.y:
-			for x in walk_size.x:
-				var cell:=Vector2i(x,z)
-				if _grid.is_point_solid(cell):continue
-				var p:=_grid.get_point_position(cell)
-				var spot:=to_global(Vector3(p.x,0,p.y))
-				var away:=Vector2(spot.x-center.x,spot.z-center.z).length()
-				if away<half.length()+1.5:spots.append([away,spot])
-		spots.sort()
-		if not spots.slice(0,24).any(func(row):return set_character_target(row[1])):return false
+	_land()
+	if _go_beside(center,half,degrees):
+		_arrive=done
+		return true
+	# Crowded corner: the free spot closest to its edge will do.
+	var spots:=[]
+	for z in walk_size.y:
+		for x in walk_size.x:
+			var cell:=Vector2i(x,z)
+			if _grid.is_point_solid(cell):continue
+			var p:=_grid.get_point_position(cell)
+			var spot:=to_global(Vector3(p.x,0,p.y))
+			var off:=Vector2(spot.x-center.x,spot.z-center.z).rotated(deg_to_rad(degrees)).abs()-half
+			var gap:=off.max(Vector2.ZERO).length()
+			if gap<3.:spots.append([gap,spot])
+	spots.sort()
+	for row in spots.slice(0,24):
+		if row[0]<1.1 and set_character_target(row[1]):
+			_arrive=done
+			return true
+	if spots.is_empty():return false
+	# Walled in by furniture: one big happy hop over it.
+	_clear_route()
+	_cancel_performance()
+	cancel_cozy_action()
+	face_point(spots[0][1])
+	var from:=_character.position
+	_goal=to_local(spots[0][1])
+	_goal.y=FLOOR_Y
+	_hop=create_tween()
+	_hop.tween_method(func(k:float):_character.position=from.lerp(_goal,k)+Vector3(0,0. if _reduced_motion else sin(PI*k)*1.1,0),0.,1.,.01 if _reduced_motion else .7)
+	_hop.tween_callback(func():
+		_hop=null
+		_settle=.32
+		var then:=_arrive
+		_arrive=Callable()
+		if then.is_valid():then.call())
 	_arrive=done
 	return true
+
+var _hop:Tween
+var _goal:=Vector3.ZERO
+
+## Ends a hop at once, on the far side.
+func _land()->void:
+	if _hop==null:return
+	_hop.kill()
+	_hop=null
+	_character.position=_goal
 
 func _go_beside(center:Vector3,half:Vector2,degrees:float)->bool:
 	unperch()
@@ -637,6 +694,7 @@ func set_reduced_motion(value: bool) -> void:
 		_animate_plush()
 
 func _clear_route() -> void:
+	_land()
 	_waypoints.clear()
 	_pending_cozy=""
 	_arrive=Callable()
@@ -830,6 +888,7 @@ func _map_cell(p: Vector2) -> Vector2i:
 func set_character_target(world_point: Vector3) -> bool:
 	if not is_inside_tree() or not world_point.is_finite():
 		return false
+	_land()
 	var local := to_local(world_point)
 	var dest := Vector2(local.x,local.z)
 	if not Rect2(walk_origin,Vector2(walk_size-Vector2i.ONE)*STEP).has_point(dest):
@@ -1033,6 +1092,7 @@ func _animate_atelier() -> void:
 	_atelier.animate(clip,_motion_delta,(_speed if _speed>0. else _gait_pace(_effective_gait()))/tall,1. if _cozy_action=="nap" else 0.,time,_character_mood,_reduced_motion)
 
 func _animate_plush() -> void:
+	_rock_seat()
 	if _atelier:
 		_animate_atelier()
 		return
@@ -1053,7 +1113,7 @@ func _animate_plush() -> void:
 		affection = 0.0
 	# A soft toy's brief bounces, dip and recovery. The sculpt retains its
 	# seated feet in rest pose, never a human-shaped rig or substitute mesh.
-	_visual.position.y = maxf(0.0,(0.061*lift + 0.018*settle + 0.024*affection)*motion)
+	_visual.position = Vector3(0,maxf(0.0,(0.061*lift + 0.018*settle + 0.024*affection)*motion),0)
 	_visual.rotation = Vector3((0.016*_lean+nap*.09)*motion,0.0,(0.036*stride*_lean+nap*.10+sin(_clock*10.0)*greet*.035)*motion)
 	_visual.scale = Vector3(1.0+(-0.004*breath-0.008*lift+0.013*affection)*motion,1.0+(0.009*breath+0.018*lift-0.025*affection-0.010*settle)*motion,1.0+(-0.004*breath-0.006*lift+0.012*affection)*motion)
 	if _head:
@@ -1092,8 +1152,9 @@ func _animate_plush() -> void:
 		eye.transform = _rest[eye]
 		eye.scale.y *= 1.0-0.91*blink
 
-	if not _perch.is_empty():_visual.transform=_perch_transform()*_visual.transform
-	_motion.apply(_effective_idle(),_idle_motion_time,_character_emote,0.0 if _character_emote.is_empty() else clampf(_emote_elapsed/maxf(.01,Motion.duration(_character_emote)),0.,1.),_idle_weight,_motion_delta,_reduced_motion,_effective_gait() if _lean>.0001 else "",_stride_phase,_lean,_jump_elapsed/JUMP_TIME if _jump_elapsed>=0. else -1.,_character_mood,clampf(_emote_release/.18,0.,1.) if _emote_release>=0. else 1.)
+	_motion.apply(_effective_idle() if _perch.is_empty() else "seat_"+_perch.clip,_idle_motion_time,_character_emote,0.0 if _character_emote.is_empty() else clampf(_emote_elapsed/maxf(.01,Motion.duration(_character_emote)),0.,1.),_idle_weight,_motion_delta,_reduced_motion,_effective_gait() if _lean>.0001 else "",_stride_phase,_lean,_jump_elapsed/JUMP_TIME if _jump_elapsed>=0. else -1.,_character_mood,clampf(_emote_release/.18,0.,1.) if _emote_release>=0. else 1.)
+	# Posed on the floor first, then lifted onto the seat as she is. Her sculpt stands a little off center.
+	if not _perch.is_empty():_visual.transform=_perch_transform()*Transform3D(Basis.IDENTITY,Vector3(.08,0,.06))*_visual.transform
 
 func set_custom_shell(enabled:bool):
 	_bedroom.visible=not enabled

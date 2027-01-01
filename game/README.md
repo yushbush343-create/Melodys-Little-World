@@ -15,6 +15,12 @@ See [local asset and build instructions](docs/LOCAL-ASSETS.md), [Phase 2.1 scope
 - New to wear: Garden keeper and Dreamland sets, 6 stickers. New furniture: 24 Dream pieces in `scene/cottage_more.gd`.
 - New art comes from `scripts/story_tailor.gd` (bake with `scripts/make_play_things.gd`). Clothing sets alone: `scripts/make_atelier_shared.gd -- sets`.
 
+## Bug fixes, lively original Melody and 25 songs (0.3.28)
+
+- Original Melody now knows all Collector moves, stays on every seat, bed and ride, and no longer floats or sinks.
+- `tests/test_feel.gd` checks how things look and feel: seats, drift, moves, walking, camera, phone shapes, light, and a robot that presses random buttons. Its header lists the parts. Run with `--fixed-fps 60`.
+- Songs: `core/songs.gd` lists them, `core/cozy_sound.gd` plays them. `python3 scripts/make-songs.py` records `scripts/songs.txt` into the ignored `assets/audio/songs/` (needs `numpy` and `ffmpeg`).
+
 ## Mixing tables, herb clinic and six waters (0.3.27)
 
 - To do > Little bar (85 alcohol-free drinks), Cafe counter (42 coffees, teas and milk teas) and Potion corner (42 potions). Hold a jar to pour, let go at the heart, then shake, stir, froth, simmer or grind by hand. Every recipe has its own look and its own effect on Melody when she drinks it. "Mix anything" takes any three jars and hints when a guess is close.

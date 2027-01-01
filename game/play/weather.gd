@@ -56,6 +56,10 @@ func outdoors()->bool:
 	var rooms:Array=play.main.cottage.get("rooms",[])
 	return not rooms.is_empty() and rooms[play.room_index()].kind in ["Garden","Porch"]
 
+func roofless()->bool:
+	var rooms:Array=play.main.cottage.get("rooms",[])
+	return not rooms.is_empty() and rooms[play.room_index()].kind=="Garden"
+
 func light()->Array:return KINDS[sky()].slice(2,5)
 
 func set_weather(id:String)->void:_choose("weather",id)
@@ -127,11 +131,12 @@ func _fall(kind:String,foot:Rect2,out:bool,share:=1.)->void:
 	# [middle, half size] of each patch of sky that something falls from
 	var high:=3.3
 	var areas:=[[foot.get_center(),foot.size*.5]] if out else [
-		[Vector2(foot.get_center().x,foot.position.y-1.15),Vector2(foot.size.x*.5+1.,.75)],
-		[Vector2(foot.position.x-1.15,foot.get_center().y),Vector2(.75,foot.size.y*.5)]]
+		[Vector2(foot.get_center().x,foot.position.y-1.45),Vector2(foot.size.x*.5+1.,.75)],
+		[Vector2(foot.position.x-1.45,foot.get_center().y),Vector2(.75,foot.size.y*.5)]]
 	for a in areas:
 		var p:=_particles(kind)
 		p.amount=maxi(4,int({"rain":150,"snow":150,"petals":80,"leaves":80,"fireflies":34}[kind]*share*(1. if out else .55)))
+		if not out:p.spread=minf(p.spread,5.) # never drifts in through the wall
 		p.emission_box_extents=Vector3(a[1].x,.1 if kind!="fireflies" else 1.,a[1].y)
 		p.position=Vector3(a[0].x,high if kind!="fireflies" else 1.35,a[0].y)
 		_sky.add_child(p)
@@ -185,8 +190,8 @@ func _particles(kind:String)->CPUParticles3D:
 			p.spread=24.
 			p.initial_velocity_min=.45
 			p.initial_velocity_max=.75
-			p.scale_amount_min=.035
-			p.scale_amount_max=.085
+			p.scale_amount_min=.018
+			p.scale_amount_max=.045
 			p.lifetime=5.2
 		"petals","leaves":
 			var shape:Node3D=play.Props.sprite("heart",Color("#F9B9C9"),1.)
@@ -220,7 +225,7 @@ func _particles(kind:String)->CPUParticles3D:
 			p.initial_velocity_min=.05
 			p.initial_velocity_max=.16
 			p.scale_amount_min=.050
-			p.scale_amount_max=.085
+			p.scale_amount_max=.045
 			p.lifetime=6.
 			var pulse:=Curve.new()
 			# Slow swells, never a flash.

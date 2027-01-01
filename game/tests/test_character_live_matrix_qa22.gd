@@ -82,12 +82,12 @@ func _run()->void:
 	var designs:Array=Collection.get_presets()
 	var idles:Array=Motion.get_idle_options()
 	var emotes:Array=Motion.get_emote_options()
-	ck(designs.size()==10 and idles.size()==12 and emotes.size()==24,"exact ten designs/twelve idles/twenty-four emotes")
+	ck(designs.size()==10 and idles.size()>=12 and emotes.size()>=77,"ten designs and every move")
 	var signatures:Dictionary={}
 	var matrix:=0
 	var poses_sampled:=0
-	var unique_idle_min:=12
-	var unique_emote_min:=24
+	var unique_idle_min:=999
+	var unique_emote_min:=999
 	var outfits:=[]
 	for group in wardrobe.get_options():
 		if group.slot=="dress":outfits=group.choices
@@ -146,8 +146,8 @@ func _run()->void:
 			matrix+=1
 		unique_idle_min=mini(unique_idle_min,unique_idles.size())
 		unique_emote_min=mini(unique_emote_min,unique_emotes.size())
-		ck(unique_idles.size()==12,"all runtime idle signatures unique "+id)
-		ck(unique_emotes.size()==24,"all runtime emote signatures unique "+id)
+		ck(unique_idles.size()==idles.size(),"all runtime idle signatures unique "+id)
+		ck(unique_emotes.size()==emotes.size(),"all runtime emote signatures unique "+id)
 		ck(_hero_triangles()==originals,"exact original mesh nodes/count retained through animation matrix "+id)
 	hud.wardrobe_reset_requested.emit()
 	hud.character_model_requested.emit("original")

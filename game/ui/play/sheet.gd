@@ -692,6 +692,9 @@ func _scrub(kind:String)->void:
 	var c:=Hands.Clean.new()
 	c.kind=kind
 	c.item=str(row.get("id",""))
+	if c.item.is_empty(): # from the chores list: whatever stands in the room
+		for r in play.rows():
+			if play.actions(r).any(func(x):return str(x[3])=="clean:"+kind):c.item=r.id
 	_stage(c,"Clean the "+Hands.Clean.LOOKS[kind][0].to_lower(),func(got:int,_p:int):
 		play.earn(got,"clean")
 		_result("Sparkling!",got,"",_show_page.bind("clean:"+kind)))
@@ -906,10 +909,33 @@ func _scroll_of(n:Node)->ScrollContainer:
 	return null
 
 func _music()->void:
-	var tunes:Dictionary=play.main.sound.TUNES
-	var rows:=[["auto","Fits the moment"],["off","Quiet"]]+tunes.keys().map(func(k):return [k,tunes[k].name])
+	var sound:Node=play.main.sound
 	var on:String=play.tune()
-	_fill("Music box",("Now: "+tunes[on].name) if not on.is_empty() else "The lid is shut",_pair(art("icon_music"),column([text("Five small tunes made for this house.",16),line(_choices(rows,play.store.data.music,play.set_music,"music"))],12)))
+	var body:=[line(_choices([["auto","Fits the moment"],["mix","Mix them all"],["off","Quiet"]],play.store.data.music,play.set_music,"music")+([btn("Next song",func():
+		play.next_song()
+		_show_page("music"))] if play.songs().size()>1 and play.store.data.music in ["auto","mix"] else []))]
+	for shelf in [["Melody sings",sound.Songs.MELODY],["The tiny band",sound.Songs.BAND]]:
+		var cards:=[]
+		for id in shelf[1]:
+			var s:Array=shelf[1][id]
+			var plays:bool=id not in play.store.data.songs_off
+			cards.append(column([tile(art(s[3]),s[0],func():
+				play.set_music(id)
+				_show_page("music"),"Playing" if id==on else s[1],not plays,Vector2(168,112)),btn("On" if plays else "Off",func():
+				play.switch_song(id,not plays)
+				_show_page("music"),plays,168)],3))
+			cards[-1].size_flags_horizontal=SIZE_SHRINK_CENTER
+			cards[-1].get_child(1).accessibility_name=s[0]+(", on" if plays else ", off")
+		body.append_array([text(shelf[0],17,BERRY,TITLE),line(cards)])
+	body.append_array([text("Little music box",17,BERRY,TITLE),line(_choices(sound.TUNES.keys().map(func(k):return [k,sound.TUNES[k].name]),play.store.data.music,play.set_music,"music"))])
+	var s:=ScrollContainer.new()
+	s.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	s.scroll_deadzone=12
+	s.size_flags_vertical=SIZE_EXPAND_FILL
+	var all:=column(body,8)
+	all.size_flags_vertical=SIZE_FILL
+	s.add_child(all)
+	_fill("Music box",("Now: "+(sound.Songs.row(on)[0] if sound.TUNES.get(on)==null else sound.TUNES[on].name)) if not on.is_empty() else "All quiet",s)
 
 func _routine()->void:
 	var on:bool=play.store.data.routine

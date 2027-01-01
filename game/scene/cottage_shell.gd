@@ -7,6 +7,7 @@ var doors={}
 var fronts:Array[Node3D]=[]
 var roof:Node3D
 var walls:Array[Node3D]=[]
+var views:Array[Node3D]=[] # past the doors of a low garden wall, for walking eyes only
 enum Surface { OFF, GLASS, ON }
 var visibility_modes:Dictionary={}
 var _last:Dictionary={}
@@ -52,6 +53,7 @@ func block(parent:Node3D,p:Vector3,s:Vector3,color:Color)->MeshInstance3D:
 	return node
 
 func cutaway(open:bool):
+	for view in views:view.visible=not open
 	for side in walls.size():
 		_surface(walls[side],visibility_modes.get(side,Surface.OFF if open and side in [1,2] else Surface.ON))
 	_surface(roof,visibility_modes.get(4,Surface.OFF if open else Surface.ON))
@@ -125,6 +127,14 @@ func build(h:Dictionary,open:=true,bay:=Vector2.ZERO):
 				for i in 6:details.box(cx,1.14+i*.31,.06,span,.028,.005,paper.lightened(.19))
 		if link>=0:
 			details.door()
+			if not joined:
+				var next:Dictionary=h.rooms[link]
+				var view:=Node3D.new()
+				wall.add_child(view)
+				if outside:views.append(view)
+				var glimpse:=Trim.new(Color(COLORS[int(next.back)%10]))
+				glimpse.beyond(next.kind,Color(COLORS[int(next.back)%10]),Color(COLORS[int(next.floor)%12]).lerp(Color("#ECC194"),.63))
+				glimpse.finish(view)
 			doors[wall]=link
 			var paint=Color(COLORS[int(r.door)])
 			var profile=int(r.door)%3

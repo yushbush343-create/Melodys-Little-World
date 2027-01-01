@@ -1,6 +1,8 @@
 extends Node
 ## Quiet, wholly original sound made in code: touches, a window breeze, rain,
-## birds, crickets, and a small music box with its own tunes.
+## birds, crickets, a small music box, and recorded songs by a tiny band.
+signal song_over
+const Songs := preload("res://core/songs.gd")
 const CLIPS := {
 	"pet": preload("res://assets/audio/pet.wav"),
 	"place": preload("res://assets/audio/place.wav"),
@@ -43,6 +45,8 @@ const TUNES := {
 }
 const REST := 7. # quiet seconds between two rounds
 var _score: Array = []
+var _band := AudioStreamPlayer.new()
+var _solo := 0. # seconds the band stays quiet because somebody plays along
 var _song := ""
 var _song_at := 0.
 var _song_i := 0
@@ -54,6 +58,10 @@ func _ready() -> void:
 	add_child(_one)
 	_one.max_polyphony = 2
 	add_child(_ambient)
+	add_child(_band)
+	_band.finished.connect(func():
+		_song_at=-REST*.5
+		song_over.emit())
 	var loop = BREEZE.duplicate()
 	loop.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	loop.loop_begin = 0
@@ -79,6 +87,7 @@ func _refresh() -> void:
 	_one.volume_db = level - 5.
 	_ambient.volume_db = level - 13.
 	_play_rain()
+	_band.stream_paused=_paused or not is_enabled()
 	if not is_enabled() or _paused or DisplayServer.get_name()=="headless":
 		_one.stop()
 		_ambient.stop()
@@ -218,6 +227,15 @@ func set_tune(id:String)->void:
 	_score=score(id) if TUNES.has(id) else []
 	_song_at=-1.5
 	_song_i=0
+	_band.stop()
+	_band.stream=null
+
+func _play_song(dt:float)->void:
+	_solo=maxf(0.,_solo-dt)
+	_song_at=minf(_song_at+dt,0.)
+	if _band.stream==null:_band.stream=load("res://assets/audio/songs/%s.ogg"%_song)
+	if _band.stream and _song_at>=0. and not _band.playing:_band.play()
+	_band.volume_db=move_toward(_band.volume_db,-70. if _solo>0. else _one.volume_db-4.,dt*70.)
 
 func _process(dt:float)->void:
 	if _paused or not is_enabled() or DisplayServer.get_name()=="headless":return
@@ -226,6 +244,9 @@ func _process(dt:float)->void:
 		if _call_in<=0.:
 			_call_in=randf_range(5.,13.) if _scene=="birds" else randf_range(2.5,6.)
 			_call_out()
+	if not Songs.row(_song).is_empty():
+		_play_song(dt)
+		return
 	if _score.is_empty():return
 	_song_at+=dt
 	while _song_i<_score.size() and _score[_song_i][0]<=_song_at:
@@ -287,11 +308,13 @@ static func _pet_call(spec:Array)->AudioStreamWAV:
 
 func note(pitch:float)->void:
 	if _paused or not is_enabled() or DisplayServer.get_name()=="headless":return
+	_solo=2.5
 	_strike(pitch,4.)
 
 ## One plucked note of a tune, in half steps, for games that play along.
 func strum(half_steps:int,loud:float)->void:
 	if _paused or not is_enabled() or DisplayServer.get_name()=="headless":return
+	_solo=2.5
 	_strike(pow(2.,half_steps/12.),loud)
 
 func feedback(kind: String, vibrate := false, pitch := 1.) -> void:
@@ -311,6 +334,7 @@ func feedback(kind: String, vibrate := false, pitch := 1.) -> void:
 func _exit_tree() -> void:
 	_one.stop()
 	_ambient.stop()
+	_band.stream=null
 	for p in [_tap,_rain,_calls]+_keys:
 		if p:p.stop()
 	_one.stream = null

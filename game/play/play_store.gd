@@ -59,7 +59,7 @@ static func _clean(raw:Dictionary)->Dictionary:
 		"time":raw.get("time") if raw.get("time") in ["clock","day","sunset","night"] else "day",
 		"size":raw.get("size") if raw.get("size") in ["small","cozy","big"] else "cozy","chick":raw.get("chick")==true,
 		"weather":raw.get("weather") if Weather.KINDS.has(raw.get("weather")) else "auto","season":raw.get("season") if Weather.SEASONS.has(raw.get("season")) else "auto",
-		"garland":raw.get("garland")!=false,"routine":raw.get("routine")==true,"music":raw.get("music") if Sound.TUNES.has(raw.get("music")) or str(raw.get("music"))=="off" else "auto","friends":{}}
+		"garland":raw.get("garland")!=false,"routine":raw.get("routine")==true,"music":raw.get("music") if raw.get("music") is String and (Sound.TUNES.has(raw.music) or raw.music in ["off","mix"] or raw.music in Sound.Songs.all()) else "auto","songs_off":Sound.Songs.all().filter(func(id):return raw.get("songs_off") is Array and id in raw.songs_off),"friends":{}}
 	out.spent=_whole(raw.get("spent"),0,out.hearts)
 	for key in ["owned","stock"]:
 		out[key]=[]

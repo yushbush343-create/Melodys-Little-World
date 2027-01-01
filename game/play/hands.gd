@@ -639,6 +639,8 @@ func play_cast(meshes:Array,origin:Vector3,direction:Vector3)->Dictionary:
 class Clean extends "res://play/hands.gd":
 	const LOOKS := {"dishes":["Dishes","#8d6a4d"],"shelf":["Shelf","#a9a3ad"],"mirror":["Glass","#9fb3bd"],"tub":["Tub","#b7a58f"],"rug":["Rug","#9c8268"],"fence":["Fence","#94a874"],"hedge":["Hedge","#7d5a3e"]}
 	const SPOTS := 16
+	# Brought to the table when the room has none of its own.
+	const SAMPLE := {"shelf":"home_thread_organizer_0","mirror":"home_vanity_mirror_0","tub":"home_soaking_tub_0","rug":"home_welcome_mat_0","fence":"home_picket_fence_0","hedge":"home_flower_hedge_0"}
 	var kind:="dishes"
 	var item:="" # the furniture this was opened from
 	var solid:Array=[]
@@ -650,6 +652,17 @@ class Clean extends "res://play/hands.gd":
 	func set_up()->void:
 		if item.is_empty() or not is_instance_valid(play.node_of(item)) or kind=="dishes":
 			super.set_up()
+			if kind!="dishes":
+				var thing:Node3D=play.Catalog.create(SAMPLE[kind])
+				var def_:Dictionary=play.Catalog.get_def(SAMPLE[kind])
+				stage.add_child(thing)
+				thing.scale=Vector3.ONE*minf(.62/maxf(def_.size.x,.01),.50/maxf(def_.height,.01))
+				if kind=="rug": # hung up, the way one beats the dust out
+					thing.scale=Vector3.ONE*.56/maxf(def_.size.x,def_.size.y)
+					thing.rotation_degrees.x=62.
+					thing.position.y=.24
+				solid=thing.find_children("*","MeshInstance3D",true,false)
+				return
 			for i in 3:
 				var t:=prop("tool_tray",Vector3((i-1)*.36,.02+.05*(i%2),.04+.05*absf(i-1)),.85,Vector3(16,0,0))
 				solid.append_array(t.find_children("*","MeshInstance3D",true,false))

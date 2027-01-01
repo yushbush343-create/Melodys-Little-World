@@ -218,6 +218,8 @@ func bake(def:Dictionary,b,m,l,source:Callable,palette:Array):
 				for i in n:part((i+.5)/n-.5,.62,-.44,.98/n,.76,.12,0,"ball")
 		"chair","seat","table","round","vanity","swing","cart":
 			var top=.92 if k in ["seat","table","round","cart"] else .46
+			var sink:float=.35 if k=="swing" and not original else 0. # leaves headroom under the roof
+			top-=sink
 			if k=="round":
 				part(0,.07,0,.64,.14,.64,2,"disk")
 				part(0,.48,0,.19,.90,.19,2,"disk")
@@ -234,10 +236,10 @@ func bake(def:Dictionary,b,m,l,source:Callable,palette:Array):
 				part(0,.75,-.41,.72,.5,.12,3,"ball")
 				part(0,.75,-.37,.64,.44,.09,1,"ball")
 			if k in ["chair","swing"]:
-				for i in n:part((i+.5)/n-.5,.70,-.41,.88/n,.60,.13,2,rim)
-				part(0,.58,.04,.94,.14,.84,1,"ball")
+				for i in n:part((i+.5)/n-.5,.70-sink,-.41,.88/n,.60,.13,2,rim)
+				part(0,.58-sink,.04,.94,.14,.84,1,"ball")
 				if k=="swing":
-					for x in [-.46,.46]:part(x,.7,0,.05,.56,.05,3,"disk")
+					for x in [-.46,.46]:part(x,.7-sink*.5,0,.05,.56+sink,.05,3,"disk")
 					part(0,.96,0,1,.08,1,1)
 		"fridge","cabinet","oven","chest","basket","shelf":
 			if original:

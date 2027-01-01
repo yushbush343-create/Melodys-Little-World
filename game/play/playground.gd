@@ -68,6 +68,7 @@ func setup(owner_:Node,folder:="user://play/")->void:
 	main=owner_
 	store=Store.new(folder)
 	add_child(decor)
+	main.sound.song_over.connect(next_song)
 	for part in [works,toys,keeps,weather,party,routine,pets,town,life,magic,story,dev]:
 		part.play=self
 		add_child(part)
@@ -385,10 +386,32 @@ func flip_lights()->void:
 ## The tune that fits now, unless one was picked or the music box is shut.
 func tune()->String:
 	if store.data.music=="off":return ""
-	if store.data.music!="auto":return store.data.music
+	if store.data.music not in ["auto","mix"]:return store.data.music
+	var pool:=songs()
+	if _song not in main.sound.Songs.all() or _song in store.data.songs_off:_song=pool.pick_random() if not pool.is_empty() else ""
+	if _song!="":return _song
 	if party.on():return "tea"
 	if weather.sky() in ["rain","snow"]:return "rain"
 	return "moon" if hour_name()=="night" else ("garden" if weather.outdoors() else "morning")
+
+var _song:=""
+## Songs switched on: all of them for the mix, or the ones that fit right now.
+func songs()->Array:
+	var on:Array=main.sound.Songs.all().filter(func(id):return id not in store.data.songs_off)
+	if store.data.music=="mix":return on
+	var now_:String="tea" if party.on() else "rain" if weather.sky() in ["rain","snow"] else "night" if hour_name()=="night" else "garden" if weather.outdoors() else "day"
+	return on.filter(func(id):return now_ in main.sound.Songs.row(id)[2])
+
+func next_song()->void:
+	var pool:=songs().filter(func(id):return id!=_song)
+	if not pool.is_empty():_song=pool.pick_random()
+	main.sound.set_tune(tune())
+
+func switch_song(id:String,on:bool)->void:
+	store.data.songs_off.erase(id)
+	if not on:store.data.songs_off.append(id)
+	store.dirty=true
+	main.sound.set_tune(tune())
 
 func set_music(id:String)->void:
 	store.data.music=id
@@ -414,20 +437,22 @@ func relight()->void:
 	var w:=weather.light()
 	var on:=lit()
 	# Indoors the roof keeps the sun out, so the lamp and sky work harder.
-	var inside:bool=main.rig.view_name in ["first","third"] and not town.on()
+	var inside:bool=main.rig.view_name in ["first","third"] and not town.on() and not weather.roofless()
+	# Pale things glare in full sun, so the open air is kept softer.
+	var open:bool=weather.outdoors() and not inside # a porch has its roof on while she walks
 	var sun:DirectionalLight3D=main.graphics._sun
 	var env:Environment=main.graphics._environment
 	if sun:
-		sun.light_energy=.55*t[0]*w[0]*(.66 if town.on() else 1.) if rich else 0. # pale islands glare in full sun
+		sun.light_energy=.55*t[0]*w[0]*(.66 if open else 1.) if rich else 0.
 		sun.light_color=Color(t[1])
 	if env:
-		env.ambient_light_energy=(.39 if rich else .82)*t[2]*w[1]*(1. if on else .62)*(1.55 if inside and rich and on else 1.)*(.74 if town.on() else 1.)
+		env.ambient_light_energy=(.39 if rich else .82)*t[2]*w[1]*(1. if on else .62)*(1.55 if inside and rich and on else 1.)*(.74 if open else 1.)
 		env.ambient_light_color=_ambient_color*Color(t[3])*Color(w[2])
 		env.background_color=_sky*Color(w[2])*Color(t[3]).darkened(.45 if hour_name()=="night" else 0.)
 	# With several models out at once, details smaller than a pixel are skipped.
 	get_viewport().mesh_lod_threshold=1. if town.on() or party.on() else 0.
 	var foot:Rect2=main.placement.footprint
-	_lamp.visible=on and rich and not (town.on() and hour_name()=="day")
+	_lamp.visible=on and rich and not (open and hour_name()=="day")
 	town.shine()
 	_lamp.position=Vector3(foot.get_center().x,2.35,foot.get_center().y+.3)
 	_lamp.light_energy=t[4]*(2.2 if inside else 1.)
@@ -566,6 +591,23 @@ func surface(row:Dictionary,local:=Vector3.ZERO,from:=.80)->Vector3:
 	out.y=top if top>-INF else node.global_position.y+minf(from,Catalog.get_def(row.catalog).height*float(row.scale))
 	return out
 
+## Top of the cushion, with air above it: looks through roofs, hoops and mobiles.
+## Returns [height, free room above].
+func cushion(row:Dictionary,local:Vector3)->Array:
+	var floor_:float=node_of(row.id).global_position.y
+	var from:float=Catalog.get_def(row.catalog).height*float(row.scale)+.1
+	var above:=INF
+	var best:=[]
+	for i in 24:
+		var y:=surface(row,local,from).y
+		if y>=floor_+from-.001 or y<floor_+.04:break
+		if above-y>.55 and y<floor_+1.15:
+			best=[y,above-y]
+			break
+		above=y
+		from=y-floor_-.02
+	return best
+
 ## Tallest point along one edge of a seat, to tell its back from its front.
 func _edge(row:Dictionary,def:Dictionary,side:float)->float:
 	var top:=-INF
@@ -606,8 +648,16 @@ func _sit(id:String,pose:String)->void:
 	var kind:String=def.get("kind","")
 	if pose in ["lie","hammock"] and def.size.x>def.size.y*1.4:turn+=PI*.5 # along the sofa, not across it
 	if pose=="sit_floor" and def.height<.4:spot=_clear_spot(row,def)
+	elif pose=="sit_floor" and def.height*scale_<1.3*main.room.get_tall():spot.z=def.size.y*.5+.4/scale_ # shrunk too small to fit in: sit in front
 	var at:=surface(row,spot,maxf(.28,minf(1.30 if pose=="swing" or def.size.x>1.6 and def.height>1.6 else .80,def.height*scale_*(.62 if pose!="lie" else .8))))
-	if pose=="sit_floor" and def.height*scale_>.5:at.y=node_of(id).global_position.y+minf(at.y-node_of(id).global_position.y,.16)
+	if pose in ["sit","kick","swing","lie","bounce","tea","chat"]:
+		var soft:=cushion(row,spot)
+		if not soft.is_empty():
+			at.y=soft[0]
+		if pose=="bounce" and kind!="trampoline" and (soft.is_empty() or soft[1]<1.4*main.room.get_tall()):pose="lie" # a canopy overhead: flop into the quilt instead
+	if pose=="sit_floor" and def.height*scale_>.5:
+		at.y=surface(row,spot,.3).y
+		if at.y>node_of(id).global_position.y+.29:at.y=node_of(id).global_position.y # no floor of its own
 	if kind=="bunk":at=surface(row,spot,1.6*scale_)
 	if kind=="washer":at=surface(row,Vector3.ZERO,(def.height+.1)*scale_) # on the lid
 	if pose=="shower":at.y=node_of(id).global_position.y+.11*scale_
@@ -627,6 +677,7 @@ func _sit(id:String,pose:String)->void:
 		if not known.has(k):known[k]=surface(row,back_to*(at+along*k*.04)*Vector3(1,0,1),minf(at.y-node_of(id).global_position.y+.22,1.9)).y
 		# Off the end of the bed there is nothing to rest on.
 		return known[k] if known[k]>at.y-.3 else at.y-.3)
+	if kind in ["swing","mooncradle","pony"] and pose in ["swing","hammock","ride"]:main.room.rock_with(node_of(id))
 	if pose=="lie":
 		say("Shh. Melody is dreaming")
 		burst(at+Vector3(0,.5,0),"note",5)
@@ -663,7 +714,7 @@ func jiggle(id:String)->void:
 
 func _wash(id:String)->void:
 	works.water_on(id)
-	main.room.play_emote("paw_groom")
+	main.room.busy("paw_groom",3.)
 	for i in 3:get_tree().create_timer(.4+i*.7).timeout.connect(func():
 		burst(hero().global_position+Vector3(0,.5*tall(),0)+hero().global_basis.z.normalized()*.2*tall(),"bubble",9))
 	say("Squeaky clean paws")

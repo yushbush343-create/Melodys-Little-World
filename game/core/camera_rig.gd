@@ -20,7 +20,8 @@ var flight:=Vector3.ZERO
 var open_air:=false # no walls or ceiling to stay inside
 
 func travel(input:Vector2,delta:float)->Vector2:
-	var forward:=Vector2(sin(_look_yaw),cos(_look_yaw))
+	var facing:=_shown.x if view_name=="third" else _look_yaw # up on the stick is up on the screen
+	var forward:=Vector2(sin(facing),cos(facing))
 	var motion:=forward*(-input.y)+Vector2(-forward.y,forward.x)*input.x
 	if view_name=="free" and not motion.is_zero_approx():
 		flight+=Vector3(motion.x,0,motion.y)*minf(delta,.1)*3.2
@@ -30,6 +31,8 @@ const ROOM_MIN := Vector2(-3.04,-2.10)
 const ROOM_MAX := Vector2(3.04,2.10)
 var _actor: Node3D
 var _obstacles:Array[AABB]=[]
+var _solids:Array=[] # walls and door frames by their real shape: [box, shape, world to shape]
+var _detour:=Vector2.ZERO # extra turn, and the lowest height, that see her past furniture
 var _look_yaw := 0.0
 var _look_pitch := .30
 var _follow_distance := 2.9
@@ -61,6 +64,14 @@ func set_obstacle_boxes(boxes:Array[AABB])->void:
 	# Cache on layout edits, not per rendered frame.
 	_obstacles=boxes.duplicate()
 
+## Walls with holes in them need more than a box.
+func set_obstacle_meshes(meshes:Array)->void:
+	_solids=[]
+	for m:MeshInstance3D in meshes:
+		if m.mesh==null or not m.is_visible_in_tree():continue
+		var shape:=m.mesh.generate_triangle_mesh()
+		if shape:_solids.append([m.global_transform*m.get_aabb(),shape,m.global_transform.affine_inverse()])
+
 # How far the view line runs before a wall, the ceiling or furniture.
 func _clear_distance(target:Vector3,back:Vector3,distance:float)->float:
 	var low:=Vector3(ROOM_MIN.x-room_margin,.18,ROOM_MIN.y-room_margin)
@@ -71,11 +82,16 @@ func _clear_distance(target:Vector3,back:Vector3,distance:float)->float:
 	for i in 3:
 		if absf(back[i])>.0001:distance=minf(distance,maxf(0.,((high[i] if back[i]>0. else low[i])-target[i])/back[i]))
 	for box in _obstacles:
-		var solid:=box.grow(.08)
 		# The bed she lies on or the rug she stands on must not blind the camera.
-		if solid.has_point(target):continue
+		if box.has_point(target):continue
+		var near_:=target.distance_to(target.clamp(box.position,box.end))
+		var solid:=box.grow(clampf(near_-.02,0.,.17))
 		var hit:Variant=solid.intersects_segment(target,target+back*distance)
 		if hit is Vector3:distance=maxf(0.,target.distance_to(hit)-.05)
+	for solid in _solids:
+		if not solid[0].grow(.1).intersects_segment(target,target+back*distance) is Vector3:continue
+		var at:Dictionary=solid[1].intersect_segment(solid[2]*target,solid[2]*(target+back*(distance+.25)))
+		if not at.is_empty():distance=maxf(0.,minf(distance,target.distance_to(solid[2].affine_inverse()*at.position)-.25))
 	return distance
 
 func _back(angle:float,pitch:float)->Vector3:
@@ -98,15 +114,24 @@ func _ease_follow(delta:float)->void:
 	var target:=_follow_target()
 	var pitch:=_look_pitch
 	var room_for:=_clear_distance(target,_back(_look_yaw,pitch),_follow_distance)
-	for higher in [.55,.8,1.05,1.3]:
-		if room_for>=minf(1.7,_follow_distance):break
-		if higher<=_look_pitch:continue
-		var there:=_clear_distance(target,_back(_look_yaw,higher),_follow_distance)
-		if there>room_for+.12:
-			room_for=there
-			pitch=higher
+	var want:=minf(1.7,_follow_distance)
+	var best:=Vector2.ZERO
+	if room_for<want:
+		# A peek from above or from the side, never straight down. Staying put wins a tie.
+		var score:=-INF
+		for turn:float in [0.,.45,-.45,.9,-.9,1.5,-1.5,2.2,-2.2]:
+			for higher:float in [0.,.5,.72,.92]:
+				if higher>0. and higher<=_look_pitch:continue
+				var there:=_clear_distance(target,_back(_look_yaw+turn,maxf(pitch,higher)),_follow_distance)
+				var worth:=minf(there,want)-.16*absf(turn)-.22*higher+(.2 if Vector2(turn,higher)==_detour else 0.)
+				if worth>score:
+					score=worth
+					best=Vector2(turn,higher)
+					room_for=there
+	_detour=best
+	pitch=maxf(pitch,best.y)
 	var k:=1. if _reduced_motion else 1.-exp(-maxf(0.,delta)*7.)
-	_shown.x=wrapf(_shown.x+angle_difference(_shown.x,_look_yaw)*k,-PI,PI)
+	_shown.x=wrapf(_shown.x+angle_difference(_shown.x,_look_yaw+best.x)*k,-PI,PI)
 	_shown.y=lerpf(_shown.y,pitch,k)
 	_shown.z=lerpf(_shown.z,room_for,k*.6)
 
