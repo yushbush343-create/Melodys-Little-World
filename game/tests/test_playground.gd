@@ -2089,6 +2089,22 @@ func workshop()->void:
 		await frames(2)
 		check(sheet.visible and sheet._body.get_child_count()==1,"%s shows a page"%page)
 	sheet.close()
+	# Empty and one-food fallback must not build unparented menu Controls.
+	var saved_pantry:Dictionary=d.pantry.duplicate()
+	var saved_basket:Dictionary=d.basket.duplicate()
+	for amount in [0,1]:
+		d.pantry={} if amount==0 else {"pudding":1}
+		d.basket={}
+		await frames(3)
+		var old_orphans=Node.get_orphan_node_ids()
+		sheet.open("mixing")
+		await frames(3)
+		check(sheet.visible and sheet._body.get_child_count()==1 and sheet._title.text=="Secret pot","%d available foods keep the expected fallback page"%amount)
+		sheet.close()
+		await frames(3)
+		check(Array(Node.get_orphan_node_ids()).all(func(oid):return oid in old_orphans),"%d available foods leave no orphan controls"%amount)
+	d.pantry=saved_pantry
+	d.basket=saved_basket
 	check(not play.store.has_wear("shared_hat","made_crown_0"),"a crown is locked until it is made")
 	main._character_model_requested("atelier_05")
 	await create_timer(2.5).timeout
@@ -2159,7 +2175,10 @@ func secret_pot()->void:
 		var two:=[Secret.LIST[id][2],Secret.LIST[id][3]]
 		for f in two:
 			check(Things.DISHES.has(f) or Things.CROPS.has(f) or f=="fish","%s: %s is a real food"%[id,f])
-			check(ResourceLoader.exists("res://assets/play/pieces/"+Crafts.food(f)+".scn") or play.piece(Crafts.food(f)).get_child_count()>0,"%s has a shape"%f)
+			var path:String=Things.DIR+Crafts.food(f)+".scn"
+			var ingredient:Node3D=play.piece(Crafts.food(f)) if ResourceLoader.exists(path) else null
+			check(ingredient!=null and ingredient.find_children("*","MeshInstance3D",true,false).any(func(m):return m.mesh!=null and m.mesh.get_surface_count()>0),"%s has a shape"%f)
+			if ingredient!=null:ingredient.free()
 			play.store.add(d.pantry if Things.DISHES.has(f) else d.basket,f)
 		check(play.shop.riddle(id).length()>8,"%s has a riddle"%id)
 		var out:Array=play.shop.mix(two[1],two[0])
@@ -2198,10 +2217,17 @@ func market()->void:
 		had=d.made.size()
 		var hearts:int=d.hearts
 		sheet.open("stallwork")
-		await create_timer(1.).timeout
 		var b=sheet._board
-		check(b!=null and b.line.size()==3,"three neighbors line up")
-		if b==null:return
+		# Guest GLBs arrive via a real background loader, not virtual gameplay
+		# seconds. Wait for the existing queue contract without racing fast
+		# fixed-fps host tests; still fail a genuinely missing guest.
+		var deadline:=Time.get_ticks_msec()+20000
+		while is_instance_valid(b) and b.line.size()<3 and Time.get_ticks_msec()<deadline:
+			await process_frame
+		check(is_instance_valid(b) and b.line.size()==3,"three neighbors line up")
+		if not is_instance_valid(b) or b.line.size()!=3:
+			sheet.close()
+			return
 		b.set_process(false)
 		for f in 900:
 			if b.over:break

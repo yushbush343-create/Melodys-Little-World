@@ -52,6 +52,7 @@ case "$scope" in
     feel studio_bounds # intentional off-site stage vs a genuinely lost character
     feel silly 21029
     one test_backup_migration '^BACKUP_MIGRATION_RESULT checks=66 failed=0$'
+    one test_craft_material_lifetime '^CRAFT_MATERIAL_LIFETIME products=100 checks=700 failed=0$'
     # Original playground's named independent parts, including all jobs, crafts,
     # games, brewing, naps and v20 story; don't hide untested parts behind "smoke".
     for part in a b c d e f g h i j k l m n o p q r s t u v w y z A B C D; do

@@ -56,6 +56,7 @@ static func toys()->Dictionary:
 
 ## Paints a made piece: its three stand-in colours become the ones she picked.
 static func dress(node:Node,colours:Array)->void:
+	var retiring:Array[Material]=[]
 	for m in node.find_children("*","MeshInstance3D",true,false):
 		for i in m.mesh.get_surface_count():
 			var own:Material=m.mesh.surface_get_material(i)
@@ -66,7 +67,31 @@ static func dress(node:Node,colours:Array)->void:
 			var out:StandardMaterial3D=own.duplicate()
 			out.albedo_color=Color(c,own.albedo_color.a)
 			if out.emission_enabled:out.emission=c
+			var previous:Material=m.get_surface_override_material(i)
+			if previous!=null and previous not in retiring:retiring.append(previous)
 			m.set_surface_override_material(i,out)
+	var retire:=_retire_dyes.bind(node)
+	if not node.tree_exiting.is_connected(retire):node.tree_exiting.connect(retire)
+	if node.is_inside_tree():_keep_dyes_for_render_update(node.get_tree(),retiring)
+
+## The rendering server can still consume the previous override RIDs during a
+## deferred scene/material update. Retain only outgoing per-instance dyes for
+## two process-frame boundaries. No delayed UI navigation or shared dye cache.
+static func _retire_dyes(node:Node)->void:
+	var retiring:Array[Material]=[]
+	for m:MeshInstance3D in node.find_children("*","MeshInstance3D",true,false):
+		if m.mesh==null:continue
+		for i in m.mesh.get_surface_count():
+			var material:Material=m.get_surface_override_material(i)
+			if material!=null and material not in retiring:retiring.append(material)
+	_keep_dyes_for_render_update(node.get_tree(),retiring)
+
+static func _keep_dyes_for_render_update(tree:SceneTree,retiring:Array[Material])->void:
+	if tree==null or retiring.is_empty():return
+	# Both one-shot callbacks belong to this SceneTree. On shutdown, deleting
+	# the tree disconnects them and frees refs; there is no static pending list.
+	tree.process_frame.connect(func():
+		tree.process_frame.connect(func():retiring.clear(),CONNECT_ONE_SHOT),CONNECT_ONE_SHOT)
 
 const CHARMS := ["heart","star","daisy","cloud","rose","leaf","moon","butterfly","strawberry","blossom","cat","whale","toadstool","snail","bunny","duck"]
 const TOOLS := ["craftwheel","crafthoop","craftneedle","craftknit","craftyarn","craftpot","craftmold","craftflask","craftwrap","craftsaw","craftscissors","craftstamp","craftpress","craftstall"]

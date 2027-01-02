@@ -161,8 +161,13 @@ func drawprint(id:String)->void:
 # --- the secret pot -----------------------------------------------------------------
 func mixing(_arg:String)->void:
 	pot=pot.filter(func(f):return shop().count(f)>0)
+	var foods:Array=shop().foods()
+	var known:int=data().secrets.size()
+	# The empty/single-food fallback does not own the normal grid or toolbar.
+	# Choose it before constructing any controls, rather than strand them.
+	if foods.size()<2:return s._fill("Secret pot","%d of 100 secret dishes"%known,s._pair(s.art("icon_secret"),s.column([s.text("The pot needs two different foods. Cook or pick some first.",16),s.line([s.btn("Cook",s.open.bind("cook:bake"),true),s.btn("Garden",s.open.bind("garden"))])],12)))
 	var cards:=[]
-	for f in shop().foods():
+	for f in foods:
 		cards.append(s.tile(s.art(shop().food_art(f)),shop().food_name(f),func():
 			if f in pot:pot.erase(f)
 			else:
@@ -170,13 +175,11 @@ func mixing(_arg:String)->void:
 				pot.append(f)
 			s._show_page("mixing"),"in the pot" if f in pot else "x %d"%shop().count(f)))
 		if f in pot:cards[-1].add_theme_stylebox_override("normal",s._style(s.BLOOM,s.BERRY,3,16))
-	var known:int=data().secrets.size()
 	var words:String=" and ".join(pot.map(func(f):return shop().food_name(f))) if not pot.is_empty() else "Pick two foods"
 	var top:=[s.text(words,17,s.BERRY,s.TITLE)]
 	top[0].custom_minimum_size.x=350
 	if pot.size()==2:top.append(s.btn("Mix them",s.open.bind("mixwork"),true,110))
 	top.append(s.btn("Riddles",s.open.bind("cook:secret"),false,90))
-	if cards.size()<2:return s._fill("Secret pot","%d of 100 secret dishes"%known,s._pair(s.art("icon_secret"),s.column([s.text("The pot needs two different foods. Cook or pick some first.",16),s.line([s.btn("Cook",s.open.bind("cook:bake"),true),s.btn("Garden",s.open.bind("garden"))])],12)))
 	s._fill("Secret pot","%d of 100 secret dishes. If two foods make nothing, you keep them"%known,s.column([s.line(top),s.grid(cards)]))
 
 func mixwork(_arg:String)->void:

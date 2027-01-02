@@ -40,12 +40,30 @@ Other tested Creator features include 870 catalog checks, 452 reduced-motion che
 
 - Lighting QA inspected all nine homes and 51 rooms across clear/rain/snow and day/night, plus the shared Beach and Festival scenes: 318 distinct actual Godot WebGL2 color cases, 636 pixel checks, 331 actual readbacks including 13 repeated outdoor images. The outdoor duplicates are equivalent color-mode setups, not a claim of 414 separate ordered transitions. The worst white/black counts were 1,014/13 per 30,000 sampled pixels. Sustained Festival rain revealed a real Compatibility renderer instance-buffer corruption affecting both rain capsules and splash spheres. Replaced only those two emitters with initialized bounded MultiMesh instance transforms, preserving counts, physical sizes, original colors, speeds, lifetimes, still mode and shadows off. The other weather particle types remain unchanged. Standalone native geometry/reduced-motion checks passed 249,648/249,648; inherited native weather 1,517/1,517. Actual corrected WebGL2 weather regression passed 1,194/1,194 across seven readbacks including settled Festival rain-night; splash-color pixels fell from 9,724 in the old paused frame to 15 and 17, longest bright horizontal run from 377 to 6 pixels. Both corrected Festival frames and garden/weather captures were visually inspected. This is not physical Android GPU or sustained FPS proof.
 
+## Signed private QA candidate (2027-01-02)
+
+The exact f585baf7 runtime tree (remote gpt2 commit 137c3bd) was exported as the separate Android QA app: package `dev.melodyslittleworld.personal.gpt2`, version 0.3.29-gpt2, code 35, ARM64, 985,375,635 bytes. APK SHA-256 `73b3e0f8adde92e950b2b7498bd5eb5c97e0925e22b74e38fd9a7c0ccc976e3b`. Official v2/v3 signature verification, alignment, offline permission restrictions, launch manifest, and 5,733 authored assets passed. The new signing identity preserves the original QA22B app and does not reuse its signing key. The candidate was delivered privately in two verified-size parts; no APK, character archives, signing material, or player data were published to Git.
+
+| Exact gate | Frozen source | Actual signed APK data |
+| --- | ---: | ---: |
+| 18 Creator scopes, all 61 identity-specific matrix/feel cases | 286,816/286,816 | 286,816/286,816 |
+| Catalog, 668 actual furniture geometries | 31,822/31,822 | 31,822/31,822 |
+| Inherited weather part c | 4,637/4,637 | 4,637/4,637 |
+
+Independent packed album and migrated-backup checks passed 86/86. All 6,810 ZIP names/flags were exact, no duplicates, unsafe paths, symlinks or personal save/gallery data. All 6,712 extracted runtime files matched the actual signed archive bytes; 6,710 declared game payload digests and 6,076 source-bound resource SHA-256 values passed. Info-ZIP 6.00 misdecoded legitimate Unicode local names despite identical raw bytes and UTF-8 flags; the actual packed tests used one strict Python CRC/SHA/path-validated extraction of this exact APK, not a regenerated PCK. Physical phone launch/FPS/thermal/touch and the broad inherited world sweep are still outstanding. This is a targeted private QA build, not a completed production release.
+
+Three inherited legacy cases remain red in this signed candidate: q/r craft reveal (29/13 Material RID diagnostics despite all 3,056 checks passing in each case), and s market queue timing (3,690 checks, one failure, plus teardown leaks). All reproduced on the original 7ec9f22 pre-gpt2 code with the same authorized assets. Distinct private red-to-green fixes are being tested against the next revision; do not credit those changes retroactively to the private QA APK.
+
+## Next-source inherited craft and market fixes
+
+The signed QA candidate remains immutable. In this later source revision, we retain only outgoing per-instance dyed material references for two process-frame boundaries, without delaying the UI or caching shared mutable materials. All 100 exact authored product transitions reproduced 78 diagnostics before the fix; the new strict gate is 700/700, validates correct immediate swatch colors, one exit handler, resource lifetime and eventual release. Exact combined q/r pass 3,056/3,056 each with zero diagnostics. Secret Pot now chooses the empty/single-food fallback before constructing redundant controls. The s test waits for the actual asynchronous three-guest queue with a bounded real-time deadline, checks actual ingredient geometry and frees temporary nodes; added zero/one-food orphan assertions. The corrected actual s passes 3,694/3,694 without errors or teardown leaks. The eight fresh combined native suites passed 11,215/11,215 (lifetime, q, r, s, album, share data, photo art, Collector #21). These source-only fixes are not included in the delivered 0.3.29 APK.
+
 ## Release gates still open
 
-- Repeat the exact authored-asset audit inside the final signed APK, with its exact current-source bytes; do not carry forward the WIP PCK acceptance.
+- Repeat the exact signed-package gates for the next changed runtime revision; the above QA candidate is an immutable verified artifact.
 - Rerun the full inherited gameplay regressions, including all-model seat/move/ride checks, camera/reach and screen-shape checks, randomized play, and complete game/craft rounds.
 - Final source and packed weather/Creator gate reruns remain required; physical Android GPU and full legacy gameplay coverage are still open.
-- Candidate preset is now 0.3.29-gpt2 (code 35), separate package identity. Export a signed Android build with that identity, verify all required assets, and run the release gates against the **actual exported package**. Source results cannot substitute for packed results.
+- Any subsequent signed build must retain the separate GPT2 package identity and use the same signing identity, an incremented version code and repeat actual exported-package QA. Source results cannot substitute for packed results.
 - Confirm offline launch, save preservation, physical touch, Android clipboard, sound, latency and sustained thermal performance on the owner's phone. Follow [the five-minute phone checklist](CREATOR-PHONE-CHECK.md); it is not a sustained-performance certification.
 
 Part 1 remains unfinished until its release gates pass. Movie and course-builder work belongs to the subsequent roadmap part.

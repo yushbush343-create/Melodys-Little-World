@@ -226,3 +226,9 @@ Part 2 (little movies and the course builder) is not started.
 
 - Pets and town places add work for the phone. Watch lag and heat.
 - The app grows past today's 541 MB (v15), so the download may need more than two pages.
+
+### GPT2 continuation — private v21 Part 1 QA build (2027-01-02)
+
+- The owner received separately signed private 0.3.29-gpt2 (code 35), from runtime tree f585baf7 (remote gpt2 137c3bd). No change to main or claude1, no public asset/APK/signing uploads. Source and actual signed APK each passed all 18 Creator scopes (286,816 checks, all 61 characters), 668-model catalog (31,822), and inherited weather c (4,637). Exact assets/signature/album/privacy gates and distinct actual lighting color matrix passed; no phone or full legacy certification implied.
+- Subsequent source-only repair of three inherited legacy craft/market scopes: material lifetime across product transitions, Secret Pot orphan controls, bounded asynchronous guest queue and actual geometry fixture cleanup. Fresh eight-suite combined QA 11,215/11,215, zero errors. These changes are **not** in the delivered 0.3.29 QA APK. See [Creator QA](../game/docs/CREATOR-QA.md).
+- Continue the broad inherited gameplay/sharded look coverage and final physical-device testing before marking Part 1 completed or shipping another release. Part 2 (movies/course builder) remains next, not started.
