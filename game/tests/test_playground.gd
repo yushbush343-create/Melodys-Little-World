@@ -2579,8 +2579,22 @@ func tiny_doors()->void:
 	t._start(out)
 	await create_timer(.8).timeout
 	check(t.here=="cafe","the door leads out again")
+	# Neighbor meshes arrive on a real threaded loader; virtual fixed-fps
+	# time is not a CPU or I/O deadline. Wait for the actual first authored
+	# Cafe neighbor instead of indexing an array that may still be empty.
+	var expected_ids:Array=T.neighbors("cafe").filter(func(id):return id!=str(room.get_character_design().get("model","")))
+	var expected_id:=str(expected_ids[0]) if not expected_ids.is_empty() else ""
+	var deadline:=Time.get_ticks_msec()+20000
+	var f:Dictionary=t.find_folk(expected_id)
+	while f.is_empty() and Time.get_ticks_msec()<deadline:
+		await frames(1)
+		f=t.find_folk(expected_id)
+	check(not f.is_empty() and is_instance_valid(f.get("node")) and t.here=="cafe","actual authored Cafe neighbor loads before the magic test")
+	if f.is_empty() or not is_instance_valid(f.get("node")):
+		t.leave()
+		await frames(3)
+		return
 	# spells on neighbors and on things that are busy
-	var f:Dictionary=t.folk[0]
 	check(g.cast("jelly",g._body(f.node,play.tall(),"folk")),"a neighbor can be magic too")
 	var s:Dictionary=t.spots[0]
 	g.cast("big",{"node":s.node,"parts":g._parts(s.node),"high":0.,"wide":0.,"who":"thing","spot":s})
