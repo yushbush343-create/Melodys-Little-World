@@ -74,6 +74,18 @@ The missing corrected-rain subset was subsequently actually rendered: 106 distin
 
 The prepared next separately signed QA version 0.3.30-gpt2 (code 36) retains the same GPT2 package and signer so it can update the previous GPT2 installation without uninstalling Claude QA22B. The delivered 0.3.29 file remains unchanged and private.
 
+## Signed QA30 targeted package result
+
+Exact runtime 285ac954 / remote gpt2 c0c6a3c, 7,681 frozen inputs, version `0.3.30-gpt2`, code 36, same GPT2 app identity and private signing certificate as 0.3.29. APK 985,379,731 bytes, SHA-256 `d21eb24f79e25c49841de726ee81a943508c776e00121d56092a90d2ada6c461`. Official signature V2/V3, APK alignment, ARM64/API, offline permissions, 5,733 authored assets and exact original plus 60 Collector resources passed. No model degradation or private data exposure.
+
+| Final targeted gate | Frozen source | Actual signed APK data |
+| --- | ---: | ---: |
+| Creator 19 incl. studio ownership (all 61 matrix/feel) | 286,851/286,851 | 286,851/286,851 |
+| 12 selected repair/gameplay regressions incl. the formerly failing seed | 28,496/28,496 | 28,499/28,499 |
+| Furniture catalog 668 actual models | 31,822/31,822 | 31,822/31,822 |
+
+Both targeted scopes passed all strict markers (including ownership35 and seed458); asynchronous/randomized sections e and D naturally have different assertion counts. Independently reverified archive header names/flags, all 6,810 CRC streams, 208 exact UTF-8 names, all 6,712 mounted assets against signed ZIP bytes, sparse 6,710 game payload digests, 6,076 source-bound SHA-256 values, and packed album+explicit backup transfer 86/86. No personal gallery/saves/backups or unsafe paths. The old 0.3.29 APK SHA remains unchanged. Full exact previous source sweep, subsequent latest directed changes, actual targeted source+packed and genuine WebGL color matrix are documented separately; they are not a complete new APK legacy sweep or physical Android certification.
+
 ## Release gates still open
 
 - Repeat the exact signed-package gates for the next changed runtime revision; the above QA candidate is an immutable verified artifact.
