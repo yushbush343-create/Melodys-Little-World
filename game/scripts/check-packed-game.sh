@@ -51,6 +51,7 @@ if (($#==0)) || [[ "${1:-}" == "--creator" ]]; then
   creator_run test_studio_quiet '^STUDIO_QUIET checks=[1-9][0-9]* failed=0$'
   creator_run test_studio_collector_heart '^CREATOR_HEART models=60 passed=60 failed=0$' all
   creator_run test_photo_motion_smoothness '^PHOTO_SMOOTH_RESULT models=60 clips=120 samples=21720 checks=544 failed=0$'
+  creator_run test_rain_fields '^RAIN_FIELD_GEOMETRY checks=249648 failed=0$'
   creator_run test_photo_workshop '^PHOTO_ART_RESULT checks=[1-9][0-9]* failed=0$' art
   for model in plush atelier_21; do
     creator_run test_photo_workshop '^PHOTO_ART_RESULT checks=[1-9][0-9]* failed=0$' play "$model"

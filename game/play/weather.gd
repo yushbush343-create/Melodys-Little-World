@@ -134,18 +134,104 @@ func _fall(kind:String,foot:Rect2,out:bool,share:=1.)->void:
 		[Vector2(foot.get_center().x,foot.position.y-1.45),Vector2(foot.size.x*.5+1.,.75)],
 		[Vector2(foot.position.x-1.45,foot.get_center().y),Vector2(.75,foot.size.y*.5)]]
 	for a in areas:
+		var count:=maxi(4,int({"rain":150,"snow":150,"petals":80,"leaves":80,"fireflies":34}[kind]*share*(1. if out else .55)))
+		if kind=="rain":
+			# Explicit transforms preserve both original rain fields without
+			# CPUParticles instance corruption after repeated weather changes.
+			var rain:=RainField.new(Vector2(a[1].x,a[1].y),count,false,play.still())
+			rain.position=Vector3(a[0].x,high,a[0].y)
+			_sky.add_child(rain)
+			if out:
+				var splash:=RainField.new(Vector2(a[1].x,a[1].y),46,true,play.still())
+				splash.position=Vector3(a[0].x,play.main.room.FLOOR_Y+.01,a[0].y)
+				_sky.add_child(splash)
+			continue
 		var p:=_particles(kind)
-		p.amount=maxi(4,int({"rain":150,"snow":150,"petals":80,"leaves":80,"fireflies":34}[kind]*share*(1. if out else .55)))
+		p.amount=count
 		if not out:p.spread=minf(p.spread,5.) # never drifts in through the wall
 		p.emission_box_extents=Vector3(a[1].x,.1 if kind!="fireflies" else 1.,a[1].y)
 		p.position=Vector3(a[0].x,high if kind!="fireflies" else 1.35,a[0].y)
 		_sky.add_child(p)
-		if kind=="rain" and out: # little crowns where the drops land
-			var s:=_particles("splash")
-			s.amount=46
-			s.emission_box_extents=Vector3(a[1].x,.01,a[1].y)
-			s.position=Vector3(a[0].x,play.main.room.FLOOR_Y+.01,a[0].y)
-			_sky.add_child(s)
+
+## Rain and its little ground splashes: original capsule/sphere shapes, counts,
+## colors, speed, lifetime and density. Typed, finite, initialized instance
+## transforms avoid the pale screenscale triangles reproduced in Compatibility.
+## Snow, fireflies and petals keep their existing particle implementation.
+class RainField extends MultiMeshInstance3D:
+	var _extent:Vector2
+	var _count:int
+	var _splash:bool
+	var _still:bool
+	var _life:float
+	var _random:=RandomNumberGenerator.new()
+	var _age:=PackedFloat32Array()
+	var _size:=PackedFloat32Array()
+	var _origin:=PackedVector3Array()
+	var _speed:=PackedVector3Array()
+
+	func _init(extent:Vector2,count:int,splash:bool,still:bool)->void:
+		_extent=extent.abs();_count=count;_splash=splash;_still=still
+		_life=.34 if splash else .62
+		_random.seed=hash(extent)^(0x8FA7 if splash else 0x932B)
+		_age.resize(count);_size.resize(count);_origin.resize(count);_speed.resize(count)
+		var mesh:PrimitiveMesh
+		var skin:=StandardMaterial3D.new()
+		skin.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+		if splash:
+			var ball:=SphereMesh.new()
+			ball.radius=.5;ball.height=1.;ball.radial_segments=8;ball.rings=4
+			mesh=ball
+			skin.albedo_color=Color("#eaf7ff")
+		else:
+			var drop:=CapsuleMesh.new()
+			drop.radius=.009;drop.height=.22;drop.radial_segments=5;drop.rings=1
+			mesh=drop
+			skin.albedo_color=Color("#e4f4ff",.85)
+			skin.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+		var drops:=MultiMesh.new()
+		drops.transform_format=MultiMesh.TRANSFORM_3D
+		drops.mesh=mesh
+		drops.instance_count=count
+		drops.visible_instance_count=count
+		for i in count:
+			_birth(i)
+			# Start dispersed, as under the original emitter's preprocessing.
+			_age[i]=_life*float(i)/count
+			drops.set_instance_transform(i,_pose(i))
+		# All instance transforms are initialized before the mesh can draw.
+		multimesh=drops
+		material_override=skin
+		cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+	func _ready()->void:set_process(not _still)
+
+	func _birth(i:int)->void:
+		var h:=.01 if _splash else .1
+		_origin[i]=Vector3(_random.randf_range(-_extent.x,_extent.x),_random.randf_range(-h,h),_random.randf_range(-_extent.y,_extent.y))
+		var turn:=_random.randf_range(0.,TAU)
+		var lean:=deg_to_rad(_random.randf_range(0.,38. if _splash else 1.))
+		var direction:=1. if _splash else -1.
+		_speed[i]=Vector3(sin(turn)*sin(lean),direction*cos(lean),cos(turn)*sin(lean))*(_random.randf_range(.5,.9) if _splash else _random.randf_range(5.,5.8))
+		_size[i]=_random.randf_range(.014,.024) if _splash else 1.
+
+	func _pose(i:int)->Transform3D:
+		var t:=float(_age[i])
+		var point:=_origin[i]+_speed[i]*t
+		var size:=float(_size[i])
+		if _splash:
+			point.y-=2.5*t*t
+			point.y=maxf(size*.5,point.y)
+		return Transform3D(Basis.from_scale(Vector3.ONE*size),point)
+
+	func _process(dt:float)->void:
+		if _still:return
+		for i in _count:
+			var age:=float(_age[i])+clampf(dt,0.,_life)
+			if age>=_life:
+				_birth(i)
+				age=fposmod(age,_life)
+			_age[i]=age
+			multimesh.set_instance_transform(i,_pose(i))
 
 func _particles(kind:String)->CPUParticles3D:
 	var p:=CPUParticles3D.new()
@@ -162,29 +248,6 @@ func _particles(kind:String)->CPUParticles3D:
 	ball.rings=4
 	p.mesh=ball
 	match kind:
-		"rain":
-			var drop:=CapsuleMesh.new()
-			drop.radius=.009
-			drop.height=.22
-			drop.radial_segments=5
-			drop.rings=1
-			p.mesh=drop
-			skin.albedo_color=Color("#e4f4ff",.85)
-			skin.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
-			p.spread=1.
-			p.initial_velocity_min=5.
-			p.initial_velocity_max=5.8
-			p.lifetime=.62
-		"splash":
-			skin.albedo_color=Color("#eaf7ff")
-			p.direction=Vector3.UP
-			p.spread=38.
-			p.gravity=Vector3(0,-5.,0)
-			p.initial_velocity_min=.5
-			p.initial_velocity_max=.9
-			p.scale_amount_min=.014
-			p.scale_amount_max=.024
-			p.lifetime=.34
 		"snow":
 			skin.albedo_color=Color("#ffffff")
 			p.spread=24.
