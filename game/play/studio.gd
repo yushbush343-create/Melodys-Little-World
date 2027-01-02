@@ -21,6 +21,10 @@ var _bits:=CPUParticles3D.new()
 var _mood:=""
 var _fingers:={}
 var _gap:=0.
+var _striking:=false
+
+## A face selected for the shot must not change her saved everyday mood.
+func saved_mood()->String:return _mood
 
 func set_up()->void:
 	u=play.tall()
@@ -60,6 +64,7 @@ func set_up()->void:
 	stage.add_child(_bits)
 	build(set_id)
 	strike(pose_id)
+	play.main.room.perch_released.connect(_lost_pose)
 
 ## Puts up another set; the old one is folded away.
 func build(id:String)->void:
@@ -95,9 +100,19 @@ func build(id:String)->void:
 	shape.free()
 
 func strike(id:String)->void:
+	_striking=true
 	pose_id=id
 	var sits:bool=play.main.room.Atelier.Moves.Poses.sits("pose_"+id)
 	play.main.room.perch(stage.global_position+Vector3(0,.13*u if sits and play.main.room.get_atelier() else 0.,0),facing,"pose_"+id)
+	_striking=false
+
+## Explicit travel, reset or teardown can release the pose. Close the owning
+## photo page synchronously, before the next activity captures her position.
+func _lost_pose(clip:String)->void:
+	if _striking or not clip.begins_with("pose_") or not is_inside_tree():return
+	var sheet:=get_parent()
+	if sheet and sheet.visible and sheet.page=="studio" and sheet.get_node_or_null("Stage")==self:
+		sheet.close()
 
 func turn_her(by:float)->void:
 	facing=wrapf(facing+by,-PI,PI)
@@ -182,5 +197,7 @@ func snap()->Image:
 	return shot
 
 func _exit_tree()->void:
-	if play and not _mood.is_empty() and is_instance_valid(play.main.room):play.main.room.set_character_mood(_mood)
+	if play and is_instance_valid(play.main.room):
+		if play.main.room.perch_released.is_connected(_lost_pose):play.main.room.perch_released.disconnect(_lost_pose)
+		if not _mood.is_empty():play.main.room.set_character_mood(_mood)
 	super()

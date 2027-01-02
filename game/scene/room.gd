@@ -107,6 +107,8 @@ var _perch:Dictionary={}
 var _arrive:=Callable()
 signal petted
 signal character_performance_changed
+## A photo board must relinquish its camera as soon as another context releases her.
+signal perch_released(clip:String)
 
 
 func _ready() -> void:
@@ -230,9 +232,14 @@ func _mark_size()->void:
 
 func perched()->String:return _perch.get("clip","")
 
+## Photo poses are chosen on the modal stage, not by background room actions.
+func photo_pose_owned()->bool:return perched().begins_with("pose_")
+
 ## Puts her on a seat, bed or tub: top of the seat in world space.
 func perch(at:Vector3,yaw:float,clip:String,bed:=Callable())->void:
+	if photo_pose_owned() and not clip.begins_with("pose_"):return
 	unperch()
+	if clip.begins_with("pose_"):steering=Vector2.ZERO
 	if _turn:_turn.kill() # a leftover turn would spin her off the seat
 	_cancel_performance()
 	cancel_cozy_action()
@@ -250,14 +257,16 @@ func perch(at:Vector3,yaw:float,clip:String,bed:=Callable())->void:
 ## Stands her back where she came from, outside the furniture's footprint.
 func unperch()->void:
 	if _perch.is_empty():return
+	var released:=perched()
 	if is_instance_valid(_perch.get("rocker")):_perch.rocker.quaternion=_perch.level
 	_character.position=_perch.back
 	_perch={}
 	_mark_size()
+	perch_released.emit(released)
 
 ## The furniture that sways under her: a pony, a cradle, a porch swing.
 func rock_with(node:Node3D)->void:
-	if _perch.is_empty() or not is_instance_valid(node):return
+	if _perch.is_empty() or photo_pose_owned() or not is_instance_valid(node):return
 	_perch["rocker"]=node
 	_perch["level"]=node.quaternion
 
@@ -273,7 +282,7 @@ func _rock_seat()->void:
 
 ## Moves her while she stays in the same pose: down a slide, up its steps.
 func perch_to(at:Vector3)->void:
-	if _perch.is_empty():return
+	if _perch.is_empty() or photo_pose_owned():return
 	var local:=to_local(at)
 	_perch.seat=at.y
 	_character.position=Vector3(local.x,FLOOR_Y,local.z)
@@ -331,6 +340,7 @@ func _perch_transform()->Transform3D:
 
 ## Puts her down at a free spot, or leaves her where she is.
 func place(at:Vector2,yaw:float)->bool:
+	if photo_pose_owned():return false
 	if not _free(at) or _grid.is_point_solid(_map_cell(at)):return false
 	unperch()
 	_clear_route()
@@ -342,6 +352,7 @@ var _turn:Tween
 
 ## Turns her toward a spot while she stands.
 func face_point(world:Vector3)->void:
+	if photo_pose_owned():return
 	var to:=world-_character.global_position
 	if Vector2(to.x,to.z).length()<.05:return
 	var goal:=_character.rotation.y+angle_difference(_character.rotation.y,atan2(to.x,to.z))
@@ -438,6 +449,7 @@ var _errand:=""
 var _errand_left:=0.
 
 func busy(idle:String,seconds:float)->bool:
+	if photo_pose_owned():return false
 	if not get_idle_options().any(func(row):return row.id==idle):return false
 	unperch()
 	_cancel_performance()
@@ -518,6 +530,7 @@ func set_locomotion(id:String)->bool:
 	return true
 
 func play_emote(id:String)->bool:
+	if photo_pose_owned():return false
 	if not get_emote_options().any(func(row):return row.id==id):return false
 	unperch()
 	cancel_cozy_action()
@@ -549,6 +562,7 @@ func _cancel_performance()->void:
 	if changed:character_performance_changed.emit()
 
 func request_jump()->bool:
+	if photo_pose_owned():return false
 	if _jump_elapsed>=0. or _reduced_motion:
 		return false
 	unperch()
@@ -579,6 +593,7 @@ func get_cozy_action() -> String:
 	return _cozy_action
 
 func request_cozy_action(action: String) -> bool:
+	if photo_pose_owned():return false
 	if not action in ["greet","nap","wander","tea"] or not is_instance_valid(_visual):
 		return false
 	unperch()
@@ -603,6 +618,7 @@ func cancel_cozy_action() -> void:
 	_arrive=Callable()
 
 func request_cozy_near(center:Vector3,half:Vector2,degrees:float,action:String)->bool:
+	if photo_pose_owned():return false
 	if not center.is_finite() or not half.is_finite() or not is_finite(degrees) or action not in ["nap","tea"]:return false
 	if half.x<=0.0 or half.y<=0.0:return false
 	if not _go_beside(center,half,degrees):return false
@@ -611,6 +627,7 @@ func request_cozy_near(center:Vector3,half:Vector2,degrees:float,action:String)-
 
 ## Walks her next to a piece of furniture, then calls back once she is there.
 func approach(center:Vector3,half:Vector2,degrees:float,done:Callable)->bool:
+	if photo_pose_owned():return false
 	_land()
 	if _go_beside(center,half,degrees):
 		_arrive=done
@@ -678,6 +695,7 @@ func get_pose_state() -> String:
 	return _pose_state
 
 func pet() -> bool:
+	if photo_pose_owned():return false
 	if not is_instance_valid(_visual) or _pet_time > 0.0:
 		return false
 	_cancel_performance()
@@ -886,6 +904,7 @@ func _map_cell(p: Vector2) -> Vector2i:
 	return Vector2i(((p-walk_origin)/STEP).round()).clamp(Vector2i.ZERO,walk_size-Vector2i.ONE)
 
 func set_character_target(world_point: Vector3) -> bool:
+	if photo_pose_owned():return false
 	if not is_inside_tree() or not world_point.is_finite():
 		return false
 	_land()
@@ -928,6 +947,9 @@ var first_person:=false
 var steering:=Vector2.ZERO
 
 func steer(axis:Vector2):
+	if photo_pose_owned():
+		steering=Vector2.ZERO
+		return
 	if steering.is_zero_approx() and not axis.is_zero_approx():
 		unperch()
 		_clear_route()

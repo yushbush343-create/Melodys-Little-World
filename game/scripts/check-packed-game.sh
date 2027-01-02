@@ -49,6 +49,7 @@ if (($#==0)) || [[ "${1:-}" == "--creator" ]]; then
   creator_run test_album '^Album: [1-9][0-9]* checks, 0 failed \(headless\)$'
   creator_run test_share_code_flow '^SHARE PAGE: ([1-9][0-9]*)/\1 passed; native clipboard=(false|true)$'
   creator_run test_studio_quiet '^STUDIO_QUIET checks=[1-9][0-9]* failed=0$'
+  creator_run test_studio_ownership '^STUDIO_OWNERSHIP_RESULT checks=35 failed=0$'
   creator_run test_studio_collector_heart '^CREATOR_HEART models=60 passed=60 failed=0$' all
   creator_run test_photo_motion_smoothness '^PHOTO_SMOOTH_RESULT models=60 clips=120 samples=21720 checks=544 failed=0$'
   creator_run test_rain_fields '^RAIN_FIELD_GEOMETRY checks=249648 failed=0$'

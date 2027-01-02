@@ -299,6 +299,8 @@ func _capture_state()->Dictionary:
 	if not design.is_empty():state["character_design"]=design
 	if not _atelier_looks.is_empty():state["atelier_looks"]=_atelier_looks.duplicate(true)
 	var performance:Dictionary=room.get_character_performance()
+	var photo:=_active_photo_stage()
+	if is_instance_valid(photo) and room.photo_pose_owned():performance.mood=photo.saved_mood()
 	for key in ["idle","mood","locomotion"]:
 		var default_value:String={"idle":Motion.DEFAULT_IDLE,"mood":"neutral","locomotion":"walk"}[key]
 		if performance[key]!=default_value:state[key]=performance[key]
@@ -658,6 +660,16 @@ func _save_room(show_notice:=true)->bool:
 		hud.notify_status("Room saved locally" if ok else "Save failed; changes still in this room")
 	return ok
 
+## Release the actual active photo stage before a new room can snapshot her
+## temporary remote pose; decoration/album and other boards are not affected.
+func _active_photo_stage()->Node:
+	if not is_instance_valid(hud) or not is_instance_valid(hud.play_sheet):return null
+	var sheet:Control=hud.play_sheet
+	return sheet.get_node_or_null("Stage") if sheet.visible and sheet.page=="studio" else null
+
+func _leave_photo_stage()->void:
+	if is_instance_valid(_active_photo_stage()):hud.play_sheet.close()
+
 func _apply_world_data(state:Dictionary)->bool:
 	# The old layout is recoverable and the active-slot pointer isn't changed
 	# until the candidate is known spatially valid. Every layout reserves spawn.
@@ -665,6 +677,7 @@ func _apply_world_data(state:Dictionary)->bool:
 	if play:play.town.leave()
 	_pending_model=""
 	if not Collection.is_valid_state(state.get("character_design",{})) or not Motion.is_valid_idle(state.get("idle",Motion.DEFAULT_IDLE)) or not Motion.is_valid_mood(state.get("mood","neutral")) or not Motion.is_valid_locomotion(state.get("locomotion","walk")) or not WardrobeScript.is_valid_state(state.get("wardrobe",{})) or not WorldSaveScript.is_valid_autonomy(state.get("autonomy",{})):return false
+	_leave_photo_stage()
 	var previous:=_capture_state()
 	var previous_history:Dictionary=placement.capture_editor_history()
 	var character:Node3D=room.get_character()
@@ -739,6 +752,7 @@ func _apply_world_data(state:Dictionary)->bool:
 	return true
 
 func _load_room(show_notice:=true)->bool:
+	_leave_photo_stage()
 	if show_notice and _dirty and not _save_room(false):return false
 	var id:String=world_save.get_active_id()
 	if id.is_empty():
@@ -756,6 +770,7 @@ func _load_room(show_notice:=true)->bool:
 
 func _switch_world(id:String)->bool:
 	if id.is_empty():return false
+	_leave_photo_stage()
 	if play:play.town.leave()
 	var previous:=_capture_state()
 	var old_history:Dictionary=placement.capture_editor_history()
@@ -1142,6 +1157,7 @@ func _holding(dt:float)->void:
 	pad.wheel.open(pad.get_global_transform().affine_inverse()*_hold_at)
 
 func go_to_room(dest:int)->bool:
+	_leave_photo_stage()
 	var view:String=rig.view_name
 	_commit_plan(House.pack(_capture_state()),dest)
 	cottage_panel.hide()
@@ -1152,6 +1168,7 @@ func go_to_room(dest:int)->bool:
 	return there
 
 func move_into(plan:String)->void:
+	_leave_photo_stage()
 	if _dirty and not world_save.get_active_id().is_empty() and not _save_room(false):
 		hud.notify_status("Save your current room before moving")
 		return
@@ -1159,6 +1176,7 @@ func move_into(plan:String)->void:
 
 ## A friend's room or home, opened as a world of its own. She keeps her own look.
 func move_to_state(name_:String,state:Dictionary)->bool:
+	_leave_photo_stage()
 	if _dirty and not world_save.get_active_id().is_empty() and not _save_room(false):
 		hud.notify_status("Save your current room before moving")
 		return false
@@ -1404,6 +1422,7 @@ func _commit_plan(h:Dictionary,target:int):
 		if not placement.fits_doors(h.rooms[i].layout,House.thresholds(h,i)):
 			cottage_panel.hint.text="Move furniture away from the doorway in "+h.rooms[i].kind
 			return
+	_leave_photo_stage()
 	if not _save_room(false):
 		cottage_panel.hint.text="Could not save the current room."
 		return

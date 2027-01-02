@@ -523,6 +523,7 @@ func in_reach()->Dictionary:
 	return best
 
 func use(row:Dictionary,action:Array)->void:
+	if main.room.photo_pose_owned():return
 	if row_of(row.id).is_empty():return
 	main.sound.feedback("select",true)
 	match action[2]:
@@ -556,6 +557,7 @@ func use(row:Dictionary,action:Array)->void:
 	earn(0,"use")
 
 func walk_to(row:Dictionary,then:Callable)->void:
+	if main.room.photo_pose_owned():return
 	var on:=row
 	while row_of(str(on.support)).size()>0:on=row_of(str(on.support))
 	var def:=Catalog.get_def(on.catalog)
