@@ -14,8 +14,8 @@ func run()->void:
 				var count:int=46 if splash else (82 if size.x<1. else 150)
 				var f:=Weather.RainField.new(size,count,splash,still)
 				root.add_child(f)
-				ck(f.multimesh.instance_count==count and f.multimesh.visible_instance_count==count,"all original drops")
-				ck(f.multimesh.mesh is SphereMesh if splash else f.multimesh.mesh is CapsuleMesh,"exact real weather shape")
+				ck(f._count==count and f._vertices.size()==f._base_vertices.size()*count and f._indices.size()==f._base_indices.size()*count and f._batch.get_surface_count()==1,"all original drops")
+				ck(f._base_mesh is SphereMesh if splash else f._base_mesh is CapsuleMesh,"exact real weather shape")
 				ck(not f.is_processing() if still else f.is_processing(),"same quiet setting")
 				var before:=f._pose(0)
 				for sample in 60:

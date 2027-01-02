@@ -135,13 +135,12 @@ func _fall(kind:String,foot:Rect2,out:bool,share:=1.)->void:
 		[Vector2(foot.position.x-1.45,foot.get_center().y),Vector2(.75,foot.size.y*.5)]]
 	for a in areas:
 		var count:=maxi(4,int({"rain":150,"snow":150,"petals":80,"leaves":80,"fireflies":34}[kind]*share*(1. if out else .55)))
-		if kind=="rain":
-			# Explicit transforms preserve both original rain fields without
-			# CPUParticles instance corruption after repeated weather changes.
-			var rain:=RainField.new(Vector2(a[1].x,a[1].y),count,false,play.still())
+		if kind in ["rain","snow"]:
+			# One non-instanced dynamic mesh per field; no GPU particle/instance buffer.
+			var rain:=RainField.new(Vector2(a[1].x,a[1].y),count,false,play.still(),kind=="snow",24. if out else 5.)
 			rain.position=Vector3(a[0].x,high,a[0].y)
 			_sky.add_child(rain)
-			if out:
+			if out and kind=="rain":
 				var splash:=RainField.new(Vector2(a[1].x,a[1].y),46,true,play.still())
 				splash.position=Vector3(a[0].x,play.main.room.FLOOR_Y+.01,a[0].y)
 				_sky.add_child(splash)
@@ -153,14 +152,15 @@ func _fall(kind:String,foot:Rect2,out:bool,share:=1.)->void:
 		p.position=Vector3(a[0].x,high if kind!="fireflies" else 1.35,a[0].y)
 		_sky.add_child(p)
 
-## Rain and its little ground splashes: original capsule/sphere shapes, counts,
-## colors, speed, lifetime and density. Typed, finite, initialized instance
-## transforms avoid the pale screenscale triangles reproduced in Compatibility.
-## Snow, fireflies and petals keep their existing particle implementation.
-class RainField extends MultiMeshInstance3D:
+## Rain, splashes and snow: the original primitive shape, count, physical
+## sizes, speeds, colors and lifetimes. Build one actual vertex/index batch
+## per field; no CPUParticles or MultiMesh instance transform buffer.
+class RainField extends MeshInstance3D:
 	var _extent:Vector2
 	var _count:int
 	var _splash:bool
+	var _snow:bool
+	var _spread:float
 	var _still:bool
 	var _life:float
 	var _random:=RandomNumberGenerator.new()
@@ -168,38 +168,53 @@ class RainField extends MultiMeshInstance3D:
 	var _size:=PackedFloat32Array()
 	var _origin:=PackedVector3Array()
 	var _speed:=PackedVector3Array()
+	var _base_mesh:PrimitiveMesh
+	var _base_vertices:PackedVector3Array
+	var _base_indices:PackedInt32Array
+	var _vertices:PackedVector3Array
+	var _indices:PackedInt32Array
+	var _batch:=ArrayMesh.new()
 
-	func _init(extent:Vector2,count:int,splash:bool,still:bool)->void:
-		_extent=extent.abs();_count=count;_splash=splash;_still=still
-		_life=.34 if splash else .62
-		_random.seed=hash(extent)^(0x8FA7 if splash else 0x932B)
+	func _init(extent:Vector2,count:int,splash:bool,still:bool,snow:=false,spread:=24.)->void:
+		_extent=extent.abs();_count=count;_splash=splash;_still=still;_snow=snow;_spread=spread
+		_life=5.2 if snow else (.34 if splash else .62)
+		_random.seed=hash(extent)^(0xBA7F if snow else (0x8FA7 if splash else 0x932B))
 		_age.resize(count);_size.resize(count);_origin.resize(count);_speed.resize(count)
-		var mesh:PrimitiveMesh
 		var skin:=StandardMaterial3D.new()
 		skin.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-		if splash:
+		if splash or snow:
 			var ball:=SphereMesh.new()
 			ball.radius=.5;ball.height=1.;ball.radial_segments=8;ball.rings=4
-			mesh=ball
-			skin.albedo_color=Color("#eaf7ff")
+			_base_mesh=ball
+			skin.albedo_color=Color("#ffffff" if snow else "#eaf7ff")
 		else:
 			var drop:=CapsuleMesh.new()
 			drop.radius=.009;drop.height=.22;drop.radial_segments=5;drop.rings=1
-			mesh=drop
+			_base_mesh=drop
 			skin.albedo_color=Color("#e4f4ff",.85)
 			skin.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
-		var drops:=MultiMesh.new()
-		drops.transform_format=MultiMesh.TRANSFORM_3D
-		drops.mesh=mesh
-		drops.instance_count=count
-		drops.visible_instance_count=count
+		var geometry:=_base_mesh.get_mesh_arrays()
+		_base_vertices=geometry[Mesh.ARRAY_VERTEX]
+		_base_indices=geometry[Mesh.ARRAY_INDEX]
+		_vertices.resize(_base_vertices.size()*count)
+		_indices.resize(_base_indices.size()*count)
 		for i in count:
 			_birth(i)
-			# Start dispersed, as under the original emitter's preprocessing.
 			_age[i]=_life*float(i)/count
-			drops.set_instance_transform(i,_pose(i))
-		# All instance transforms are initialized before the mesh can draw.
-		multimesh=drops
+			_write_pose(i)
+			var base:=i*_base_vertices.size()
+			for j in _base_indices.size():_indices[i*_base_indices.size()+j]=base+_base_indices[j]
+		var arrays:Array=[]
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX]=_vertices
+		arrays[Mesh.ARRAY_INDEX]=_indices
+		# Unshaded primitives need no normal/tangent/UV stream; vertex positions
+		# are exactly the original primitive's with a uniform scale+translation.
+		_batch.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},Mesh.ARRAY_FLAG_USE_DYNAMIC_UPDATE)
+		var margin:=1.7 if snow else .23
+		var low:=4.1 if snow else (.03 if splash else 3.9)
+		_batch.custom_aabb=AABB(Vector3(-_extent.x-margin,-low,-_extent.y-margin),Vector3(2.*(_extent.x+margin),low+.22,2.*(_extent.y+margin)))
+		mesh=_batch
 		material_override=skin
 		cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
@@ -209,10 +224,11 @@ class RainField extends MultiMeshInstance3D:
 		var h:=.01 if _splash else .1
 		_origin[i]=Vector3(_random.randf_range(-_extent.x,_extent.x),_random.randf_range(-h,h),_random.randf_range(-_extent.y,_extent.y))
 		var turn:=_random.randf_range(0.,TAU)
-		var lean:=deg_to_rad(_random.randf_range(0.,38. if _splash else 1.))
+		var lean:=deg_to_rad(_random.randf_range(0.,_spread if _snow else (38. if _splash else 1.)))
 		var direction:=1. if _splash else -1.
-		_speed[i]=Vector3(sin(turn)*sin(lean),direction*cos(lean),cos(turn)*sin(lean))*(_random.randf_range(.5,.9) if _splash else _random.randf_range(5.,5.8))
-		_size[i]=_random.randf_range(.014,.024) if _splash else 1.
+		var speed:=_random.randf_range(.45,.75) if _snow else (_random.randf_range(.5,.9) if _splash else _random.randf_range(5.,5.8))
+		_speed[i]=Vector3(sin(turn)*sin(lean),direction*cos(lean),cos(turn)*sin(lean))*speed
+		_size[i]=_random.randf_range(.018,.045) if _snow else (_random.randf_range(.014,.024) if _splash else 1.)
 
 	func _pose(i:int)->Transform3D:
 		var t:=float(_age[i])
@@ -223,6 +239,13 @@ class RainField extends MultiMeshInstance3D:
 			point.y=maxf(size*.5,point.y)
 		return Transform3D(Basis.from_scale(Vector3.ONE*size),point)
 
+	func _write_pose(i:int)->void:
+		var t:=_pose(i)
+		var base:=i*_base_vertices.size()
+		var scale:=float(_size[i])
+		for j in _base_vertices.size():
+			_vertices[base+j]=_base_vertices[j]*scale+t.origin
+
 	func _process(dt:float)->void:
 		if _still:return
 		for i in _count:
@@ -231,7 +254,8 @@ class RainField extends MultiMeshInstance3D:
 				_birth(i)
 				age=fposmod(age,_life)
 			_age[i]=age
-			multimesh.set_instance_transform(i,_pose(i))
+			_write_pose(i)
+		_batch.surface_update_vertex_region(0,0,_vertices.to_byte_array())
 
 func _particles(kind:String)->CPUParticles3D:
 	var p:=CPUParticles3D.new()
@@ -248,14 +272,6 @@ func _particles(kind:String)->CPUParticles3D:
 	ball.rings=4
 	p.mesh=ball
 	match kind:
-		"snow":
-			skin.albedo_color=Color("#ffffff")
-			p.spread=24.
-			p.initial_velocity_min=.45
-			p.initial_velocity_max=.75
-			p.scale_amount_min=.018
-			p.scale_amount_max=.045
-			p.lifetime=5.2
 		"petals","leaves":
 			var shape:Node3D=play.Props.sprite("heart",Color("#F9B9C9"),1.)
 			p.mesh=shape.get_child(0).mesh
