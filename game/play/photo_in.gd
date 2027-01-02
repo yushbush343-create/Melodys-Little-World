@@ -38,11 +38,18 @@ static func read(b:PackedByteArray)->Dictionary: # {image, why}
 	if b.size()<30:return {"image":null,"why":"That file could not be read"}
 	if b.size()>BIGGEST:return {"image":null,"why":"That photo is too big. Crop it or take a screenshot of it"}
 	var info:=about(b)
-	if info[0]*info[1]>MOST:return {"image":null,"why":"That photo is too big. Crop it or take a screenshot of it"}
+	var jpeg:=b[0]==0xFF and b[1]==0xD8
+	var png:=b[0]==0x89 and b[1]==0x50
+	# JPEG and PNG need positive header dimensions before the native decoder.
+	# WebP uses the separate existing decoder path; about() does not parse it.
+	if (jpeg or png) and (info[0]<=0 or info[1]<=0):return {"image":null,"why":"That kind of picture does not open here. Use JPG, PNG or WebP, or a screenshot of it"}
+	# Test each dimension first so forged 32-bit PNG sizes cannot overflow
+	# the signed product and bypass the existing pixel limit.
+	if info[0]>MOST or info[1]>MOST or info[0]*info[1]>MOST:return {"image":null,"why":"That photo is too big. Crop it or take a screenshot of it"}
 	var image:=Image.new()
 	var good:=ERR_FILE_UNRECOGNIZED
-	if b[0]==0xFF and b[1]==0xD8:good=image.load_jpg_from_buffer(b)
-	elif b[0]==0x89 and b[1]==0x50:good=image.load_png_from_buffer(b)
+	if jpeg:good=image.load_jpg_from_buffer(b)
+	elif png:good=image.load_png_from_buffer(b)
 	elif b.slice(0,4).get_string_from_ascii()=="RIFF" and b.slice(8,12).get_string_from_ascii()=="WEBP":good=image.load_webp_from_buffer(b)
 	if good!=OK or image.is_empty():return {"image":null,"why":"That kind of picture does not open here. Use JPG, PNG or WebP, or a screenshot of it"}
 	var k:=float(LONG)/maxi(image.get_width(),image.get_height())

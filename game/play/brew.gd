@@ -32,6 +32,7 @@ var froth_:Array=[]
 var halo:MeshInstance3D
 var cup:Node3D
 var _kept:Resource
+var _guest_request_path:="" # exactly one successful user load request owned by this board
 var _way:=""
 var _turns:=0.
 var _angle:=INF
@@ -465,12 +466,17 @@ func _glide(from:Vector3,to:Vector3)->void:
 
 func _load_guest()->void:
 	if not play.main._loading_model.is_empty():return # one model at a time
-	var path:=Atelier.path_for(patient)
-	var at:=ResourceLoader.load_threaded_get_status(path)
-	if at==ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+	if _guest_request_path.is_empty():
+		var path:=Atelier.path_for(patient)
+		# A same-path request shares the actual load but has its own user token.
 		if ResourceLoader.load_threaded_request(path)!=OK:_meet()
+		else:_guest_request_path=path
 		return
+	var at:=ResourceLoader.load_threaded_get_status(_guest_request_path)
 	if at==ResourceLoader.THREAD_LOAD_IN_PROGRESS:return
+	var path:=_guest_request_path
+	_guest_request_path=""
+	if at==ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:return _meet()
 	_kept=ResourceLoader.load_threaded_get(path)
 	if _kept==null:return _meet()
 	var stool:=prop("tool_brewstool",Vector3(-.42,-table_height(),-.80),1.)
@@ -485,7 +491,24 @@ func _load_guest()->void:
 	_near_layer(guest)
 	hop(guest,Vector3(-.95,-table_height(),-.80),.18,.4,func():hop(guest,guest.get_meta("seat"),.30,.45,_meet))
 
+## Retire only this board's token, not another caller's same-path request.
+## Poll on the SceneTree rather than the departing Control or blocking Back.
+func _release_guest_request()->void:
+	if _guest_request_path.is_empty():return
+	var path:=_guest_request_path
+	_guest_request_path=""
+	_drain_guest_request(get_tree(),path)
+
+static func _drain_guest_request(tree:SceneTree,path:String)->void:
+	if tree==null:return
+	var status:=ResourceLoader.load_threaded_get_status(path)
+	if status==ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		tree.process_frame.connect(func():_drain_guest_request(tree,path),CONNECT_ONE_SHOT)
+	elif status!=ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+		ResourceLoader.load_threaded_get(path)
+
 func _meet()->void:
+	_release_guest_request()
 	var d:Dictionary=Brew.LIST[goal]
 	if is_instance_valid(guest):
 		play.magic.sip(_target(),d.sick,9999.)
@@ -618,5 +641,6 @@ func paint()->void:
 		word(says,Vector2(300,hint_y-35),16,BERRY)
 
 func _exit_tree()->void:
+	_release_guest_request()
 	if is_instance_valid(guest) and play and is_instance_valid(play.magic):play.magic.settle(guest)
 	super()
