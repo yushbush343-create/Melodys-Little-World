@@ -8,7 +8,22 @@ func check(ok:bool,label:String)->void:
 		failures.append(label)
 func _initialize()->void:
 	call_deferred("_test")
+func _area(mesh:Mesh)->float:
+	var faces:=mesh.get_faces()
+	var area:=0.
+	for i in range(0,faces.size(),3):area+=0.5*((faces[i+1]-faces[i]).cross(faces[i+2]-faces[i])).length()
+	return area
 func _test()->void:
+	# Photo-petal beams only merge the straight central strip. Every original
+	# position and shading normal (including bevels) remains exactly the same.
+	var full:=Catalog._primitive("box")
+	var compact:=Catalog._primitive("photo_petal_beam")
+	var a:=full.surface_get_arrays(0)
+	var b:=compact.surface_get_arrays(0)
+	check(a[Mesh.ARRAY_VERTEX]==b[Mesh.ARRAY_VERTEX],"petal beam retains every source vertex")
+	check(a[Mesh.ARRAY_NORMAL]==b[Mesh.ARRAY_NORMAL],"petal beam retains every source normal")
+	check(a[Mesh.ARRAY_INDEX].size()-b[Mesh.ARRAY_INDEX].size()==32*3,"petal beam removes only 32 redundant triangles")
+	check(full.get_aabb()==compact.get_aabb() and absf(_area(full)-_area(compact))<.000002,"petal beam keeps rounded silhouette and area")
 	var defs:=Catalog.get_defs()
 	check(defs.size()>=35,"catalog breadth")
 	var ids:={}

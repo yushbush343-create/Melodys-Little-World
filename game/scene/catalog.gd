@@ -262,11 +262,48 @@ static func _primitive(kind: String) -> Mesh:
 				n[i]=edge
 			arrays[Mesh.ARRAY_VERTEX]=v
 			arrays[Mesh.ARRAY_NORMAL]=n
+			if kind=="photo_petal_beam":
+				arrays[Mesh.ARRAY_INDEX]=_petal_beam_indices(v,n,arrays[Mesh.ARRAY_INDEX])
 			var rounded:=ArrayMesh.new()
 			rounded.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 			mesh=rounded
 	_primitives[kind]=mesh
 	return mesh
+
+# The bent album-table pedestal contains 36 tiny rounded beams. Each has
+# redundant triangles between its straight longitudinal rows at -0.25, 0,
+# +0.25. Merge the two equal bands: keep the exact bevel, all vertex positions,
+# normals and tint regions, and change only indices across the planar strips.
+static func _petal_beam_indices(vertices:PackedVector3Array,normals:PackedVector3Array,indices:PackedInt32Array)->PackedInt32Array:
+	var upper:={}
+	for i in vertices.size():
+		var v:=vertices[i]
+		if is_equal_approx(v.y,.25):upper[[v.x,v.z,normals[i]]]=i
+	var replacements:={}
+	for i in vertices.size():
+		var v:=vertices[i]
+		if is_zero_approx(v.y):
+			var key:=[v.x,v.z,normals[i]]
+			if upper.has(key):replacements[i]=upper[key]
+	var out:=PackedInt32Array()
+	for k in range(0,indices.size(),3):
+		var tri:=indices.slice(k,k+3)
+		var lo:=INF
+		var hi:=-INF
+		for i in tri:
+			lo=minf(lo,vertices[i].y)
+			hi=maxf(hi,vertices[i].y)
+		if is_zero_approx(lo) and is_equal_approx(hi,.25):
+			# Upper half of a merged band: its surface is now covered below.
+			continue
+		if is_equal_approx(lo,-.25) and is_zero_approx(hi):
+			for j in tri.size():
+				if is_zero_approx(vertices[tri[j]].y):
+					if not replacements.has(tri[j]):return indices
+					tri[j]=replacements[tri[j]]
+		out.append_array(tri)
+	# Guard future rounded-box topology changes; never remove an unknown band.
+	return out if indices.size()-out.size()==32*3 else indices
 
 # The local helpers keep authored proportions readable; every item is batched
 # into a single vertex-colour mesh except moving drawer and illuminated lamp.

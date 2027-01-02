@@ -1679,10 +1679,10 @@ func print_stock(x:float,y:float,z:float,w:float,h:float,d:float,c:Color,angle:=
 	section.use_part("body")
 	section.add(host.primitive.call("flat"),Vector3(x,y,z)+host.offset,Vector3(w,h,d),c,Vector3(0,0,angle))
 
-func photo_stem(a:Vector3,b:Vector3,r:float,slot:int):
+func photo_stem(a:Vector3,b:Vector3,r:float,slot:int,compact:=false):
 	var delta:=b-a
 	var middle:=(a+b)*.5
-	p(middle.x,middle.y,middle.z,r,delta.length()+.006,r,slot,"box",Quaternion(Vector3.UP,delta.normalized()).get_euler())
+	p(middle.x,middle.y,middle.z,r,delta.length()+.006,r,slot,"photo_petal_beam" if compact else "box",Quaternion(Vector3.UP,delta.normalized()).get_euler())
 
 func photo(x,y,z,s,i,angle:=0.):
 	print_stock(x,y,z,s*.95,s*1.14,.014,MILK,angle)
@@ -1880,7 +1880,7 @@ func albumtable(w:float,d:float,h:float):
 					var t:=step/6.
 					var rad:=.046+.220*sin(PI*t*.84)
 					var pt:=Vector3(cos(a)*rad,.08+.54*t,sin(a)*rad*.76)
-					photo_stem(last,pt,.059,1 if j%2 else 3)
+					photo_stem(last,pt,.059,1 if j%2 else 3,true)
 					last=pt
 		3: # crossing trestles with a low shelf for her unused prints
 			for sz in [-1,1]:
