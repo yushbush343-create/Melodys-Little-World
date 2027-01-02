@@ -20,7 +20,7 @@ elif [[ "$input" == *.pck ]]; then
   label="Exported PCK (not an APK)"
 else
   apk="$(realpath "$input")"
-  unzip -qq "$apk" 'assets/*' -d "$tmp"
+  python3 -B "$project/scripts/extract_apk_assets.py" "$apk" "$tmp"
   game="$tmp/assets"
   label="Packed"
 fi
