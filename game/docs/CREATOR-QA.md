@@ -104,6 +104,8 @@ Fresh exact integrated source six targeted native scopes passed 1,012,707/1,012,
 
 Next QA update 0.3.31-gpt2 (code 37) uses the same separate package and private signer. Only proven weather runtime path, two exact geometry tests and the new mandatory Creator regression change after prior QA30 full native execution and test-only Cafe fixture fix. Repeat targeted signed-source/packed Creator, repair scenarios, catalog, signature/privacy/payload proof on QA31; state the exhaustive QA30 native evidence separately. Physical Tecno check still needs owner participation.
 
+- QA31 reproducible editor import generated seven missing test script UID metadata files. Verification found one editor routing cache change, with all 583 existing UID/path pairs unchanged and exactly seven new test UID pairs. Full source, imported assets and runtime scripts were otherwise byte-identical. These test UIDs are now checked in (the editor cache remains ignored), and fresh targeted ownership 35/35 passed clean. This is metadata-only, not a production behavior change.
+
 ## Release gates still open
 
 - Repeat the exact signed-package gates for the next changed runtime revision; the above QA candidate is an immutable verified artifact.
